@@ -1,0 +1,4 @@
+appId: org.mozilla.firefox
+---
+- runFlow:
+    file: firefox-autofill-simplelogin.yaml

@@ -1,0 +1,14 @@
+appId: org.mozilla.firefox
+---
+- launchApp
+- tapOn: "Search or enter address"
+- inputText: "https://app.simplelogin.io/auth/login"
+- pressKey: Enter
+- tapOn:
+    id: "email"
+- tapOn: "Item1"
+- assertVisible:
+    text: "user1"
+    enabled: true
+    focused: true
+    id: "email"

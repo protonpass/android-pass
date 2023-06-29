@@ -1,0 +1,11 @@
+appId: proton.android.pass.autofill.sample
+---
+- launchApp
+- tapOn: "Activity Login"
+- tapOn: "Email"
+- tapOn: "Item1"
+- hideKeyboard
+- assertVisible:
+    text: "user1"
+    enabled: true
+    focused: true

@@ -1,0 +1,10 @@
+appId: org.mozilla.firefox
+---
+- launchApp
+- tapOn: "Not now"
+- tapOn: "Not now"
+# Sometimes firefox shows a third "Not now" button
+- tapOn:
+    text: "Not now"
+    optional: true
+- stopApp

@@ -2,7 +2,11 @@
 
 set -u
 
-REPORT_FILE="chrome_report.txt"
+SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+REPO_ROOT=$(echo "${SCRIPT_DIR}" | sed 's:maestro::g')
+
+REPORT_FILE="${REPO_ROOT}/maestro/chrome_report.txt"
+URLS_FILE="${REPO_ROOT}/maestro/login_urls.txt"
 
 # check if the script has received at least one parameter
 if [ $# -eq 0 ]; then
@@ -30,5 +34,5 @@ while read -r line; do
         echo "${line}: PASSED" >> "${REPORT_FILE}"
     fi
 
-done < login_urls.txt
+done < "${URLS_FILE}"
 

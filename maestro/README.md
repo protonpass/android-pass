@@ -32,7 +32,16 @@ $ maestro test autofill-app-test.yaml
 
 ## Launch browser tests
 
-In order to launch the browser tests, you will need to start the docker image that serves the test pages. TO BE DEFINED
+In order to launch the browser tests, you will need to start the docker image that serves the test pages. In order to do so, run:
+
+```shell
+$ docker pull gitlab.protontech.ch:4567/web-team/pass/protonpass-fathom:latest
+$ docker run -it --rm -p 7890:80 gitlab.protontech.ch:4567/web-team/pass/protonpass-fathom:latest
+```
+
+Then, fetch your local IP (by running something like `ip a | grep 192`) and use it as the `BASE_URL` for the following commands.
+
+Make sure to add `http://` at the start, so if your IP is 192.168.1.23, you should use `http://192.168.1.23` as the `BASE_URL`.
 
 ## Launch firefox tests
 

@@ -1,0 +1,5 @@
+appId: com.android.chrome
+---
+- launchApp
+- tapOn: "Use without an account"
+- stopApp

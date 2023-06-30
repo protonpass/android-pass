@@ -1,0 +1,22 @@
+appId: org.mozilla.firefox
+---
+- launchApp
+- tapOn: "Search or enter address"
+- inputText: ${URL}
+- pressKey: Enter
+- tapOn:
+    id: "autofillTestId"
+- tapOn: "Item1"
+- assertVisible:
+    text: "user1"
+    enabled: true
+    focused: true
+    id: "autofillTestId"
+- tapOn:
+    id: "org.mozilla.firefox:id/counter_box"
+- tapOn:
+    id: "org.mozilla.firefox:id/mozac_browser_tabstray_close"
+- tapOn:
+    text: "Close tab"
+    optional: true
+- stopApp

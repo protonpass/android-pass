@@ -1,0 +1,19 @@
+appId: com.android.chrome
+---
+- launchApp
+- tapOn: "Search or type web address"
+- inputText: ${URL}
+- pressKey: Enter
+- tapOn:
+    id: "autofillTestId"
+- tapOn: "Item1"
+- assertVisible:
+    text: "user1"
+    enabled: true
+    focused: true
+    id: "autofillTestId"
+- tapOn:
+    id: "com.android.chrome:id/tab_switcher_button"
+- tapOn:
+    id: "com.android.chrome:id/action_button"
+- stopApp

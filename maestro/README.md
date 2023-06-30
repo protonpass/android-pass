@@ -39,9 +39,14 @@ $ docker pull gitlab.protontech.ch:4567/web-team/pass/protonpass-fathom:latest
 $ docker run -it --rm -p 7890:80 gitlab.protontech.ch:4567/web-team/pass/protonpass-fathom:latest
 ```
 
+If you don't have access to the registry you need to create a personal access token with read_registry permissions and use it to log in to the registry with:
+```shell
+$ docker login gitlab.protontech.ch:4567
+```
+
 Then, fetch your local IP (by running something like `ip a | grep 192`) and use it as the `BASE_URL` for the following commands.
 
-Make sure to add `http://` at the start, so if your IP is 192.168.1.23, you should use `http://192.168.1.23` as the `BASE_URL`.
+Make sure to add `http://` at the start, so if your IP is 192.168.1.23, you should use `http://192.168.1.23:7890` as the `BASE_URL`.
 
 ## Launch firefox tests
 

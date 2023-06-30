@@ -5,9 +5,17 @@ set -uo pipefail
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 REPO_ROOT=$(echo "${SCRIPT_DIR}" | sed 's:maestro::g')
 
-if [ $# -ne 1 ] || ([ "${1}" != "x86" ] && [ "${1}" != "arm" ]); then
-  echo "Invalid usage. Usage: ./setupDevice.sh <x86|arm>"
+if [ $# -lt 1 ] || ([ "${1}" != "x86" ] && [ "${1}" != "arm" ]); then
+  echo "Invalid usage. Usage: ./setupDevice.sh <x86|arm> [--skip-chrome]"
   exit 1
+fi
+
+# Check if --skip-chrome is the last parameter
+if [ $# -eq 2 ] && [ "${2}" == "--skip-chrome" ]; then
+  echo "Skipping Chrome setup"
+  skipChrome=1
+else
+  skipChrome=0
 fi
 
 APK_SUFFIX="${1}"
@@ -48,11 +56,13 @@ fi
 # Setup APKs
 mkdir -p "${APK_DIR}"
 
-if [ ! -f "${APK_DIR}/${CHROME_APK_NAME}" ]; then
-  echo "Downloading Chrome APK"
-  wget -O "${APK_DIR}/${CHROME_APK_NAME}" "${CHROME_APK_URL}"
+if [ $skipChrome -eq 0 ]; then
+  if [ ! -f "${APK_DIR}/${CHROME_APK_NAME}" ]; then
+    echo "Downloading Chrome APK"
+    wget -O "${APK_DIR}/${CHROME_APK_NAME}" "${CHROME_APK_URL}"
+  fi
+  echo "${chromeHash} ${APK_DIR}/${CHROME_APK_NAME}" | sha256sum -c -
 fi
-echo "${chromeHash} ${APK_DIR}/${CHROME_APK_NAME}" | sha256sum -c -
 
 if [ ! -f "${APK_DIR}/${FIREFOX_APK_NAME}" ]; then
   echo "Downloading Firefox APK"
@@ -98,10 +108,13 @@ if [ -z "${autofillSampleInstalled}" ]; then
 fi
 
 # Uninstall chrome and firefox if they are installed in the device
-chromeInstalled=$(adb shell pm list packages | grep "${CHROME_PACKAGE_NAME}")
-if [ ! -z "${chromeInstalled}" ]; then
-  echo "Uninstalling chrome"
-  adb uninstall "${CHROME_PACKAGE_NAME}" || exit 1
+if [ $skipChrome -eq 0 ]; then
+  chromeInstalled=$(adb shell pm list packages | grep "${CHROME_PACKAGE_NAME}")
+  if [ ! -z "${chromeInstalled}" ]; then
+    echo "Uninstalling chrome"
+    adb uninstall "${CHROME_PACKAGE_NAME}" || exit 1
+  fi
+  adb install "${APK_DIR}/${CHROME_APK_NAME}"
 fi
 
 firefoxInstalled=$(adb shell pm list packages | grep "${FIREFOX_PACKAGE_NAME}")
@@ -109,16 +122,15 @@ if [ ! -z "${firefoxInstalled}" ]; then
   echo "Uninstalling Firefox"
   adb uninstall "${FIREFOX_PACKAGE_NAME}" || exit 1
 fi
-
-# Install the browsers to be tested
-adb install "${APK_DIR}/${CHROME_APK_NAME}"
 adb install "${APK_DIR}/${FIREFOX_APK_NAME}"
 
 # Execute the setup process for the browsers
 echo "Setting up Firefox"
 maestro test "${SCRIPT_DIR}/firefox-setup.yaml"
 
-echo "Setting up Chrome"
-maestro test "${SCRIPT_DIR}/chrome-setup.yaml"
+if [ $skipChrome -eq 0 ]; then
+  echo "Setting up Chrome"
+  maestro test "${SCRIPT_DIR}/chrome-setup.yaml"
+fi
 
 echo "Device setup done"

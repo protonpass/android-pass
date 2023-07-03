@@ -9,13 +9,38 @@ REPORT_FILE="${REPO_ROOT}/maestro/chrome_report.txt"
 URLS_FILE="${REPO_ROOT}/maestro/login_urls.txt"
 TEST_FILE="${REPO_ROOT}/maestro/chrome-autofill-test.yaml"
 
-# check if the script has received at least one parameter
-if [ $# -lt 1 ]; then
-    echo "Invalid usage. Usage: ./runChromeTests.sh <base_url> [offset]"
+# Set default values
+USE_HOSTS=false
+LOCAL_IP=""
+OFFSET=0
+
+# Function to display script usage
+usage() {
+    echo "Invalid usage. Usage: ./runChromeTests.sh [--with-hosts] <ip> [offset]"
+    echo "Options:"
+    echo "  --with-hosts  configure hosts in emulator"
     exit 1
+}
+
+# Process command line arguments
+while [ $# -gt 0 ]; do
+    case $1 in
+        --with-hosts)
+            USE_HOSTS=true
+            shift
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+# Check if the script has received at least one parameter
+if [ $# -lt 1 ]; then
+    usage
 fi
 
-BASE_URL="${1}"
+LOCAL_IP="$1"
 OFFSET="${2:-0}"  # Set default value of OFFSET to 0 if not provided
 
 echo -n "" > "${REPORT_FILE}"
@@ -31,8 +56,16 @@ while IFS= read -r line; do
     if [ -z "${line}" ]; then
         continue
     fi
+    domain=$LOCAL_IP
 
-    url="${BASE_URL}/${line}"
+    if [ "$USE_HOSTS" = true ]; then
+        domain=$(echo "$line" | tr -d '[:punct:]')
+        adb pull "etc/hosts"
+        sed -i '' "3s/.*/$LOCAL_IP    $domain/" hosts
+        adb push "hosts" etc/hosts
+    fi
+
+    url="http://$domain:7890/${line}"
     echo "Running test for ${line}: ${url}"
     maestro test -e "URL=${url}" "${TEST_FILE}"
 

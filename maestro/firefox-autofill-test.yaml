@@ -5,6 +5,9 @@ appId: org.mozilla.firefox
 - inputText: ${URL}
 - pressKey: Enter
 - tapOn:
+    text: "Dismiss"
+    optional: true
+- tapOn:
     id: "autofillTestId"
 - tapOn: "Item1"
 - assertVisible:

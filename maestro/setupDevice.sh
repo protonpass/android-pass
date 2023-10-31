@@ -10,13 +10,23 @@ if [ $# -lt 1 ] || ([ "${1}" != "x86" ] && [ "${1}" != "arm" ]); then
   exit 1
 fi
 
-# Check if --skip-chrome is the last parameter
-if [ $# -eq 2 ] && [ "${2}" == "--skip-chrome" ]; then
-  echo "Skipping Chrome setup"
-  skipChrome=1
-else
-  skipChrome=0
-fi
+skipChrome=0
+skipFirefox=0
+skipBrave=0
+
+for arg in "$@"; do
+  case "$arg" in
+    --skip-chrome)
+      skipChrome=1
+      ;;
+    --skip-firefox)
+      skipFirefox=1
+      ;;
+    --skip-brave)
+      skipBrave=1
+      ;;
+  esac
+done
 
 APK_SUFFIX="${1}"
 
@@ -29,7 +39,7 @@ APK_DIR="${SCRIPT_DIR}/apk"
 
 BUCKET_URL="https://storage.googleapis.com/pass_test_browser_apks"
 
-CHROME_PACKAGE_NAME="com.android.chrome"
+CHROME_PACKAGE_NAME="com.android.Chrome"
 CHROME_HASH_X86="710e31fa66aaab250ccc5f523a4540cb5e250e98927ed6010f2701948542b682"
 CHROME_HASH_ARM="97683ffa9930ab73a2a8044c7e16c605340e8d92653bbcf5265c19e5c1448cc0"
 CHROME_APK_NAME="com.android.chrome_114.0.5735.196-573519627_${APK_SUFFIX}.apk"
@@ -41,9 +51,15 @@ FIREFOX_HASH_ARM="6b416b301523d61fc81c3c4f934237a82250abd2460edbe10199c3a1f64b7a
 FIREFOX_APK_NAME="org.mozilla.firefox_114.2.0-2015957439_${APK_SUFFIX}.apk"
 FIREFOX_APK_URL="${BUCKET_URL}/${FIREFOX_APK_NAME}"
 
+BRAVE_PACKAGE_NAME="com.brave.browser"
+BRAVE_HASH_X86="018c0fe1d0a1acc50ce212af35245f34ea5c51720457d34df1415e1350de92c6"
+BRAVE_HASH_ARM="5a24080dec25d3443887257470329e286f26fd64bfc86abd0adb76cc7f145cc3"
+BRAVE_APK_NAME="com.brave.browser_1.59.124-425912422_${APK_SUFFIX}.apk"
+BRAVE_APK_URL="${BUCKET_URL}/${BRAVE_APK_NAME}"
+
 case "${APK_SUFFIX}" in
-    x86) chromeHash="${CHROME_HASH_X86}"; firefoxHash="${FIREFOX_HASH_X86}";;
-    arm) chromeHash="${CHROME_HASH_ARM}"; firefoxHash="${FIREFOX_HASH_ARM}";;
+    x86) chromeHash="${CHROME_HASH_X86}"; firefoxHash="${FIREFOX_HASH_X86}"; braveHash="${BRAVE_HASH_X86}";;
+    arm) chromeHash="${CHROME_HASH_ARM}"; firefoxHash="${FIREFOX_HASH_ARM}"; braveHash="${BRAVE_HASH_ARM}";;
     *)   exit 1
 esac
 
@@ -64,11 +80,21 @@ if [ $skipChrome -eq 0 ]; then
   echo "${chromeHash} ${APK_DIR}/${CHROME_APK_NAME}" | sha256sum -c -
 fi
 
-if [ ! -f "${APK_DIR}/${FIREFOX_APK_NAME}" ]; then
-  echo "Downloading Firefox APK"
-  wget -O "${APK_DIR}/${FIREFOX_APK_NAME}" "${FIREFOX_APK_URL}"
+if [ $skipFirefox -eq 0 ]; then
+  if [ ! -f "${APK_DIR}/${FIREFOX_APK_NAME}" ]; then
+    echo "Downloading Firefox APK"
+    wget -O "${APK_DIR}/${FIREFOX_APK_NAME}" "${FIREFOX_APK_URL}"
+  fi
+  echo "${firefoxHash} ${APK_DIR}/${FIREFOX_APK_NAME}" | sha256sum -c -
 fi
-echo "${firefoxHash} ${APK_DIR}/${FIREFOX_APK_NAME}" | sha256sum -c -
+
+if [ $skipBrave -eq 0 ]; then
+  if [ ! -f "${APK_DIR}/${BRAVE_APK_NAME}" ]; then
+    echo "Downloading Brave APK"
+    wget -O "${APK_DIR}/${BRAVE_APK_NAME}" "${BRAVE_APK_URL}"
+  fi
+  echo "${braveHash} ${APK_DIR}/${BRAVE_APK_NAME}" | sha256sum -c -
+fi
 
 # Check if there is any adb device connected. Otherwise exit
 if [ -z "$(adb devices | grep -v "List of devices attached" | grep -v "daemon started successfully")" ]; then
@@ -107,30 +133,51 @@ if [ -z "${autofillSampleInstalled}" ]; then
   popd
 fi
 
-# Uninstall chrome and firefox if they are installed in the device
+# Uninstall browsers if they are installed in the device
 if [ $skipChrome -eq 0 ]; then
   chromeInstalled=$(adb shell pm list packages | grep "${CHROME_PACKAGE_NAME}")
   if [ ! -z "${chromeInstalled}" ]; then
-    echo "Uninstalling chrome"
+    echo "Uninstalling Chrome"
     adb uninstall "${CHROME_PACKAGE_NAME}" || exit 1
   fi
+  echo "Installing Chrome"
   adb install "${APK_DIR}/${CHROME_APK_NAME}"
 fi
 
-firefoxInstalled=$(adb shell pm list packages | grep "${FIREFOX_PACKAGE_NAME}")
-if [ ! -z "${firefoxInstalled}" ]; then
-  echo "Uninstalling Firefox"
-  adb uninstall "${FIREFOX_PACKAGE_NAME}" || exit 1
+if [ $skipFirefox -eq 0 ]; then
+  firefoxInstalled=$(adb shell pm list packages | grep "${FIREFOX_PACKAGE_NAME}")
+  if [ ! -z "${firefoxInstalled}" ]; then
+    echo "Uninstalling Firefox"
+    adb uninstall "${FIREFOX_PACKAGE_NAME}" || exit 1
+  fi
+  echo "Installing Firefox"
+  adb install "${APK_DIR}/${FIREFOX_APK_NAME}"
 fi
-adb install "${APK_DIR}/${FIREFOX_APK_NAME}"
+
+if [ $skipBrave -eq 0 ]; then
+  braveInstalled=$(adb shell pm list packages | grep "${BRAVE_PACKAGE_NAME}")
+  if [ ! -z "${braveInstalled}" ]; then
+    echo "Uninstalling Brave"
+    adb uninstall "${BRAVE_PACKAGE_NAME}" || exit 1
+  fi
+  echo "Installing Brave"
+  adb install "${APK_DIR}/${BRAVE_APK_NAME}"
+fi
 
 # Execute the setup process for the browsers
-echo "Setting up Firefox"
-maestro test "${SCRIPT_DIR}/firefox-setup.yaml"
+if [ $skipFirefox -eq 0 ]; then
+  echo "Setting up Firefox"
+  maestro test "${SCRIPT_DIR}/firefox-setup.yaml"
+fi
 
 if [ $skipChrome -eq 0 ]; then
   echo "Setting up Chrome"
   maestro test "${SCRIPT_DIR}/chrome-setup.yaml"
+fi
+
+if [ $skipBrave -eq 0 ]; then
+  echo "Setting up Brave"
+  #maestro test "${SCRIPT_DIR}/brave-setup.yaml"
 fi
 
 echo "Device setup done"

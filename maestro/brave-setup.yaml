@@ -1,0 +1,16 @@
+appId: org.mozilla.firefox
+---
+- launchApp
+- tapOn:
+    id: "com.brave.browser:id/btn_negative"
+- tapOn:
+    id: "com.brave.browser:id/checkbox_crash"
+- tapOn:
+    id: "com.brave.browser:id/checkbox_p3a"
+- tapOn:
+    id: "com.brave.browser:id/btn_positive"
+- tapOn:
+    id: "com.brave.browser:id/url_bar"
+- tapOn:
+    id: "com.brave.browser:id/bg_image_view"
+- stopApp

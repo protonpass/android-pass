@@ -177,7 +177,7 @@ fi
 
 if [ $skipBrave -eq 0 ]; then
   echo "Setting up Brave"
-  #maestro test "${SCRIPT_DIR}/brave-setup.yaml"
+  maestro test "${SCRIPT_DIR}/brave-setup.yaml"
 fi
 
 echo "Device setup done"

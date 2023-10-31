@@ -1,0 +1,22 @@
+appId: com.brave.browser
+---
+- launchApp
+- tapOn:
+    id: com.brave.browser:id/modal_close
+    optional: true
+- tapOn: "Search or type URL"
+- inputText: ${URL}
+- pressKey: Enter
+- tapOn:
+    id: "autofillTestId"
+- tapOn: "Item1"
+- assertVisible:
+    text: "user1"
+    enabled: true
+    focused: true
+    id: "autofillTestId"
+- tapOn:
+    id: "com.brave.browser:id/bottom_tab_switcher_button"
+- tapOn:
+    id: "com.brave.browser:id/action_button"
+- stopApp

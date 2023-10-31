@@ -1,4 +1,4 @@
-appId: org.mozilla.firefox
+appId: com.brave.browser
 ---
 - launchApp
 - tapOn:

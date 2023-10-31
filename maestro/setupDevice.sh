@@ -39,7 +39,7 @@ APK_DIR="${SCRIPT_DIR}/apk"
 
 BUCKET_URL="https://storage.googleapis.com/pass_test_browser_apks"
 
-CHROME_PACKAGE_NAME="com.android.Chrome"
+CHROME_PACKAGE_NAME="com.android.chrome"
 CHROME_HASH_X86="710e31fa66aaab250ccc5f523a4540cb5e250e98927ed6010f2701948542b682"
 CHROME_HASH_ARM="97683ffa9930ab73a2a8044c7e16c605340e8d92653bbcf5265c19e5c1448cc0"
 CHROME_APK_NAME="com.android.chrome_114.0.5735.196-573519627_${APK_SUFFIX}.apk"

@@ -70,8 +70,8 @@ while IFS= read -r line; do
     maestro test -e "URL=${url}" "${TEST_FILE}"
 
     if [ $? -ne 0 ]; then
-        echo "${line}: FAILED" >> "${REPORT_FILE}"
+        echo "${line}:FAILED" >> "${REPORT_FILE}"
     else
-        echo "${line}: PASSED" >> "${REPORT_FILE}"
+        echo "${line}:PASSED" >> "${REPORT_FILE}"
     fi
 done < "${URLS_FILE}"

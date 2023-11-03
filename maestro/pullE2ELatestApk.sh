@@ -11,7 +11,8 @@ if [ -z "$ANDROID_PASS_ACCESS_TOKEN" ]; then
 fi
 
 # Find the latest build job
-JOB_ID=$(curl --header "PRIVATE-TOKEN: $ANDROID_PASS_ACCESS_TOKEN" "https://gitlab.protontech.ch/api/v4/projects/$PROJECT_ID/jobs/" | jq '.[] | select(.name == "build:e2e:release") | .id')
+JOB_ID=$(curl --header "PRIVATE-TOKEN: $ANDROID_PASS_ACCESS_TOKEN" "https://gitlab.protontech.ch/api/v4/projects/$PROJECT_ID/jobs/" | jq '.[] | select(.name == "build:e2e:release") | .id' | head -n 1)
+echo "JOB_ID: $JOB_ID"
 
 if [ -z "$JOB_ID" ]; then
   echo "JOB_ID is empty"

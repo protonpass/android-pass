@@ -2,42 +2,54 @@
 
 set -uo pipefail
 
-SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 REPO_ROOT=$(echo "${SCRIPT_DIR}" | sed 's:maestro::g')
+echo "REPO_ROOT: $REPO_ROOT"
 
 if [ $# -lt 1 ] || ([ "${1}" != "x86" ] && [ "${1}" != "arm" ]); then
-  echo "Invalid usage. Usage: ./setupDevice.sh <x86|arm> [--skip-chrome]"
+  echo "Invalid usage. Usage: ./setupDevice.sh <x86|arm> [--skip-chrome] [--skip-firefox] [--skip-brave] [--skip-build]"
   exit 1
 fi
 
 skipChrome=0
+skipChromeInstallation=0
 skipFirefox=0
 skipBrave=0
 
+skipBuild=0
+
 for arg in "$@"; do
   case "$arg" in
-    --skip-chrome)
-      skipChrome=1
-      ;;
-    --skip-firefox)
-      skipFirefox=1
-      ;;
-    --skip-brave)
-      skipBrave=1
-      ;;
+  --skip-chrome)
+    skipChrome=1
+    ;;
+  --skip-chrome-installation)
+    skipChromeInstallation=1
+    ;;
+  --skip-firefox)
+    skipFirefox=1
+    ;;
+  --skip-brave)
+    skipBrave=1
+    ;;
+  --skip-build)
+    skipBuild=1
+    ;;
   esac
 done
 
 APK_SUFFIX="${1}"
 
-AUTOFILL_SAMPLE_APP_PACKAGE_NAME="proton.android.pass.autofill.sample"
-
 E2E_PACKAGE_NAME="proton.android.pass.autofill.e2e"
 E2E_SERVICE_NAME="${E2E_PACKAGE_NAME}/proton.android.pass.autofill.ProtonPassAutofillService"
-
+E2E_APK_NAME="e2e-app-dev-debug.apk"
 APK_DIR="${SCRIPT_DIR}/apk"
 
 BUCKET_URL="https://storage.googleapis.com/pass_test_browser_apks"
+
+AUTOFILL_SAMPLE_APP_PACKAGE_NAME="proton.android.pass.autofill.sample"
+AUTOFILL_SAMPLE_APK_NAME="test-app-debug.apk"
+AUTOFILL_SAMPLE_APK_URL="${BUCKET_URL}/${AUTOFILL_SAMPLE_APK_NAME}"
 
 CHROME_PACKAGE_NAME="com.android.chrome"
 CHROME_HASH_X86="710e31fa66aaab250ccc5f523a4540cb5e250e98927ed6010f2701948542b682"
@@ -58,13 +70,21 @@ BRAVE_APK_NAME="com.brave.browser_1.59.124-425912422_${APK_SUFFIX}.apk"
 BRAVE_APK_URL="${BUCKET_URL}/${BRAVE_APK_NAME}"
 
 case "${APK_SUFFIX}" in
-    x86) chromeHash="${CHROME_HASH_X86}"; firefoxHash="${FIREFOX_HASH_X86}"; braveHash="${BRAVE_HASH_X86}";;
-    arm) chromeHash="${CHROME_HASH_ARM}"; firefoxHash="${FIREFOX_HASH_ARM}"; braveHash="${BRAVE_HASH_ARM}";;
-    *)   exit 1
+x86)
+  chromeHash="${CHROME_HASH_X86}"
+  firefoxHash="${FIREFOX_HASH_X86}"
+  braveHash="${BRAVE_HASH_X86}"
+  ;;
+arm)
+  chromeHash="${CHROME_HASH_ARM}"
+  firefoxHash="${FIREFOX_HASH_ARM}"
+  braveHash="${BRAVE_HASH_ARM}"
+  ;;
+*) exit 1 ;;
 esac
 
 # Make sure maestro is installed
-if ! command -v maestro --help &> /dev/null; then
+if ! command -v maestro --help &>/dev/null; then
   echo "Could not find maestro. Make sure it is installed and in your PATH"
   exit 1
 fi
@@ -72,7 +92,7 @@ fi
 # Setup APKs
 mkdir -p "${APK_DIR}"
 
-if [ $skipChrome -eq 0 ]; then
+if [ $skipChromeInstallation -eq 0 ]; then
   if [ ! -f "${APK_DIR}/${CHROME_APK_NAME}" ]; then
     echo "Downloading Chrome APK"
     wget -O "${APK_DIR}/${CHROME_APK_NAME}" "${CHROME_APK_URL}"
@@ -102,13 +122,33 @@ if [ -z "$(adb devices | grep -v "List of devices attached" | grep -v "daemon st
   exit 1
 fi
 
-# Check if the e2e app is installed in the device
-e2eInstalled=$(adb shell pm list packages | grep "${E2E_PACKAGE_NAME}")
-if [ -z "${e2eInstalled}" ]; then
-  echo "E2E app is not installed in the device. Installing..."
+# Install updated E2E
+if [ $skipBuild -eq 0 ]; then
   pushd $REPO_ROOT || exit 1
   ./gradlew pass:autofill:e2e-app:installDevDebug || exit 1
   popd
+else
+  PROJECT_ID="1454"
+
+  if [ -z "$ANDROID_PASS_ACCESS_TOKEN" ]; then
+    echo "ANDROID_PASS_ACCESS_TOKEN is not set."
+    exit 1
+  fi
+  # Find the latest build job
+  JOB_ID=$(curl --header "PRIVATE-TOKEN: $ANDROID_PASS_ACCESS_TOKEN" "https://gitlab.protontech.ch/api/v4/projects/$PROJECT_ID/jobs?per_page=50" | jq '.[] | select(.name == "build:e2e:debug") | .id' | head -n 1)
+  echo "JOB_ID: $JOB_ID"
+
+  if [ -z "$JOB_ID" ]; then
+    echo "JOB_ID is empty"
+    exit 1
+  fi
+  # Download the artifact
+  curl --header "PRIVATE-TOKEN: $ANDROID_PASS_ACCESS_TOKEN" "https://gitlab.protontech.ch/api/v4/projects/$PROJECT_ID/jobs/$JOB_ID/artifacts" --output "${APK_DIR}/artifact.zip"
+
+  # Unzip the artifact
+  echo y | unzip -j  -d "${APK_DIR}" "${APK_DIR}/artifact.zip"
+  rm "${APK_DIR}/artifact.zip"
+  adb install "${APK_DIR}/${E2E_APK_NAME}"
 fi
 
 # Set the E2E app as the autofill provider
@@ -128,13 +168,23 @@ done
 autofillSampleInstalled=$(adb shell pm list packages | grep "${AUTOFILL_SAMPLE_APP_PACKAGE_NAME}")
 if [ -z "${autofillSampleInstalled}" ]; then
   echo "Autofill sample app not installed. Installing..."
-  pushd $REPO_ROOT || exit 1
-  ./gradlew pass:autofill:test-app:installDebug || exit 1
-  popd
+  if [ $skipBuild -eq 0 ]; then
+    pushd $REPO_ROOT || exit 1
+    ./gradlew pass:autofill:test-app:installDebug || exit 1
+    popd
+  else
+    if [ ! -f "${APK_DIR}/${AUTOFILL_SAMPLE_APK_NAME}" ]; then
+      echo "Downloading autofill sample APK"
+      wget -O "${APK_DIR}/${AUTOFILL_SAMPLE_APK_NAME}" "${AUTOFILL_SAMPLE_APK_URL}"
+    fi
+    adb install "${APK_DIR}/${AUTOFILL_SAMPLE_APK_NAME}"
+  fi
+else
+  echo "Autofill sample app already installed"
 fi
 
 # Uninstall browsers if they are installed in the device
-if [ $skipChrome -eq 0 ]; then
+if [ $skipChromeInstallation -eq 0 ]; then
   chromeInstalled=$(adb shell pm list packages | grep "${CHROME_PACKAGE_NAME}")
   if [ ! -z "${chromeInstalled}" ]; then
     echo "Uninstalling Chrome"

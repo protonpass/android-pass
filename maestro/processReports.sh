@@ -1,40 +1,68 @@
 #!/bin/bash
 
+# Get the script's directory and repository root
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+REPO_ROOT=$(echo "${SCRIPT_DIR}" | sed 's:maestro::g')
+REPORTS_DIR="${REPO_ROOT}../autofill-reporter/public/reports"
+
+# Function to join array elements with a given separator
 function join_by {
   local IFS="$1"
   shift
   echo "$*"
 }
 
-# Define a function to process each report and create a JSON summary
+# Function to process each report and create a JSON summary
 process_report() {
   report_file="$1"
-  summary_json="summary_$(basename "$report_file" .txt)_$(date '+%Y-%m-%d').json"
-  total_passed=0
-  total_failed=0
+
+  # Generate date_key, file_name, and output file names
+  date_key=$(date '+%Y-%m-%d')
+  file_name=$(basename "$report_file" .txt)
+  daily_report_json="${REPORTS_DIR}/${file_name}_${date_key}.json"
+  aggregated_report_json="${REPORTS_DIR}/${file_name}_aggregated.json"
+
   items=()
+  aggregated_report_output=()
+
+  # Initialize counters for "PASSED" and "FAILED"
+  PASSED=0
+  FAILED=0
 
   # Read the input file line by line
   while IFS= read -r line; do
     # Split each line into two parts using ':' as the delimiter
     IFS=: read -r item result <<<"$line"
 
-    # Check the result and update the variables accordingly
-    if [ "$result" == "PASSED" ]; then
-      total_passed=$((total_passed + 1))
-    elif [ "$result" == "FAILED" ]; then
-      total_failed=$((total_failed + 1))
+    # Count the number of occurrences of "PASSED" and "FAILED"
+    if [[ "$result" == "PASSED" ]]; then
+      ((PASSED++))
+    elif [[ "$result" == "FAILED" ]]; then
+      ((FAILED++))
     fi
 
     # Add the item to the array
     items+=("{\"key\":\"$item\",\"value\":\"$result\"}")
   done <"$report_file"
   itemsFormatted=$(join_by , "${items[@]}")
-  # Create the final JSON output
-  output="{\"total_passed\":$total_passed, \"total_failed\":$total_failed, \"items\":[$itemsFormatted]}"
-  echo "$output" >"$summary_json"
 
-  echo "Summary JSON generated for $report_file: $summary_json"
+  # Create the final JSON daily_report_output
+  daily_report_output="{\"items\":[$itemsFormatted]}"
+  echo "$daily_report_output" >"$daily_report_json"
+  echo "Summary JSON generated for $report_file: $daily_report_json"
+
+  # Append the aggregated data for the current date
+  aggregated_report_output="{ \"$date_key\": {\"PASSED\": $PASSED, \"FAILED\": $FAILED} }"
+
+  # Check if the aggregated report file exists
+  if [ -f "$aggregated_report_json" ]; then
+    # Merge the existing aggregated data with the new data using jq
+    jq -s '.[0] + .[1]' "$aggregated_report_json" <(echo "$aggregated_report_output") >temp_aggregated_report.json
+    mv temp_aggregated_report.json "$aggregated_report_json"
+  else
+    # If the aggregated report file doesn't exist, create it
+    echo "$aggregated_report_output" >"$aggregated_report_json"
+  fi
 }
 
 # Process all files matching the naming pattern

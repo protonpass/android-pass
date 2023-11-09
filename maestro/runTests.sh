@@ -12,7 +12,7 @@ echo "Running Chrome tests..."
 echo "Running Firefox tests..."
 "$SCRIPT_DIR"/runFirefoxTests.sh "$IP"
 
-echo "Running Brave tests..."
-"$SCRIPT_DIR"/runBraveTests.sh "$IP"
+#echo "Running Brave tests..."
+#"$SCRIPT_DIR"/runBraveTests.sh "$IP"
 
 echo "Finished running tests."

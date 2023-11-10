@@ -9,7 +9,7 @@ export PATH=${PATH}:/Users/administrator/.rbenv/shims:/opt/homebrew/bin:/opt/hom
 export PATH=${PATH}:$HOME/.maestro/bin
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
-REPORTS_DIR="${SCRIPT_DIR}../../autofill-reporter/public/reports"
+REPORTS_DIR="${SCRIPT_DIR}/../../autofill-reporter/public/reports"
 
 docker stop pass-fathom || true
 

@@ -2,8 +2,7 @@
 
 # Get the script's directory and repository root
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-REPO_ROOT=$(echo "${SCRIPT_DIR}" | sed 's:maestro::g')
-REPORTS_DIR="${REPO_ROOT}../autofill-reporter/public/reports"
+REPORTS_DIR="${SCRIPT_DIR}/../../autofill-reporter/public/reports"
 
 # Function to join array elements with a given separator
 function join_by {

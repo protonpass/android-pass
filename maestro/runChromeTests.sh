@@ -5,7 +5,7 @@ set -u
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 REPO_ROOT=$(echo "${SCRIPT_DIR}" | sed 's:maestro::g')
 
-REPORT_FILE="${REPO_ROOT}/maestro/chrome_report.txt"
+REPORT_FILE="${REPO_ROOT}/maestro/chrome_report_$(date '+%Y-%m-%d').txt"
 URLS_FILE="${REPO_ROOT}/maestro/login_urls.txt"
 TEST_FILE="${REPO_ROOT}/maestro/chrome-autofill-test.yaml"
 

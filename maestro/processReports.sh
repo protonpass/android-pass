@@ -21,6 +21,9 @@ process_report() {
   daily_report_json="${REPORTS_DIR}/${file_name}_${date_key}.json"
   aggregated_report_json="${REPORTS_DIR}/${file_name}_aggregated.json"
 
+  echo "Daily report path: $daily_report_json"
+  echo "Aggregated report path: $aggregated_report_json"
+
   items=()
   aggregated_report_output=()
 
@@ -62,11 +65,13 @@ process_report() {
     # If the aggregated report file doesn't exist, create it
     echo "$aggregated_report_output" >"$aggregated_report_json"
   fi
+  echo "Aggregated data appended to $aggregated_report_json"
 }
 
 # Process all files matching the naming pattern
 for report_file in *_report.txt; do
   if [ -f "$report_file" ]; then
+    echo "Processing report file: $report_file"
     process_report "$report_file"
   fi
 done

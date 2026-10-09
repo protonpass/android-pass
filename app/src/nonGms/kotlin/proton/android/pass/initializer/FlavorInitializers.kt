@@ -16,20 +16,8 @@
  * along with Proton Pass.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package proton.android.pass.uitest.robot
+package proton.android.pass.initializer
 
-import me.proton.test.fusion.Fusion.node
-import proton.android.pass.features.upsell.v1.R
+import androidx.startup.Initializer
 
-object UpsellRobot : Robot {
-
-    private val upgrade = node.withText(R.string.upsell_button_upgrade)
-
-    fun annualPlansDisplayed(): UpsellRobot = apply {
-        upgrade.await { assertIsDisplayed() }
-    }
-
-    fun clickUpgrade(): UpsellRobot = apply {
-        upgrade.click()
-    }
-}
+val flavorInitializers: List<Class<out Initializer<Unit>>> = emptyList()

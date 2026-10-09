@@ -1,6 +1,6 @@
 /*
- * Copyright (c) 2026 Proton AG.
- * This file is part of Proton Pass.
+ * Copyright (c) 2026 Proton AG
+ * This file is part of Proton AG and Proton Pass.
  *
  * Proton Pass is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,16 +16,9 @@
  * along with Proton Pass.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package proton.android.pass.uitest.robot
+package proton.android.pass.initializer
 
-import me.proton.android.payment.ui.subscriptionmanagement.SubscriptionManagementTestTags
-import me.proton.test.fusion.Fusion.node
+import androidx.startup.Initializer
+import proton.android.pass.payment.PaymentsInitializer
 
-object SubscriptionManagementRobot : Robot {
-
-    private val screen get() = node.withTag(SubscriptionManagementTestTags.SCREEN_ROOT)
-
-    fun screenDisplayed(): SubscriptionManagementRobot = apply {
-        screen.await { assertIsDisplayed() }
-    }
-}
+val flavorInitializers: List<Class<out Initializer<Unit>>> = listOf(PaymentsInitializer::class.java)

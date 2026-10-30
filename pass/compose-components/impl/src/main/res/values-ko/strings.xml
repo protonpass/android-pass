@@ -310,6 +310,8 @@
   <string name="show_network_qr_code">네트워크 QR 코드 보이기</string>
   <string name="expand_collpased_text">더 보기</string>
   <string name="collapse_expanded_text">덜 보기</string>
+  <string name="expand_collapse_state_expanded">Expanded</string>
+  <string name="expand_collapse_state_collapsed">Collapsed</string>
   <string name="login_item_monitor_widget_weak_pass_title">약한 비밀번호</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">이 계정은 취약합니다. 서비스를 방문하여 비밀번호를 변경하십시오.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">유출된 비밀번호</string>

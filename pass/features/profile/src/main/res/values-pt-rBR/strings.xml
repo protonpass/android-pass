@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Não foi possível atualizar o bloqueio do aplicativo. Tente novamente.</string>
   <string name="profile_fingerprint_lock_enabled">Bloqueio por impressão digital ativado</string>
   <string name="profile_fingerprint_lock_disabled">Bloqueio por impressão digital desativado</string>
+  <string name="profile_app_lock_disabled">Bloqueio do aplicativo desativado</string>
   <string name="profile_app_version_copied_to_clipboard">Versão do aplicativo copiado</string>
   <string name="feedback_option_reddit">Confira o Proton no Reddit</string>
   <string name="feedback_option_mail">Envie-nos uma mensagem</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Bloqueio automático</string>
   <string name="app_lock_config_password">Senha</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Usa o bloqueio do sistema quando o biométrico não funciona</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
   <string name="configure_pin_set_pin_code">Definir código PIN</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Desbloqueie o aplicativo com este código</string>
   <string name="configure_pin_enter_pin_code">Digitar código PIN</string>

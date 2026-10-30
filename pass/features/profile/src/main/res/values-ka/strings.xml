@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">აპლიკაციის ბლოკის განახლება შეუძლებელია. კიდევ სცადეთ.</string>
   <string name="profile_fingerprint_lock_enabled">ანაბეჭდით დაბლოკვა ჩართულია</string>
   <string name="profile_fingerprint_lock_disabled">ანაბეჭდით დაბლოკვა გამორთულია</string>
+  <string name="profile_app_lock_disabled">App lock disabled</string>
   <string name="profile_app_version_copied_to_clipboard">აპის ვერსია დაკოპირდა</string>
   <string name="feedback_option_reddit">გადახედეთ Proton-ის თემას Reddit-ზე</string>
   <string name="feedback_option_mail">მოგვწერეთ</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">ავტომატური დაბლოკვა</string>
   <string name="app_lock_config_password">პაროლი</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">ბიომეტრიული შესვლის ჩავარდნის შემთხვევაში სისტემური ბლოკის გამოყენება</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
   <string name="configure_pin_set_pin_code">PIN-კოდის დაყენება</string>
   <string name="configure_pin_unlock_the_app_with_this_code">განბლოკეთ აპი ამ კოდით</string>
   <string name="configure_pin_enter_pin_code">შეიყვანეთ PIN კოდი</string>

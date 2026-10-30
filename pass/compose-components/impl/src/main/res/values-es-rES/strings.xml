@@ -163,7 +163,7 @@
   <string name="autofill_mode_label_exact">Dominio o subdominio exacto</string>
   <string name="autofill_mode_label_never">No rellenar nunca en este sitio web</string>
   <string name="autofill_mode_label_start_with">Empieza por</string>
-  <string name="autofill_mode_label_pattern">Wildcard pattern</string>
+  <string name="autofill_mode_label_pattern">Patrón con comodines</string>
   <string name="autofill_mode_label_regular_expression">Expresión regular</string>
   <string name="autofill_mode_label_exact_path">Coincidencia exacta de URL</string>
   <string name="autofill_mode_label_unsupported">Esta URL se omite para el autorrelleno</string>
@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Mostrar el código QR de la red</string>
   <string name="expand_collpased_text">más</string>
   <string name="collapse_expanded_text">menos</string>
+  <string name="expand_collapse_state_expanded">Expandido</string>
+  <string name="expand_collapse_state_collapsed">Contraído</string>
   <string name="login_item_monitor_widget_weak_pass_title">Contraseña débil</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Esta cuenta es vulnerable. Visita el servicio y cambia tu contraseña.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Contraseña comprometida</string>

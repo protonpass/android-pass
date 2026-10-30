@@ -11,7 +11,7 @@
   <string name="profile_option_tutorial">Kako uporabljati Proton Pass</string>
   <string name="profile_option_rating">Oceni aplikacijo</string>
   <string name="profile_spread_the_word">Spread the word</string>
-  <string name="profile_option_tell_a_friend">Tell a friend</string>
+  <string name="profile_option_tell_a_friend">Povejte prijatelju</string>
   <string name="profile_spread_the_word_share_message">I\'m using Proton Pass to keep my passwords secure. Try it: https://proton.me/pass/download</string>
   <string name="profile_option_autofill">Samodejno izpolnjevanje</string>
   <string name="profile_option_autofill_subtitle">Samodejno izpolnite svoja uporabniška imena in gesla.</string>
@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Could not update the app lock. Please try again.</string>
   <string name="profile_fingerprint_lock_enabled">Omogočeno zaklepanje s prstnim odtisom</string>
   <string name="profile_fingerprint_lock_disabled">Zaklepanje s prstnim odtisom onemogočeno</string>
+  <string name="profile_app_lock_disabled">Zaklepanje aplikacije je onemogočeno</string>
   <string name="profile_app_version_copied_to_clipboard">Različica aplikacije je kopirana</string>
   <string name="feedback_option_reddit">Oglejte si Proton na spletišču Reddit</string>
   <string name="feedback_option_mail">Pošlji nam sporočilo</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Samodejno zaklepanje</string>
   <string name="app_lock_config_password">Geslo</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Uporabite zaklepanje sistema, ko biometrija ne deluje</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Vaša naprava ne podpira dovolj varne biometrične avtentikacije, zato sta PIN ali geslo naprave edina načina za odklepanje. Preden to funkcijo izklopite, spremenite način zaklepanja aplikacije.</string>
   <string name="configure_pin_set_pin_code">Nastavi kodo PIN</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Odklenite aplikacijo s to kodo</string>
   <string name="configure_pin_enter_pin_code">Vnesite kodo PIN</string>

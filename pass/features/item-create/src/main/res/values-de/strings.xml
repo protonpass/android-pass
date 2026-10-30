@@ -144,7 +144,7 @@
   <string name="identity_field_gender_title">Geschlecht</string>
   <string name="identity_field_floor_title">Etage</string>
   <string name="identity_field_county_title">Landkreis</string>
-  <string name="identity_field_linkedin_title">Linkedin</string>
+  <string name="identity_field_linkedin_title">LinkedIn</string>
   <string name="identity_field_reddit_title">Reddit-Benutzername</string>
   <string name="identity_field_facebook_title">Facebook-URL</string>
   <string name="identity_field_yahoo_title">Yahoo-Benutzername</string>
@@ -159,7 +159,7 @@
   <string name="identity_add_field_gender">Geschlecht</string>
   <string name="identity_add_field_floor">Etage</string>
   <string name="identity_add_field_county">Landkreis</string>
-  <string name="identity_add_field_linkedin">Linkedin</string>
+  <string name="identity_add_field_linkedin">LinkedIn</string>
   <string name="identity_add_field_reddit">Reddit-Benutzername</string>
   <string name="identity_add_field_facebook">Facebook-URL</string>
   <string name="identity_add_field_yahoo">Yahoo-Benutzername</string>

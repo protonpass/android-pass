@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Could not update the app lock. Please try again.</string>
   <string name="profile_fingerprint_lock_enabled">启用指纹锁</string>
   <string name="profile_fingerprint_lock_disabled">禁用指纹锁</string>
+  <string name="profile_app_lock_disabled">App lock disabled</string>
   <string name="profile_app_version_copied_to_clipboard">应用版本已复制</string>
   <string name="feedback_option_reddit">在 Reddit 上查看 Proton</string>
   <string name="feedback_option_mail">联系我们</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">自动锁定</string>
   <string name="app_lock_config_password">密码</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">当生物识别失败时使用系统锁</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
   <string name="configure_pin_set_pin_code">设置 PIN 码</string>
   <string name="configure_pin_unlock_the_app_with_this_code">使用此代码解锁应用程序</string>
   <string name="configure_pin_enter_pin_code">输入 PIN 码</string>

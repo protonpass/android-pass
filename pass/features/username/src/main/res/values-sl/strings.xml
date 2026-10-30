@@ -10,5 +10,5 @@
   <string name="generate_username_label_nouns">Nouns</string>
   <string name="generate_username_label_verbs">Verbs</string>
   <string name="generate_username_snackbar_copied">​Uporabniško ime kopirano v odložišče</string>
-  <string name="generate_username_snackbar_error">Could not generate username</string>
+  <string name="generate_username_snackbar_error">Uporabniškega imena ni bilo mogoče ustvariti</string>
 </resources>

@@ -5,7 +5,7 @@
   <string name="profile_option_account">Cuenta</string>
   <string name="profile_help_center">Centro de ayuda</string>
   <string name="profile_security">Seguridad</string>
-  <string name="profile_option_autofill_troubleshooting">Autofill troubleshooting</string>
+  <string name="profile_option_autofill_troubleshooting">Solucionar problemas de autorrelleno</string>
   <string name="profile_option_feedback">Comentarios</string>
   <string name="profile_option_import_export">Importar/exportar</string>
   <string name="profile_option_tutorial">Cómo usar Proton Pass</string>
@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">No se ha podido actualizar el bloqueo de la aplicación. Inténtalo de nuevo.</string>
   <string name="profile_fingerprint_lock_enabled">El bloqueo biométrico está activado.</string>
   <string name="profile_fingerprint_lock_disabled">El bloqueo biométrico está desactivado.</string>
+  <string name="profile_app_lock_disabled">Bloqueo de la aplicación desactivado</string>
   <string name="profile_app_version_copied_to_clipboard">Versión de la aplicación copiada</string>
   <string name="feedback_option_reddit">Echa un vistazo a Proton en Reddit</string>
   <string name="feedback_option_mail">Envíanos un mensaje</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Bloqueo automático</string>
   <string name="app_lock_config_password">Contraseña</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Utiliza el bloqueo del sistema cuando el biométrico no funciona</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Tu dispositivo no tiene ningún método biométrico seguro disponible, así que el PIN o la contraseña del dispositivo es la única forma de desbloquear. Cambia el tipo de bloqueo de la aplicación antes de desactivar esta opción.</string>
   <string name="configure_pin_set_pin_code">Establecer el código PIN</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Desbloquea la aplicación con este código</string>
   <string name="configure_pin_enter_pin_code">Introduce el código PIN</string>

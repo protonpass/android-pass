@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Εμφάνιση κωδικού QR του δικτύου</string>
   <string name="expand_collpased_text">περισσότερα</string>
   <string name="collapse_expanded_text">λιγότερα</string>
+  <string name="expand_collapse_state_expanded">Επεκτάθηκε</string>
+  <string name="expand_collapse_state_collapsed">Συμπτύχτηκε</string>
   <string name="login_item_monitor_widget_weak_pass_title">Αδύναμος Κωδικός Πρόσβασης</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Αυτός ο λογαριασμός είναι ευάλωτος, επισκεφθείτε την υπηρεσία και αλλάξτε τον κωδικό πρόσβασής σας.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Παραβιασμένος κωδικός πρόσβασης</string>

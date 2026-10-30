@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">앱 잠금을 업데이트할 수 없습니다. 나중에 다시 시도하세요.</string>
   <string name="profile_fingerprint_lock_enabled">지문 잠금 활성화됨</string>
   <string name="profile_fingerprint_lock_disabled">지문 잠금 비활성화됨</string>
+  <string name="profile_app_lock_disabled">App lock disabled</string>
   <string name="profile_app_version_copied_to_clipboard">앱 버전 복사됨</string>
   <string name="feedback_option_reddit">Reddit에서 Proton 살펴보기</string>
   <string name="feedback_option_mail">메시지 보내기</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">자동 잠금</string>
   <string name="app_lock_config_password">비밀번호</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">생체인증 실패시 시스템 잠금 사용하기</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
   <string name="configure_pin_set_pin_code">PIN 코드 설정</string>
   <string name="configure_pin_unlock_the_app_with_this_code">이 코드로 앱을 잠금 해제</string>
   <string name="configure_pin_enter_pin_code">PIN 코드 입력</string>

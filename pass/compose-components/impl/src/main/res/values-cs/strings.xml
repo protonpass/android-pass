@@ -107,7 +107,7 @@
     <item quantity="one">1 položka</item>
     <item quantity="few">%d položky</item>
     <item quantity="many">%d položek</item>
-    <item quantity="other">%d položky/položek</item>
+    <item quantity="other">%d položek</item>
   </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Zahodit změny?</string>
@@ -355,6 +355,8 @@
   <string name="show_network_qr_code">Zobrazit QR kód sítě</string>
   <string name="expand_collpased_text">více</string>
   <string name="collapse_expanded_text">méně</string>
+  <string name="expand_collapse_state_expanded">Rozbaleno</string>
+  <string name="expand_collapse_state_collapsed">Sbaleno</string>
   <string name="login_item_monitor_widget_weak_pass_title">Slabé heslo</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Tento účet je zranitelný, navštivte službu a změňte si heslo.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Kompromitované heslo</string>

@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Hálózati QR Kód megjelenítése</string>
   <string name="expand_collpased_text">több</string>
   <string name="collapse_expanded_text">kevesebb</string>
+  <string name="expand_collapse_state_expanded">Expanded</string>
+  <string name="expand_collapse_state_collapsed">Collapsed</string>
   <string name="login_item_monitor_widget_weak_pass_title">Gyenge jelszó</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Ez a fiók sérülékeny, látogasson el a szolgáltatáshoz, és változtassa meg jelszavát.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Compromised password</string>

@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Toon Netwerk QR-Code</string>
   <string name="expand_collpased_text">meer</string>
   <string name="collapse_expanded_text">minder</string>
+  <string name="expand_collapse_state_expanded">Uitgevouwen</string>
+  <string name="expand_collapse_state_collapsed">Samengevouwen</string>
   <string name="login_item_monitor_widget_weak_pass_title">Zwak wachtwoord</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Dit account is kwetsbaar, bezoek de service en wijzig uw wachtwoord.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Gecompromitteerde wachtwoorden</string>

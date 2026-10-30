@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Nepodarilo sa aktualizovať zámok aplikácie. Skúste to neskôr, prosím.</string>
   <string name="profile_fingerprint_lock_enabled">Uzamknutie odtlačkom povolené</string>
   <string name="profile_fingerprint_lock_disabled">Uzamknutie odtlačkom vypnuté</string>
+  <string name="profile_app_lock_disabled">Zámok aplikácie vypnutý</string>
   <string name="profile_app_version_copied_to_clipboard">Verzia aplikácie skopírovaná</string>
   <string name="feedback_option_reddit">Pozrite si Proton na Reddite</string>
   <string name="feedback_option_mail">Pošlite nám správu</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Automatické uzamknutie</string>
   <string name="app_lock_config_password">Heslo</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">V prípade zlyhania biometrie použiť systémové uzamknutie</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Vaše zariadenie nedisponuje žiadnou spoľahlivou biometrickou metódou, preto je PIN alebo heslo jediným spôsobom odomknutia. Pred vypnutím tejto funkcie zmeňte spôsob uzamknutia aplikácie.</string>
   <string name="configure_pin_set_pin_code">Nastaviť PIN kód</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Odomknite aplikáciu týmto kódom</string>
   <string name="configure_pin_enter_pin_code">Zadajte PIN kód</string>

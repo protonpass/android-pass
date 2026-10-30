@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Impossibile aggiornare il blocco dell\'app. Riprova.</string>
   <string name="profile_fingerprint_lock_enabled">Blocco con impronta abilitato</string>
   <string name="profile_fingerprint_lock_disabled">Blocco con impronta disabilitato</string>
+  <string name="profile_app_lock_disabled">Blocco App disabilitato</string>
   <string name="profile_app_version_copied_to_clipboard">Versione dell\'applicazione copiata</string>
   <string name="feedback_option_reddit">Visualizza Proton su Reddit</string>
   <string name="feedback_option_mail">Segnala un problema</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Blocco automatico</string>
   <string name="app_lock_config_password">Password</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Sblocco alternativo con il blocco di sistema</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Il dispositivo non dispone di un sistema biometrico sicuro; pertanto, l\'unico modo per sbloccarlo è utilizzare il PIN o la password del dispositivo. Modifica la modalità di blocco dell\'app prima di disattivare questa opzione.</string>
   <string name="configure_pin_set_pin_code">Imposta il codice PIN</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Sblocca l\'app con questo codice</string>
   <string name="configure_pin_enter_pin_code">Inserisci il codice PIN</string>

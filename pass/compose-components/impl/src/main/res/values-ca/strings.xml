@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Mostra el codi QR de la xarxa</string>
   <string name="expand_collpased_text">més</string>
   <string name="collapse_expanded_text">menys</string>
+  <string name="expand_collapse_state_expanded">Desplegat</string>
+  <string name="expand_collapse_state_collapsed">Plegat</string>
   <string name="login_item_monitor_widget_weak_pass_title">Contrasenya feble</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Aquest compte és vulnerable, visiteu el servei i canvieu la contrasenya.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Contrasenya compromesa</string>

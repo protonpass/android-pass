@@ -340,6 +340,8 @@
   <string name="show_network_qr_code">Afișare cod QR rețea</string>
   <string name="expand_collpased_text">mai mult</string>
   <string name="collapse_expanded_text">mai puțin</string>
+  <string name="expand_collapse_state_expanded">Extins</string>
+  <string name="expand_collapse_state_collapsed">Restrâns</string>
   <string name="login_item_monitor_widget_weak_pass_title">Parolă slabă</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Acest cont este vulnerabil, accesați serviciul și schimbați-vă parola.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Parolă compromisă</string>

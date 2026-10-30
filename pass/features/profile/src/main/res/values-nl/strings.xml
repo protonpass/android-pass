@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Could not update the app lock. Please try again.</string>
   <string name="profile_fingerprint_lock_enabled">Vingerafdrukontgrendeling ingeschakeld</string>
   <string name="profile_fingerprint_lock_disabled">Vingerafdrukontgrendeling uitgeschakeld</string>
+  <string name="profile_app_lock_disabled">App lock disabled</string>
   <string name="profile_app_version_copied_to_clipboard">App-versie gekopieerd</string>
   <string name="feedback_option_reddit">Bekijk Proton op Reddit</string>
   <string name="feedback_option_mail">Stuur ons een bericht</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Automatisch slot</string>
   <string name="app_lock_config_password">Wachtwoord</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Gebruik systeemvergrendeling wanneer biometrische gegevens niet werken</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
   <string name="configure_pin_set_pin_code">Pincode instellen</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Ontgrendel de app met deze code</string>
   <string name="configure_pin_enter_pin_code">Pincode invoeren</string>

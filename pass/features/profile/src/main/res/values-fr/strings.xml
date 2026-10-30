@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Impossible de mettre à jour le verrouillage de l\'application. Veuillez réessayer.</string>
   <string name="profile_fingerprint_lock_enabled">Le verrouillage biométrique est activé.</string>
   <string name="profile_fingerprint_lock_disabled">Le verrouillage biométrique est désactivé.</string>
+  <string name="profile_app_lock_disabled">Le verrouillage a été désactivé.</string>
   <string name="profile_app_version_copied_to_clipboard">La version de l\'application a été copiée.</string>
   <string name="feedback_option_reddit">Découvrez Proton sur Reddit</string>
   <string name="feedback_option_mail">Envoyez-nous un message</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Verrouillage automatique</string>
   <string name="app_lock_config_password">Mot de passe</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Utiliser le verrouillage du système quand la biométrie ne fonctionne pas.</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Votre appareil ne dispose d\'aucune méthode biométrique sécurisée, le code PIN ou le mot de passe de votre appareil est donc le seul moyen de le déverrouiller. Modifiez le type de verrouillage de l\'application avant de la désactiver.</string>
   <string name="configure_pin_set_pin_code">Définir le code PIN</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Déverrouillez l\'application avec ce code.</string>
   <string name="configure_pin_enter_pin_code">Saisissez le code PIN</string>

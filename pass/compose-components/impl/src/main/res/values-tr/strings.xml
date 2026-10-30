@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Ağ kare kodunu görüntüle</string>
   <string name="expand_collpased_text">daha fazla</string>
   <string name="collapse_expanded_text">daha az</string>
+  <string name="expand_collapse_state_expanded">Genişletilmiş</string>
+  <string name="expand_collapse_state_collapsed">Daraltılmış</string>
   <string name="login_item_monitor_widget_weak_pass_title">Parola zayıf</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Bu hesap ele geçirilebilir. Hizmeti ziyaret edin ve parolanızı değiştirin.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Bilinen parola</string>

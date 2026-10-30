@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Vis netværks-QR-kode</string>
   <string name="expand_collpased_text">mere</string>
   <string name="collapse_expanded_text">mindre</string>
+  <string name="expand_collapse_state_expanded">Udvidet</string>
+  <string name="expand_collapse_state_collapsed">Skjult</string>
   <string name="login_item_monitor_widget_weak_pass_title">Svag adgangskode</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Denne konto er sårbar. Besøg tjenesten og skift din adgangskode.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Kompromitterede adgangskoder</string>

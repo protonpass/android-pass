@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Afficher le QR code du réseau</string>
   <string name="expand_collpased_text">plus</string>
   <string name="collapse_expanded_text">moins</string>
+  <string name="expand_collapse_state_expanded">Développé</string>
+  <string name="expand_collapse_state_collapsed">Réduit</string>
   <string name="login_item_monitor_widget_weak_pass_title">Mot de passe faible</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Ce compte est vulnérable. Rendez-vous sur le service et changez votre mot de passe.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Mot de passe compromis</string>

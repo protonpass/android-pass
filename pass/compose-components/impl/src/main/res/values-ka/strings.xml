@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">ქსელის QR კოდის ჩვენება</string>
   <string name="expand_collpased_text">მეტი</string>
   <string name="collapse_expanded_text">ნაკლები</string>
+  <string name="expand_collapse_state_expanded">Expanded</string>
+  <string name="expand_collapse_state_collapsed">Collapsed</string>
   <string name="login_item_monitor_widget_weak_pass_title">პაროლი სუსტია</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">ეს ანგარიში მოწყვლადია. მიმართეთ სერვისს და შეცვალეთ თქვენი პაროლი.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">გატეხილი პაროლი</string>

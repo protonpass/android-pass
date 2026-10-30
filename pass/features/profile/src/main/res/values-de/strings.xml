@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Die App-Sperre konnte nicht aktualisiert werden. Bitte versuche es erneut.</string>
   <string name="profile_fingerprint_lock_enabled">Fingerabdrucksperre aktiviert</string>
   <string name="profile_fingerprint_lock_disabled">Fingerabdrucksperre deaktiviert</string>
+  <string name="profile_app_lock_disabled">App-Sperre deaktiviert</string>
   <string name="profile_app_version_copied_to_clipboard">App-Version kopiert</string>
   <string name="feedback_option_reddit">Besuche Proton auf Reddit</string>
   <string name="feedback_option_mail">Sende uns eine Nachricht</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Automatische Sperre</string>
   <string name="app_lock_config_password">Passwort</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Systemsperre verwenden, wenn Biometrie fehlschlägt</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Dein Gerät verfügt über keine zuverlässige biometrische Authentifizierung, daher ist das Entsperen nur über die PIN oder das Passwort deines Geräts möglich. Ändere die Art der App-Sperre, bevor du diese Funktion deaktivierst.</string>
   <string name="configure_pin_set_pin_code">PIN-Code festlegen</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Entsperre die App mit diesem Code</string>
   <string name="configure_pin_enter_pin_code">PIN eingeben</string>

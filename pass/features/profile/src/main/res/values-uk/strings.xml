@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Could not update the app lock. Please try again.</string>
   <string name="profile_fingerprint_lock_enabled">Блокування відбитком пальця увімкнено</string>
   <string name="profile_fingerprint_lock_disabled">Блокування відбитком пальця вимкнено</string>
+  <string name="profile_app_lock_disabled">App lock disabled</string>
   <string name="profile_app_version_copied_to_clipboard">Версію програми скопійовано</string>
   <string name="feedback_option_reddit">Приєднуйтеся до спільноти Proton на Reddit</string>
   <string name="feedback_option_mail">Надішліть нам повідомлення</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Автоматичне блокування</string>
   <string name="app_lock_config_password">Пароль</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Системне блокування у разі збою біометрії</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
   <string name="configure_pin_set_pin_code">Встановити PIN-код</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Розблокуйте програму за допомогою цього коду</string>
   <string name="configure_pin_enter_pin_code">Введіть PIN-код</string>

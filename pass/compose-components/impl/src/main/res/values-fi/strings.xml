@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Näytä verkon QR-koodi</string>
   <string name="expand_collpased_text">enemmän</string>
   <string name="collapse_expanded_text">vähemmän</string>
+  <string name="expand_collapse_state_expanded">Expanded</string>
+  <string name="expand_collapse_state_collapsed">Collapsed</string>
   <string name="login_item_monitor_widget_weak_pass_title">Heikko salasana</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Tämä tili on vaarassa. Käy vaihtamassa salasanasi palvelun tiliasetuksista.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Vaarantunut salasana</string>

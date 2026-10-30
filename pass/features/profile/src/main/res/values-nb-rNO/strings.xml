@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Kunne ikke oppdatere applåsen. Prøv igjen.</string>
   <string name="profile_fingerprint_lock_enabled">Fingeravtrykkslås aktivert</string>
   <string name="profile_fingerprint_lock_disabled">Fingeravtrykkslås deaktivert</string>
+  <string name="profile_app_lock_disabled">App lock disabled</string>
   <string name="profile_app_version_copied_to_clipboard">Appversjon kopiert</string>
   <string name="feedback_option_reddit">Sjekk ut Proton på Reddit</string>
   <string name="feedback_option_mail">Send oss en melding</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Lås automatisk</string>
   <string name="app_lock_config_password">Passord</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Bruk systemlås når biometrisk svikter</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
   <string name="configure_pin_set_pin_code">Angi PIN-kode</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Lås opp appen med denne koden</string>
   <string name="configure_pin_enter_pin_code">Angi PIN-kode</string>

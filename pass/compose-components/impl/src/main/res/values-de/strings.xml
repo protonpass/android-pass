@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">QR-Code des Netzwerks anzeigen</string>
   <string name="expand_collpased_text">mehr</string>
   <string name="collapse_expanded_text">weniger</string>
+  <string name="expand_collapse_state_expanded">Erweitert</string>
+  <string name="expand_collapse_state_collapsed">Reduziert</string>
   <string name="login_item_monitor_widget_weak_pass_title">Schwaches Kennwort</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Dieses Konto ist angreifbar, besuche den Dienst und ändere dein Passwort.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Kompromittierte Passwörter</string>

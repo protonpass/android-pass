@@ -310,6 +310,8 @@
   <string name="show_network_qr_code">Hiển Thị Mã QR Mạng</string>
   <string name="expand_collpased_text">thêm</string>
   <string name="collapse_expanded_text">bớt</string>
+  <string name="expand_collapse_state_expanded">Expanded</string>
+  <string name="expand_collapse_state_collapsed">Collapsed</string>
   <string name="login_item_monitor_widget_weak_pass_title">Mật khẩu yếu</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Tài khoản này không an toàn, hãy tới dịch vụ và thay đổi mật khẩu.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Compromised password</string>

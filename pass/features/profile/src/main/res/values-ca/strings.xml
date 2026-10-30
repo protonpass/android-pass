@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">No s\'ha pogut actualitzar el bloqueig de l\'aplicació. Torneu-ho a provar.</string>
   <string name="profile_fingerprint_lock_enabled">S\'ha activat el bloqueig per empremta digital.</string>
   <string name="profile_fingerprint_lock_disabled">S\'ha desactivat el bloqueig per empremta digital.</string>
+  <string name="profile_app_lock_disabled">S\'ha desactivat el bloqueig d\'aplicacions</string>
   <string name="profile_app_version_copied_to_clipboard">S\'ha copiat la versió de l\'aplicació</string>
   <string name="feedback_option_reddit">Descobriu Proton en Reddit</string>
   <string name="feedback_option_mail">Envieu-nos un missatge</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Bloqueig automàtic</string>
   <string name="app_lock_config_password">Contrasenya</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Utilitzeu el bloqueig del sistema quan la biometria no funcioni.</string>
+  <string name="app_lock_config_system_lock_locked_explanation">El vostre dispositiu no disposa de cap dada biomètrica segura disponible, de manera que el PIN o la contrasenya del dispositiu és l\'única manera de desbloquejar-lo. Canvieu el tipus de bloqueig d\'aplicacions abans de desactivar-ho.</string>
   <string name="configure_pin_set_pin_code">Establiu el codi PIN</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Desbloqueja l\'aplicació amb aquest codi</string>
   <string name="configure_pin_enter_pin_code">Introduïu el codi PIN</string>

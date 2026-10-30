@@ -310,6 +310,8 @@
   <string name="show_network_qr_code">显示网络二维码</string>
   <string name="expand_collpased_text">更多</string>
   <string name="collapse_expanded_text">收起</string>
+  <string name="expand_collapse_state_expanded">Expanded</string>
+  <string name="expand_collapse_state_collapsed">Collapsed</string>
   <string name="login_item_monitor_widget_weak_pass_title">弱密码</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">此账户存在安全风险，请访问该服务并更改密码。</string>
   <string name="login_item_monitor_widget_compromised_pass_title">泄露密码</string>

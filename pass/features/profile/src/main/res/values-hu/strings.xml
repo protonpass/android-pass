@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Could not update the app lock. Please try again.</string>
   <string name="profile_fingerprint_lock_enabled">Ujjlenyomatos feloldás bekapcsolva</string>
   <string name="profile_fingerprint_lock_disabled">Ujjlenyomatos feloldás kikapcsolva</string>
+  <string name="profile_app_lock_disabled">App lock disabled</string>
   <string name="profile_app_version_copied_to_clipboard">Verziószám másolva</string>
   <string name="feedback_option_reddit">Keresse a Protont a Redditen</string>
   <string name="feedback_option_mail">Küldjön üzenetet nekünk</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Automatikus zárolás</string>
   <string name="app_lock_config_password">Jelszó</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Rendszer zárolás használata a biometrikus hibája esetén</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
   <string name="configure_pin_set_pin_code">PIN kód beállítása</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Zárolás az alábbi kóddal</string>
   <string name="configure_pin_enter_pin_code">Írjon be a PIN kódot</string>

@@ -163,7 +163,7 @@
   <string name="autofill_mode_label_exact">(sotto)dominio esatto</string>
   <string name="autofill_mode_label_never">Non compilare mai questo sito web</string>
   <string name="autofill_mode_label_start_with">Inizia con</string>
-  <string name="autofill_mode_label_pattern">Wildcard pattern</string>
+  <string name="autofill_mode_label_pattern">Modello wildcard</string>
   <string name="autofill_mode_label_regular_expression">Espressione regolare</string>
   <string name="autofill_mode_label_exact_path">Corrispondenza URL esatta</string>
   <string name="autofill_mode_label_unsupported">Questo URL verrà ignorato durante il riempimento automatico</string>
@@ -325,6 +325,8 @@
   <string name="show_network_qr_code">Mostra il codice QR della rete</string>
   <string name="expand_collpased_text">Mostra altro</string>
   <string name="collapse_expanded_text">Mostra meno</string>
+  <string name="expand_collapse_state_expanded">Ampliato</string>
+  <string name="expand_collapse_state_collapsed">Compresso</string>
   <string name="login_item_monitor_widget_weak_pass_title">Password debole</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Questo account è vulnerabile, visita il servizio e cambia la password.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Password compromessa</string>

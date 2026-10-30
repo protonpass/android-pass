@@ -23,6 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Uygulama kilidi güncellenemedi. Lütfen yeniden deneyin.</string>
   <string name="profile_fingerprint_lock_enabled">Parmak izi kilidi kullanıma alındı</string>
   <string name="profile_fingerprint_lock_disabled">Parmak izi kilidi kullanım dışı bırakıldı</string>
+  <string name="profile_app_lock_disabled">Uygulama kilidi kapalı</string>
   <string name="profile_app_version_copied_to_clipboard">Uygulama sürümü kopyalandı</string>
   <string name="feedback_option_reddit">Reddit Proton konularına bakın</string>
   <string name="feedback_option_mail">Bize ileti gönderin</string>
@@ -40,6 +41,7 @@
   <string name="app_lock_config_app_lock_time">Otomatik kilitleme</string>
   <string name="app_lock_config_password">Parola</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Biyometrik kullanılamadığında sistem kilidi kullanılsın</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Aygıtınızda güçlü bir biyometrik özellik yok. Bu nedenle kilidini açmanın tek yolu aygıt PIN kodunuz ya da parolanızdır. Bunu kapatmadan önce uygulama kilidi türünüzü değiştirin.</string>
   <string name="configure_pin_set_pin_code">PIN kodu ayarla</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Uygulama kilidi bu kod ile açılsın</string>
   <string name="configure_pin_enter_pin_code">PIN kodunu yazın</string>

@@ -310,6 +310,8 @@
   <string name="show_network_qr_code">顯示網路 QR 碼</string>
   <string name="expand_collpased_text">更多</string>
   <string name="collapse_expanded_text">較少</string>
+  <string name="expand_collapse_state_expanded">Expanded</string>
+  <string name="expand_collapse_state_collapsed">Collapsed</string>
   <string name="login_item_monitor_widget_weak_pass_title">弱密碼</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">這個帳號有風險，請造訪該服務並變更您的密碼字元.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Compromised password</string>

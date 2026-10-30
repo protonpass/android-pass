@@ -47,6 +47,20 @@ class PrivacySanitizerImpl @Inject constructor() : PrivacySanitizer {
         option = RegexOption.IGNORE_CASE
     )
 
+    // Match truncated auth tokens in request logs (e.g., (auth rnpuu...))
+    private val authFragmentRegex = Regex(
+        pattern = "\\(auth\\s+[A-Za-z0-9_-]+\\.\\.\\.",
+        option = RegexOption.IGNORE_CASE
+    )
+
+    // Match URL query strings (e.g., ?Domain=example.com&Size=64)
+    private val queryStringRegex = Regex(
+        pattern = "\\?[^\\s]+"
+    )
+
+    // A value that is exactly one marker, e.g. [REDACTED] or [DOMAIN_REDACTED]
+    private val redactionMarkerRegex = Regex("\\[[A-Z_]*REDACTED]")
+
     // Match share IDs (88 characters)
     private val shareIdRegex = Regex("[a-zA-Z0-9_=-]{88}")
 
@@ -79,6 +93,24 @@ class PrivacySanitizerImpl @Inject constructor() : PrivacySanitizer {
                 "${matchResult.groupValues[1]}=$SESSION_ID_REDACTED"
             }
         }
+        if (sanitized.contains(AUTH_FRAGMENT_MARKER, ignoreCase = true)) {
+            sanitized = sanitized.replace(authFragmentRegex, AUTH_REDACTED)
+        }
+        if (sanitized.contains(QUERY_STRING_MARKER)) {
+            sanitized = sanitized.replace(queryStringRegex) { matchResult ->
+                val redacted = matchResult.value.drop(1).split('&').joinToString("&") { param ->
+                    val key = param.substringBefore('=')
+                    val value = param.substringAfter('=', "")
+                    if (value.isEmpty() || redactionMarkerRegex.matches(value)) {
+                        param
+                    } else {
+                        val suffix = value.takeLastWhile { it in TRAILING_SEPARATORS }
+                        if (value.length == suffix.length) param else "$key=[REDACTED]$suffix"
+                    }
+                }
+                "?$redacted"
+            }
+        }
         if (sanitized.length >= SHARE_ID_LENGTH) {
             sanitized = sanitizeIds(sanitized)
         }
@@ -101,6 +133,9 @@ class PrivacySanitizerImpl @Inject constructor() : PrivacySanitizer {
         private const val DOMAIN_REDACTED = "[DOMAIN_REDACTED]"
         private const val SESSION_ID_REDACTED = "[SESSION_ID_REDACTED]"
         private const val SESSION_ID_MARKER = "SessionId="
+        private const val AUTH_REDACTED = "(auth [REDACTED]"
+        private const val AUTH_FRAGMENT_MARKER = "(auth "
+        private const val QUERY_STRING_MARKER = "?"
         private const val BEARER_TOKEN_PREFIX = "Bearer"
         private const val ENCODED_EMAIL_MARKER = "%40"
         private const val EMAIL_MARKER = "@"
@@ -108,5 +143,6 @@ class PrivacySanitizerImpl @Inject constructor() : PrivacySanitizer {
         private const val DOMAIN_QUERY_PARAM_SEPARATOR = "&Domain="
         private const val SHARE_ID_LENGTH = 88
         private const val ID_OFFSET = 4
+        private const val TRAILING_SEPARATORS = ";,)'"
     }
 }

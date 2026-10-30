@@ -100,9 +100,19 @@ class SentryInitializer : Initializer<Unit> {
             sentryDsn = appConfig.accountSentryDSN ?: ""
         ) { options ->
             options.isEnableAppLifecycleBreadcrumbs = false
-            options.beforeSend = SentryOptions.BeforeSendCallback { event, _ ->
-                if (isCrashReportEnabled.get()) event else null
-            }
+            configureAccountHubSanitization(options, privacySanitizer, isCrashReportEnabled)
+        }
+    }
+
+    private fun configureAccountHubSanitization(
+        options: SentryOptions,
+        privacySanitizer: PrivacySanitizer,
+        isCrashReportEnabled: AtomicBoolean
+    ) {
+        options.beforeBreadcrumb = sanitizingBeforeBreadcrumbCallback(privacySanitizer)
+        val sanitizeEvent = sanitizingBeforeSendCallback(privacySanitizer)
+        options.beforeSend = SentryOptions.BeforeSendCallback { event, hint ->
+            if (isCrashReportEnabled.get()) sanitizeEvent.execute(event, hint) else null
         }
     }
 

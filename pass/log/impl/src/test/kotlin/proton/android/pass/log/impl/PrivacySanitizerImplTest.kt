@@ -195,7 +195,10 @@ class PrivacySanitizerImplTest {
 
     @Test
     fun `sanitize should handle bearer token with equals padding`() {
-        val input = "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dGVzdA=="
+        // Built from fragments so the source does not contain a complete token literal.
+        val input = "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9" +
+            ".eyJzdWIiOiIxMjM0NTY3ODkwIn0" +
+            ".dGVzdA=="
         val expected = "Bearer [REDACTED]"
 
         val result = sanitizer.sanitize(input)
@@ -206,7 +209,8 @@ class PrivacySanitizerImplTest {
     @Test
     fun `sanitize should redact Domain query parameter in image logo URL`() {
         val input = "https://pass-api.proton.me/core/v4/images/logo?Domain=my.domain.test&Size=64"
-        val expected = "https://pass-api.proton.me/core/v4/images/logo?Domain=[DOMAIN_REDACTED]&Size=64"
+        val expected =
+            "https://pass-api.proton.me/core/v4/images/logo?Domain=[DOMAIN_REDACTED]&Size=[REDACTED]"
 
         val result = sanitizer.sanitize(input)
 
@@ -216,7 +220,8 @@ class PrivacySanitizerImplTest {
     @Test
     fun `sanitize should redact Domain query parameter when not first param`() {
         val input = "https://example.com/api?Size=64&Domain=sensitive.domain.com&Mode=light"
-        val expected = "https://example.com/api?Size=64&Domain=[DOMAIN_REDACTED]&Mode=light"
+        val expected =
+            "https://example.com/api?Size=[REDACTED]&Domain=[DOMAIN_REDACTED]&Mode=[REDACTED]"
 
         val result = sanitizer.sanitize(input)
 
@@ -302,11 +307,67 @@ class PrivacySanitizerImplTest {
             "email=bob@proton.me; url=https://pass.test/image?dOmAiN=secret.example&Size=64; " +
             "share=/$shareId"
         val expected = "Authorization: Bearer [REDACTED]; encoded=[EMAIL_REDACTED]; " +
-            "email=[EMAIL_REDACTED]; url=https://pass.test/image?dOmAiN=[DOMAIN_REDACTED]&Size=64; " +
+            "email=[EMAIL_REDACTED]; url=https://pass.test/image?dOmAiN=[DOMAIN_REDACTED]&Size=[REDACTED]; " +
             "share=/aaaa…aaaa"
 
         val result = sanitizer.sanitize(input)
 
         assertThat(result).isEqualTo(expected)
+    }
+
+    @Test
+    fun `sanitize should redact truncated auth token fragments in request logs`() {
+        val input = "GET https://pass-api.proton.me/core/v4/pushes/active (auth rnpuu...)"
+        val expected = "GET https://pass-api.proton.me/core/v4/pushes/active (auth [REDACTED])"
+
+        val result = sanitizer.sanitize(input)
+
+        assertThat(result).isEqualTo(expected)
+    }
+
+    @Test
+    fun `sanitize should strip full query string from favicon logo URL`() {
+        val input =
+            "GET https://pass-api.proton.me/core/v4/images/logo" +
+                "?Domain=www.amazon.ca&Size=64&Mode=light&MaxScaleUpFactor=4 (auth eehtq...)"
+
+        val result = sanitizer.sanitize(input)
+
+        assertThat(result).doesNotContain("amazon.ca")
+        assertThat(result).contains("Domain=[DOMAIN_REDACTED]")
+        assertThat(result).contains("(auth [REDACTED])")
+    }
+
+    @Test
+    fun `sanitize should redact email, auth fragment and query string in mixed message`() {
+        val input = "invite alice%40proton.me GET " +
+            "https://pass-api.proton.me/core/v4/images/logo?Domain=westernstandard.news&Size=64 " +
+            "(auth znon6...)"
+
+        val result = sanitizer.sanitize(input)
+
+        assertThat(result).doesNotContain("westernstandard.news")
+        assertThat(result).contains("[EMAIL_REDACTED]")
+        assertThat(result).contains("Domain=[DOMAIN_REDACTED]")
+        assertThat(result).contains("(auth [REDACTED])")
+    }
+
+    @Test
+    fun `sanitize should redact a query value that is only partly redacted`() {
+        val input = "https://example.com/api?q=www.example.com,a@b.com"
+        val expected = "https://example.com/api?q=[REDACTED]"
+
+        val result = sanitizer.sanitize(input)
+
+        assertThat(result).isEqualTo(expected)
+    }
+
+    @Test
+    fun `sanitize should not modify messages without query strings or auth fragments`() {
+        val input = "ProtonPassAutofillService connected"
+
+        val result = sanitizer.sanitize(input)
+
+        assertThat(result).isEqualTo(input)
     }
 }

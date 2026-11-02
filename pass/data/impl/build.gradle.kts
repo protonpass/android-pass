@@ -150,6 +150,10 @@ dependencies {
     androidTestImplementation(projects.pass.data.fakes)
     androidTestImplementation(projects.pass.network.fakes)
     androidTestImplementation(projects.pass.preferences.fakes)
+    androidTestImplementation(projects.pass.preferences.impl)
+    androidTestImplementation(projects.pass.appConfig.fakes)
+    androidTestImplementation(libs.androidx.datastore)
+    androidTestImplementation(libs.google.protobuf.kotlin.lite)
 
     androidTestImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.truth)

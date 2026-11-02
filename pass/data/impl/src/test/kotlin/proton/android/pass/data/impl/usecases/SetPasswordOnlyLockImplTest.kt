@@ -28,6 +28,7 @@ import proton.android.pass.preferences.AppLockState
 import proton.android.pass.preferences.AppLockTimePreference
 import proton.android.pass.preferences.AppLockTypePreference
 import proton.android.pass.preferences.FakePreferenceRepository
+import proton.android.pass.preferences.UserPreferencesRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -56,6 +57,21 @@ class SetPasswordOnlyLockImplTest {
         assertEquals(AppLockTypeRecord.Absent, ds.read())
         assertEquals(listOf(AppLockTypePreference.None), ds.stored.map { it.first })
         assertTrue(clearPin.called)
+        assertEquals(AppLockTypePreference.None, repo.getAppLockTypePreference().first())
+        assertEquals(AppLockState.Enabled, repo.getAppLockState().first())
+    }
+
+    @Test
+    fun `turns the lock on and sets the type without separate state or type writes`() = runTest {
+        val repo = object : UserPreferencesRepository by FakePreferenceRepository() {
+            override fun setAppLockState(state: AppLockState) = Result.failure<Unit>(RuntimeException("split"))
+            override fun setAppLockTypePreference(preference: AppLockTypePreference) =
+                Result.failure<Unit>(RuntimeException("split"))
+        }
+
+        val result = SetPasswordOnlyLockImpl(FakeLocalAppLockTypeDataSource(), repo, RecordingClearPin()).invoke()
+
+        assertTrue(result.isSuccess)
         assertEquals(AppLockTypePreference.None, repo.getAppLockTypePreference().first())
         assertEquals(AppLockState.Enabled, repo.getAppLockState().first())
     }

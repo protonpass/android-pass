@@ -25,11 +25,13 @@ import me.proton.android.pass.preferences.BooleanPrefProto
 object UserPreferenceMigration {
     val MIGRATION_1: DataMigration<UserPreferences> = object : DataMigration<UserPreferences> {
         override suspend fun shouldMigrate(currentData: UserPreferences): Boolean =
-            currentData.biometricLock == BooleanPrefProto.BOOLEAN_PREFERENCE_TRUE &&
+            currentData.appLockTypeMigrated != BooleanPrefProto.BOOLEAN_PREFERENCE_TRUE &&
+                currentData.biometricLock == BooleanPrefProto.BOOLEAN_PREFERENCE_TRUE &&
                 currentData.appLockType == AppLockTypePrefProto.APP_LOCK_TYPE_UNSPECIFIED
 
         override suspend fun migrate(currentData: UserPreferences): UserPreferences = currentData.toBuilder()
             .setAppLockType(AppLockTypePrefProto.APP_LOCK_TYPE_BIOMETRICS)
+            .setAppLockTypeMigrated(BooleanPrefProto.BOOLEAN_PREFERENCE_TRUE)
             .build()
 
         override suspend fun cleanUp() = Unit

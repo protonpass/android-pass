@@ -157,8 +157,18 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         it.lockApp.toValue(default = AppLockTimePreference.InTwoMinutes)
     }
 
-    override fun setAppLockTypePreference(preference: AppLockTypePreference): Result<Unit> =
-        setPreference { it.setAppLockType(preference.toProto()) }
+    override fun setAppLockTypePreference(preference: AppLockTypePreference): Result<Unit> = setPreference {
+        // Written in the same proto update so MIGRATION_1 never mistakes a password only lock
+        // (unspecified type) for a legacy one on a later launch.
+        it.setAppLockType(preference.toProto())
+            .setAppLockTypeMigrated(BooleanPrefProto.BOOLEAN_PREFERENCE_TRUE)
+    }
+
+    override fun enableAppLockWithType(preference: AppLockTypePreference): Result<Unit> = setPreference {
+        it.setBiometricLock(AppLockState.Enabled.value().toBooleanPrefProto())
+            .setAppLockType(preference.toProto())
+            .setAppLockTypeMigrated(BooleanPrefProto.BOOLEAN_PREFERENCE_TRUE)
+    }
 
     override fun getAppLockTypePreference(): Flow<AppLockTypePreference> = getPreference {
         it.appLockType.toValue(default = AppLockTypePreference.None)

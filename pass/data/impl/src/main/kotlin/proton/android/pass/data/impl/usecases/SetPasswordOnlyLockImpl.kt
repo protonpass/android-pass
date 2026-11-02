@@ -23,7 +23,6 @@ import proton.android.pass.data.api.usecases.ClearPin
 import proton.android.pass.data.api.usecases.SetPasswordOnlyLock
 import proton.android.pass.data.impl.local.LocalAppLockTypeDataSource
 import proton.android.pass.log.api.PassLogger
-import proton.android.pass.preferences.AppLockState
 import proton.android.pass.preferences.AppLockTypePreference
 import proton.android.pass.preferences.UserPreferencesRepository
 import javax.inject.Inject
@@ -53,13 +52,8 @@ class SetPasswordOnlyLockImpl @Inject constructor(
 
         clearPin()
 
-        // The proto writes cannot be transactional, so order them such that no intermediate state
-        // is both None and Disabled: an organisation that enforces a lock must never observe an
-        // unlocked app, not even between these two writes.
-        return runCatching {
-            userPreferencesRepository.setAppLockState(AppLockState.Enabled).getOrThrow()
-            userPreferencesRepository.setAppLockTypePreference(AppLockTypePreference.None).getOrThrow()
-        }
+        // Single proto write: no state is None+Disabled, none is lock-on without the migrated flag.
+        return userPreferencesRepository.enableAppLockWithType(AppLockTypePreference.None)
             .onSuccess { PassLogger.i(TAG, "Password only lock set") }
             .onFailure { PassLogger.w(TAG, it, "Failed to set password only lock") }
     }

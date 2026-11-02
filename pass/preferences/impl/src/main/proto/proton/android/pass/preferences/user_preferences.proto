@@ -47,4 +47,7 @@ message UserPreferences {
   map<string, BooleanPrefProto> download_all_attachments_per_user = 32;
   map<string, BooleanPrefProto> allow_cellular_download_per_user = 33;
   map<string, BooleanPrefProto> download_shared_items_per_user = 34;
+  // Set once the lock type has been migrated or written explicitly. A password only lock is
+  // stored as an unspecified type, so without this it is indistinguishable from a legacy proto.
+  BooleanPrefProto app_lock_type_migrated = 35;
 }

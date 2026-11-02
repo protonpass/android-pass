@@ -220,6 +220,12 @@ class FakePreferenceRepository @Inject constructor() : UserPreferencesRepository
 
     override fun getAppLockTypePreference(): Flow<AppLockTypePreference> = appLockTypePreference
 
+    override fun enableAppLockWithType(preference: AppLockTypePreference): Result<Unit> {
+        appLockState.tryEmit(AppLockState.Enabled)
+        appLockTypePreference.tryEmit(preference)
+        return Result.success(Unit)
+    }
+
     override fun setBiometricSystemLockPreference(preference: BiometricSystemLockPreference): Result<Unit> {
         biometricSystemLockPreference.tryEmit(preference)
         return Result.success(Unit)

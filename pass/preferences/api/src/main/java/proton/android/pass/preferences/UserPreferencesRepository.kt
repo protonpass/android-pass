@@ -73,6 +73,8 @@ interface UserPreferencesRepository {
     fun setAppLockTypePreference(preference: AppLockTypePreference): Result<Unit>
     fun getAppLockTypePreference(): Flow<AppLockTypePreference>
 
+    fun enableAppLockWithType(preference: AppLockTypePreference): Result<Unit>
+
     fun setBiometricSystemLockPreference(preference: BiometricSystemLockPreference): Result<Unit>
     fun getBiometricSystemLockPreference(): Flow<BiometricSystemLockPreference>
 

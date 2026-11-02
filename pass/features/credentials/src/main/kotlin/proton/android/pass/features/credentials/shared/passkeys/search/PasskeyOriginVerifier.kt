@@ -22,13 +22,15 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.credentials.provider.CallingAppInfo
 import proton.android.pass.browserallowlist.api.PrivilegedBrowserAllowlistProvider
+import proton.android.pass.common.api.Some
+import proton.android.pass.common.api.toLogToken
 import proton.android.pass.data.api.url.HostInfo
 import proton.android.pass.data.api.url.HostParser
 import proton.android.pass.data.api.usecases.DigitalAssetLinksResult
 import proton.android.pass.data.api.usecases.VerifyDigitalAssetLinksForCredentialSharing
-import proton.android.pass.common.api.Some
-import proton.android.pass.common.api.toLogToken
 import proton.android.pass.log.api.PassLogger
+import proton.android.pass.passkeys.api.FetchWebauthnRelatedOrigins
+import proton.android.pass.passkeys.api.RelatedOriginsResult
 import proton.android.pass.signingcertificates.SigningCertificateFingerprints
 import javax.inject.Inject
 
@@ -36,6 +38,7 @@ import javax.inject.Inject
 internal class PasskeyOriginVerifier @Inject constructor(
     private val verifyDigitalAssetLinksForCredentialSharing: VerifyDigitalAssetLinksForCredentialSharing,
     private val privilegedBrowserAllowlistProvider: PrivilegedBrowserAllowlistProvider,
+    private val fetchWebauthnRelatedOrigins: FetchWebauthnRelatedOrigins,
     private val hostParser: HostParser
 ) {
 
@@ -99,7 +102,7 @@ internal class PasskeyOriginVerifier @Inject constructor(
         null
     }
 
-    private fun verifyBrowserOrigin(
+    private suspend fun verifyBrowserOrigin(
         callingAppInfo: CallingAppInfo,
         requestedRpId: String,
         rpToken: String,
@@ -109,17 +112,54 @@ internal class PasskeyOriginVerifier @Inject constructor(
             PassLogger.w(TAG, "Rejecting passkey request: caller=$callerToken not in privileged allowlist")
             return null
         }
+        return acceptBrowserOrigin(browserOrigin, requestedRpId, rpToken, callerToken)
+    }
+
+    internal suspend fun acceptBrowserOrigin(
+        browserOrigin: String,
+        requestedRpId: String,
+        rpToken: String,
+        callerToken: String
+    ): String? {
         val originHost = extractHost(browserOrigin)
         if (originHost == null || !isDomainMatch(originHost, requestedRpId)) {
-            val originToken = browserOrigin.toLogToken()
-            PassLogger.w(
+            if (!isRelatedOrigin(browserOrigin, requestedRpId, rpToken, callerToken)) {
+                val originToken = browserOrigin.toLogToken()
+                PassLogger.w(
+                    TAG,
+                    "Rejecting passkey request: origin=$originToken " +
+                        "does not match rpId=$rpToken caller=$callerToken"
+                )
+                return null
+            }
+            PassLogger.i(
                 TAG,
-                "Rejecting passkey request: origin=$originToken " +
-                    "does not match rpId=$rpToken caller=$callerToken"
+                "Accepting browser origin via related-origins manifest rpId=$rpToken caller=$callerToken"
             )
-            return null
         }
         return browserOrigin
+    }
+
+    // WebAuthn L3 5.11: the RP may list related origins at https://<rpId>/.well-known/webauthn.
+    // Fetched only on domain mismatch; any fetch error rejects (fail-closed).
+    internal suspend fun isRelatedOrigin(
+        browserOrigin: String,
+        requestedRpId: String,
+        rpToken: String,
+        callerToken: String
+    ): Boolean {
+        if (extractHost(browserOrigin) == null) return false
+        val relatedOrigins = when (val result = fetchWebauthnRelatedOrigins(requestedRpId)) {
+            is RelatedOriginsResult.Available -> result.origins
+            RelatedOriginsResult.Unavailable -> {
+                PassLogger.w(
+                    TAG,
+                    "Related-origins manifest unavailable, rejecting rpId=$rpToken caller=$callerToken"
+                )
+                return false
+            }
+        }
+        return relatedOrigins.any { isSameOrigin(it, browserOrigin) }
     }
 
     private suspend fun verifyNativeAppOrigin(
@@ -161,6 +201,8 @@ internal class PasskeyOriginVerifier @Inject constructor(
     companion object {
 
         private const val TAG = "PasskeyOriginVerifier"
+        private const val HTTPS_DEFAULT_PORT = 443
+        private const val HTTP_DEFAULT_PORT = 80
 
         // Per WebAuthn spec, rpId must be a valid hostname: ASCII letters, digits, dots, hyphens.
         // No scheme, no userinfo, no port, no path — prevents URL injection into DAL fetches.
@@ -179,6 +221,24 @@ internal class PasskeyOriginVerifier @Inject constructor(
             java.net.URI(origin).host
         }.getOrNull()
 
+        // Compares scheme, lowercase host and effective port: manifest entries may differ in
+        // formatting (e.g. trailing slash) from the browser origin.
+        internal fun isSameOrigin(first: String, second: String): Boolean {
+            val firstUri = runCatching { java.net.URI(first) }.getOrNull() ?: return false
+            val secondUri = runCatching { java.net.URI(second) }.getOrNull() ?: return false
+            if (!firstUri.scheme.equals(secondUri.scheme, ignoreCase = true)) return false
+            val firstHost = firstUri.host ?: return false
+            val secondHost = secondUri.host ?: return false
+            if (!firstHost.equals(secondHost, ignoreCase = true)) return false
+            return effectivePort(firstUri) == effectivePort(secondUri)
+        }
+
+        private fun effectivePort(uri: java.net.URI): Int = when {
+            uri.port != -1 -> uri.port
+            uri.scheme.equals("https", ignoreCase = true) -> HTTPS_DEFAULT_PORT
+            else -> HTTP_DEFAULT_PORT
+        }
+
         internal fun isDomainMatch(host: String, rpId: String): Boolean {
             if (host.equals(rpId, ignoreCase = true)) return true
             return host.endsWith(".$rpId", ignoreCase = true)
@@ -188,6 +248,5 @@ internal class PasskeyOriginVerifier @Inject constructor(
             val hostInfo = hostParser.parse("https://$rpId").getOrNull() ?: return false
             return hostInfo is HostInfo.Host && hostInfo.tld is Some
         }
-
     }
 }

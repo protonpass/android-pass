@@ -26,6 +26,8 @@ import proton.android.pass.data.api.url.HostInfo
 import proton.android.pass.data.api.usecases.DigitalAssetLinksResult
 import proton.android.pass.data.api.usecases.VerifyDigitalAssetLinksForCredentialSharing
 import proton.android.pass.data.fakes.url.FakeHostParser
+import proton.android.pass.passkeys.api.RelatedOriginsResult
+import proton.android.pass.passkeys.fakes.FakeFetchWebauthnRelatedOrigins
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -148,6 +150,7 @@ class PasskeyOriginVerifierTest {
         val verifier = PasskeyOriginVerifier(
             verifyDigitalAssetLinksForCredentialSharing = fakeDigitalAssetLinksVerifier(),
             privilegedBrowserAllowlistProvider = fakeAllowlistProvider(),
+            fetchWebauthnRelatedOrigins = FakeFetchWebauthnRelatedOrigins(),
             hostParser = fakeHostParser(Result.success(hostInfo))
         )
         val result = verifier.verifyOrigin(
@@ -273,5 +276,182 @@ class PasskeyOriginVerifierTest {
     fun `isRegistrableDomain rejects an unparseable host`() {
         val parser = fakeHostParser(Result.success(HostInfo.Unparseable(protocol = "https", rawHost = "%")))
         assertFalse(PasskeyOriginVerifier.isRegistrableDomain(parser, "%"))
+    }
+
+    // --- isSameOrigin (normalized comparison for related-origins manifests) ---
+
+    @Test
+    fun `isSameOrigin accepts identical https origins`() {
+        assertTrue(PasskeyOriginVerifier.isSameOrigin("https://m.example.com", "https://m.example.com"))
+    }
+
+    @Test
+    fun `isSameOrigin ignores trailing slash`() {
+        assertTrue(PasskeyOriginVerifier.isSameOrigin("https://m.example.com/", "https://m.example.com"))
+    }
+
+    @Test
+    fun `isSameOrigin ignores host case`() {
+        assertTrue(PasskeyOriginVerifier.isSameOrigin("https://M.Example.Com", "https://m.example.com"))
+    }
+
+    @Test
+    fun `isSameOrigin treats default https port as 443`() {
+        assertTrue(PasskeyOriginVerifier.isSameOrigin("https://m.example.com:443", "https://m.example.com"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects different hosts`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("https://evil.example.com", "https://m.example.com"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects different schemes`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("http://m.example.com", "https://m.example.com"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects different ports`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("https://m.example.com:8443", "https://m.example.com"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects explicit port 0 against omitted port`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("https://m.example.com:0", "https://m.example.com"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects omitted port against explicit port 0`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("https://m.example.com", "https://m.example.com:0"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects explicit port 0 against port 443`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("https://m.example.com:0", "https://m.example.com:443"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects port 443 against explicit port 0`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("https://m.example.com:443", "https://m.example.com:0"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects invalid first origin`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("not a uri", "https://m.example.com"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects two hostless inputs`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("foo", "bar"))
+    }
+
+    @Test
+    fun `isSameOrigin rejects hostless second origin`() {
+        assertFalse(PasskeyOriginVerifier.isSameOrigin("https://m.example.com", "https:///malformed"))
+    }
+
+    // --- isRelatedOrigin / related-origins acceptance ---
+
+    @Test
+    fun `isRelatedOrigin accepts sibling origin listed in the manifest`() = runTest {
+        val relatedOrigins = FakeFetchWebauthnRelatedOrigins().apply {
+            setResult(RelatedOriginsResult.Available(listOf("https://m.example.com")))
+        }
+        val verifier = PasskeyOriginVerifier(
+            verifyDigitalAssetLinksForCredentialSharing = fakeDigitalAssetLinksVerifier(),
+            privilegedBrowserAllowlistProvider = fakeAllowlistProvider(),
+            fetchWebauthnRelatedOrigins = relatedOrigins,
+            hostParser = fakeHostParser(validHostInfo())
+        )
+
+        assertTrue(verifier.isRelatedOrigin("https://m.example.com", "www.example.com", RP_TOKEN, CALLER_TOKEN))
+
+        assertEquals(listOf("www.example.com"), relatedOrigins.observeInvocations())
+    }
+
+    @Test
+    fun `isRelatedOrigin rejects sibling origin when the manifest is unavailable`() = runTest {
+        val verifier = PasskeyOriginVerifier(
+            verifyDigitalAssetLinksForCredentialSharing = fakeDigitalAssetLinksVerifier(),
+            privilegedBrowserAllowlistProvider = fakeAllowlistProvider(),
+            fetchWebauthnRelatedOrigins = FakeFetchWebauthnRelatedOrigins().apply {
+                setResult(RelatedOriginsResult.Unavailable)
+            },
+            hostParser = fakeHostParser(validHostInfo())
+        )
+
+        assertFalse(verifier.isRelatedOrigin("https://m.example.com", "www.example.com", RP_TOKEN, CALLER_TOKEN))
+    }
+
+    @Test
+    fun `isRelatedOrigin rejects sibling origin absent from the manifest`() = runTest {
+        val verifier = PasskeyOriginVerifier(
+            verifyDigitalAssetLinksForCredentialSharing = fakeDigitalAssetLinksVerifier(),
+            privilegedBrowserAllowlistProvider = fakeAllowlistProvider(),
+            fetchWebauthnRelatedOrigins = FakeFetchWebauthnRelatedOrigins().apply {
+                setResult(RelatedOriginsResult.Available(listOf("https://other.example.com")))
+            },
+            hostParser = fakeHostParser(validHostInfo())
+        )
+
+        assertFalse(verifier.isRelatedOrigin("https://m.example.com", "www.example.com", RP_TOKEN, CALLER_TOKEN))
+    }
+
+    @Test
+    fun `isRelatedOrigin rejects invalid browser origin without fetching the manifest`() = runTest {
+        val relatedOrigins = FakeFetchWebauthnRelatedOrigins()
+        val verifier = PasskeyOriginVerifier(
+            verifyDigitalAssetLinksForCredentialSharing = fakeDigitalAssetLinksVerifier(),
+            privilegedBrowserAllowlistProvider = fakeAllowlistProvider(),
+            fetchWebauthnRelatedOrigins = relatedOrigins,
+            hostParser = fakeHostParser(validHostInfo())
+        )
+
+        assertFalse(verifier.isRelatedOrigin("https:///malformed", "www.example.com", RP_TOKEN, CALLER_TOKEN))
+        assertTrue(relatedOrigins.observeInvocations().isEmpty())
+    }
+
+    @Test
+    fun `isRelatedOrigin accepts origin listed with normalized trailing slash`() = runTest {
+        val verifier = PasskeyOriginVerifier(
+            verifyDigitalAssetLinksForCredentialSharing = fakeDigitalAssetLinksVerifier(),
+            privilegedBrowserAllowlistProvider = fakeAllowlistProvider(),
+            fetchWebauthnRelatedOrigins = FakeFetchWebauthnRelatedOrigins().apply {
+                setResult(RelatedOriginsResult.Available(listOf("https://m.example.com/")))
+            },
+            hostParser = fakeHostParser(validHostInfo())
+        )
+
+        assertTrue(verifier.isRelatedOrigin("https://m.example.com", "www.example.com", RP_TOKEN, CALLER_TOKEN))
+    }
+
+    @Test
+    fun `verifyBrowserOrigin accepts subdomain without consulting manifest`() = runTest {
+        val relatedOrigins = FakeFetchWebauthnRelatedOrigins()
+        val verifier = PasskeyOriginVerifier(
+            verifyDigitalAssetLinksForCredentialSharing = fakeDigitalAssetLinksVerifier(),
+            privilegedBrowserAllowlistProvider = fakeAllowlistProvider(),
+            fetchWebauthnRelatedOrigins = relatedOrigins,
+            hostParser = fakeHostParser(validHostInfo())
+        )
+
+        val origin = verifier.acceptBrowserOrigin(
+            browserOrigin = "https://login.example.com",
+            requestedRpId = "example.com",
+            rpToken = RP_TOKEN,
+            callerToken = CALLER_TOKEN
+        )
+
+        assertEquals("https://login.example.com", origin)
+        assertTrue(relatedOrigins.observeInvocations().isEmpty())
+    }
+
+    private fun validHostInfo(): Result<HostInfo> = Result.success(
+        HostInfo.Host(protocol = "https", subdomain = None, domain = "example", tld = Some("com"))
+    )
+
+    private companion object {
+        const val RP_TOKEN = "rp-token"
+        const val CALLER_TOKEN = "caller-token"
     }
 }

@@ -26,6 +26,7 @@ import dagger.hilt.components.SingletonComponent
 import proton.android.pass.commonrust.MobileWebauthnClientFetcher
 import proton.android.pass.passkeys.api.AuthenticateWithPasskey
 import proton.android.pass.passkeys.api.CanDeviceSupportPasskeys
+import proton.android.pass.passkeys.api.FetchWebauthnRelatedOrigins
 import proton.android.pass.passkeys.api.GeneratePasskey
 import proton.android.pass.passkeys.api.ParseCreatePasskeyRequest
 import javax.inject.Singleton
@@ -48,6 +49,11 @@ abstract class PasskeyBindsModule {
 
     @Binds
     abstract fun bindGetPasskeyCreationData(impl: GetPasskeyCreationDataImpl): GetPasskeyCreationData
+
+    @Binds
+    internal abstract fun bindFetchWebauthnRelatedOrigins(
+        impl: FetchWebauthnRelatedOriginsImpl
+    ): FetchWebauthnRelatedOrigins
 
     @Binds
     internal abstract fun bindWebauthnFetcher(impl: WebauthnRelatedOriginsFetcher): MobileWebauthnClientFetcher

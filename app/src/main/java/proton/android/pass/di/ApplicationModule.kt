@@ -53,6 +53,7 @@ object ApplicationModule {
     private const val CONNECT_TIMEOUT = 15L
     private const val READ_WRITE_TIMEOUT = 30L
     private const val CALL_TIMEOUT = 60L
+    private const val WEBAUTHN_FETCH_CALL_TIMEOUT = 5L
 
     @Provides
     @Singleton
@@ -119,11 +120,13 @@ object ApplicationModule {
     // The webauthn related-origins fetcher is designed to follow redirects: the passkey
     // library validates the redirect target's domain via `final_url`. What it can't validate
     // is scheme, so this client only blocks an https -> http downgrade, not the redirect itself.
+    // The short call timeout makes a slow RP fail closed fast instead of stalling the passkey flow.
     @WebauthnFetchOkHttpClient
     @Provides
     @Singleton
     fun provideWebauthnFetchOkHttpClient(@PublicOkhttpClient base: OkHttpClient): OkHttpClient = base.newBuilder()
         .followSslRedirects(false)
+        .callTimeout(WEBAUTHN_FETCH_CALL_TIMEOUT, TimeUnit.SECONDS)
         .build()
 
     @[Provides Singleton]

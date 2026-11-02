@@ -24,6 +24,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import proton.android.pass.passkeys.api.AuthenticateWithPasskey
 import proton.android.pass.passkeys.api.CanDeviceSupportPasskeys
+import proton.android.pass.passkeys.api.FetchWebauthnRelatedOrigins
 import proton.android.pass.passkeys.api.GeneratePasskey
 import proton.android.pass.passkeys.api.ParseCreatePasskeyRequest
 
@@ -42,5 +43,8 @@ abstract class FakesPasskeysModule {
 
     @Binds
     abstract fun bindCheckPasskeySupport(impl: FakeCanDeviceSupportPasskeys): CanDeviceSupportPasskeys
+
+    @Binds
+    abstract fun bindFetchWebauthnRelatedOrigins(impl: FakeFetchWebauthnRelatedOrigins): FetchWebauthnRelatedOrigins
 }
 

@@ -24,6 +24,7 @@ import proton.android.pass.domain.UserId
 sealed interface AutofillNavigation {
     data object Upgrade : AutofillNavigation
     data object Cancel : AutofillNavigation
+    data object UserCancelled : AutofillNavigation
 
     @JvmInline
     value class ForceSignOut(val userId: UserId) : AutofillNavigation

@@ -52,6 +52,7 @@ import proton.android.pass.preferences.FeatureFlag.PASS_MONITOR_PER_CHECK_EXCLUS
 import proton.android.pass.preferences.FeatureFlag.PASS_OFFLINE_ATTACHMENTS
 import proton.android.pass.preferences.FeatureFlag.PASS_FOLDER_NAVIGATION
 import proton.android.pass.preferences.FeatureFlag.PASS_FORCE_SYNC_FOLDERS
+import proton.android.pass.preferences.FeatureFlag.PASS_AUTOFILL_PASSKEY_TELEMETRY
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -128,6 +129,11 @@ class FeatureFlagsPreferencesRepositoryImpl @Inject constructor(
             key = featureFlag.key,
             defaultValue = featureFlag.isEnabledDefault
         ) { passFolderNavigationEnabled.value }
+
+        PASS_AUTOFILL_PASSKEY_TELEMETRY -> getFeatureFlag(
+            key = featureFlag.key,
+            defaultValue = featureFlag.isEnabledDefault
+        ) { passAutofillPasskeyTelemetryEnabled.value }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -135,10 +141,7 @@ class FeatureFlagsPreferencesRepositoryImpl @Inject constructor(
         observeIsFeatureEnabled(featureFlag, userId).map { it as T }
 
     override suspend fun awaitResolved(featureFlag: FeatureFlag, userId: UserId): Boolean {
-        val override = dataStore.data
-            .catch { exception -> handleExceptions(exception) }
-            .first()
-            .getOverride(featureFlag)
+        val override = readOverride(featureFlag)
         if (override != null) return override
 
         val remoteValue = featureFlag.key?.let { key ->
@@ -158,6 +161,15 @@ class FeatureFlagsPreferencesRepositoryImpl @Inject constructor(
         }
         return remoteValue ?: featureFlag.isEnabledDefault
     }
+
+    override suspend fun getCached(featureFlag: FeatureFlag, userId: UserId): Boolean = readOverride(featureFlag)
+        ?: featureFlag.key?.let { key -> featureFlagManager.getValue(userId = userId, featureId = FeatureId(id = key)) }
+        ?: featureFlag.isEnabledDefault
+
+    private suspend fun readOverride(featureFlag: FeatureFlag): Boolean? = dataStore.data
+        .catch { exception -> handleExceptions(exception) }
+        .first()
+        .getOverride(featureFlag)
 
     override suspend fun refreshRemote(userId: UserId) {
         featureFlagManager.getAll(userId = userId)
@@ -198,6 +210,10 @@ class FeatureFlagsPreferencesRepositoryImpl @Inject constructor(
 
         PASS_FOLDER_NAVIGATION -> setFeatureFlag {
             passFolderNavigationEnabled = boolFlagPrefProto(value)
+        }
+
+        PASS_AUTOFILL_PASSKEY_TELEMETRY -> setFeatureFlag {
+            passAutofillPasskeyTelemetryEnabled = boolFlagPrefProto(value)
         }
     }
 
@@ -298,6 +314,7 @@ class FeatureFlagsPreferencesRepositoryImpl @Inject constructor(
             PASS_OFFLINE_ATTACHMENTS -> passOfflineAttachmentsEnabled
             PASS_FORCE_SYNC_FOLDERS -> passForceSyncFoldersEnabled
             PASS_FOLDER_NAVIGATION -> passFolderNavigationEnabled
+            PASS_AUTOFILL_PASSKEY_TELEMETRY -> passAutofillPasskeyTelemetryEnabled
         }.value
     }
 

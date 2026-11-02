@@ -40,10 +40,14 @@ import proton.android.pass.autofill.extensions.isBrowser
 import proton.android.pass.autofill.extensions.isTrustedAutofillPackage
 import proton.android.pass.autofill.extensions.toAutoFillItem
 import proton.android.pass.autofill.heuristics.ItemFieldMapper
+import proton.android.pass.autofill.telemetry.AutofillSelectionMetrics
+import proton.android.pass.autofill.telemetry.AutofillSelectionOutcome
+import proton.android.pass.autofill.telemetry.FallbackCopy
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Option
 import proton.android.pass.common.api.some
 import proton.android.pass.commonui.api.toUiModel
+import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.navigation.ItemOptionsCopyKind
 import proton.android.pass.commonuimodels.api.ItemUiModel
 import proton.android.pass.crypto.api.context.EncryptionContextProvider
 import proton.android.pass.data.api.usecases.GetItemById
@@ -97,6 +101,10 @@ class AutofillAppViewModel @Inject constructor(
 
     private var hadSelectedAutofillItem: Option<Boolean> = None
 
+    // Created the first time the item list is shown, so sessions that never show it (inline suggestion
+    // fill) emit nothing, and coming back to the list does not start a second session.
+    private var selectionMetrics: AutofillSelectionMetrics? = null
+
     private val _eventFlow: MutableStateFlow<AutofillAppEvent> =
         MutableStateFlow(AutofillAppEvent.Unknown)
 
@@ -106,7 +114,32 @@ class AutofillAppViewModel @Inject constructor(
         hadSelectedAutofillItem = value.some()
     }
 
+    internal fun onItemCopied(kind: ItemOptionsCopyKind) {
+        selectionMetrics?.recordCopy(
+            when (kind) {
+                ItemOptionsCopyKind.Username -> FallbackCopy.Username
+                ItemOptionsCopyKind.Email -> FallbackCopy.Email
+                ItemOptionsCopyKind.Password -> FallbackCopy.Password
+            }
+        )
+    }
+
+    internal fun onSelectionEnded(outcome: AutofillSelectionOutcome) {
+        selectionMetrics?.finish(outcome)
+    }
+
+    override fun onCleared() {
+        onSelectionEnded(AutofillSelectionOutcome.Closed)
+        super.onCleared()
+    }
+
     internal fun onSelectItemScreenShown(state: AutofillAppState) {
+        if (selectionMetrics == null) {
+            selectionMetrics = AutofillSelectionMetrics.start(
+                telemetryManager = telemetryManager,
+                packageName = state.autofillData.packageInfo.packageName.value
+            )
+        }
         val event = with(state.autofillData) {
             AutofillDisplayed(
                 source = AutofillTriggerSource.App,

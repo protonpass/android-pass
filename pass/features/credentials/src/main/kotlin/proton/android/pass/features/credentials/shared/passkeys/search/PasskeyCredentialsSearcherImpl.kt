@@ -60,12 +60,12 @@ internal class PasskeyCredentialsSearcherImpl @Inject constructor(
         context: Context,
         callingAppInfo: CallingAppInfo?,
         option: BeginGetPublicKeyCredentialOption
-    ): Pair<List<PublicKeyCredentialEntry>, Action>? {
+    ): PasskeySearchResult {
         val callerToken = callingAppInfo?.packageName?.toLogToken() ?: "null"
         PassLogger.i(TAG, "search: caller=$callerToken originPopulated=${callingAppInfo?.isOriginPopulated()}")
         val passkeyCredential = createPasskeyCredential(option) ?: run {
             PassLogger.w(TAG, "search: aborting — could not parse PasskeyCredential from requestJson")
-            return null
+            return PasskeySearchResult.InvalidRequestJson
         }
         val rpToken = passkeyCredential.domain.toLogToken()
         PassLogger.i(TAG, "search: rpId=$rpToken allowedCreds=${passkeyCredential.allowedCredentials?.size}")
@@ -76,7 +76,7 @@ internal class PasskeyCredentialsSearcherImpl @Inject constructor(
             dalPolicy = NativeAppDalPolicy.DeferUnreachableToActivity
         ) ?: run {
             PassLogger.w(TAG, "search: aborting — origin verification rejected rpId=$rpToken caller=$callerToken")
-            return null
+            return PasskeySearchResult.OriginRejected
         }
 
         val passkeyCredentialEntries = createPasskeyCredentialEntries(
@@ -95,7 +95,7 @@ internal class PasskeyCredentialsSearcherImpl @Inject constructor(
             "search: origin ${originVerification::class.simpleName}, " +
                 "returning ${passkeyCredentialEntries.size} entries rpId=$rpToken"
         )
-        return Pair(passkeyCredentialEntries, passkeyCredentialAction)
+        return PasskeySearchResult.Found(passkeyCredentialEntries, passkeyCredentialAction)
             .also { telemetryManager.sendEvent(PasskeyCredentialsTelemetryEvent.DisplaySuggestions) }
     }
 

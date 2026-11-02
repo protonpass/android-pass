@@ -34,6 +34,7 @@ import proton.android.pass.common.api.None
 import proton.android.pass.common.api.some
 import proton.android.pass.common.api.toOption
 import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.navigation.ItemOptionsBottomSheetNavItem
+import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.navigation.ItemOptionsCopyKind
 import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.navigation.ItemOptionsNavDestination
 import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.navigation.itemOptionsNavGraph
 import proton.android.pass.commonuimodels.api.PackageInfoUi
@@ -122,6 +123,9 @@ sealed interface AutofillEvent {
 
     @JvmInline
     value class AutofillSuggestionSelected(val item: AutofillItem) : AutofillEvent
+
+    @JvmInline
+    value class ItemCopied(val kind: ItemOptionsCopyKind) : AutofillEvent
 }
 
 @Suppress("LongParameterList", "LongMethod", "ComplexMethod", "ThrowsCount")
@@ -182,7 +186,7 @@ internal fun NavGraphBuilder.autofillActivityGraph(
                     CreateItemBottomsheetNavItem.createNavRoute(mode)
                 )
 
-                SelectItemNavigation.Cancel -> onNavigate(AutofillNavigation.Cancel)
+                SelectItemNavigation.Cancel -> onNavigate(AutofillNavigation.UserCancelled)
                 is SelectItemNavigation.ItemSelected -> {
                     onEvent(AutofillEvent.AutofillItemSelected(it.item.toAutoFillItem()))
                 }
@@ -777,11 +781,14 @@ internal fun NavGraphBuilder.autofillActivityGraph(
         }
     )
 
-    itemOptionsNavGraph { destination ->
-        when (destination) {
-            ItemOptionsNavDestination.Dismiss -> dismissBottomSheet {}
+    itemOptionsNavGraph(
+        onItemCopied = { onEvent(AutofillEvent.ItemCopied(it)) },
+        onNavigate = { destination ->
+            when (destination) {
+                ItemOptionsNavDestination.Dismiss -> dismissBottomSheet {}
+            }
         }
-    }
+    )
 
     accountSwitchNavGraph {
         when (it) {

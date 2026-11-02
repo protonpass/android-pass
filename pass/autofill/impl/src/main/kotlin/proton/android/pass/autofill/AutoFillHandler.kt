@@ -28,6 +28,7 @@ import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
 import android.view.Display
 import androidx.annotation.ChecksSdkIntAtLeast
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -58,6 +59,9 @@ import proton.android.pass.domain.entity.PackageInfo
 import proton.android.pass.domain.entity.PackageName
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.preferences.AutofillDisplayPreference
+import proton.android.pass.autofill.telemetry.AutofillRequestMetrics
+import proton.android.pass.autofill.telemetry.RequestOutcome
+import proton.android.pass.autofill.telemetry.RequestStage
 import proton.android.pass.signingcertificates.SigningCertificateFingerprints
 import proton.android.pass.telemetry.api.TelemetryManager
 
@@ -78,11 +82,24 @@ object AutoFillHandler {
         autofillDisplayPreference: AutofillDisplayPreference,
         isAutosaveEnabled: Boolean,
         healthMonitor: AutofillHealthMonitor? = null,
-        appDispatchers: AppDispatchers
+        appDispatchers: AppDispatchers,
+        metrics: AutofillRequestMetrics
     ) {
+        val flags = RequestFlags.fromValue(request.flags)
+        metrics.recordRequest(
+            packageName = Utils.getApplicationPackageName(request.fillContexts),
+            compatRequest = flags.contains(RequestFlags.FLAG_COMPATIBILITY_MODE_REQUEST),
+            manualRequest = flags.contains(RequestFlags.FLAG_MANUAL_REQUEST),
+            inlinePresent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                request.inlineSuggestionsRequest != null
+            } else {
+                null
+            }
+        )
         val windowNode = getWindowNodes(request.fillContexts).lastOrNull()
         if (windowNode?.rootViewNode == null) {
             PassLogger.i(TAG, "No window node found")
+            metrics.finish(RequestOutcome.NoStructure)
             callback.onSuccess(null)
             return
         }
@@ -94,6 +111,7 @@ object AutoFillHandler {
                 packageName = Utils.getApplicationPackageName(request.fillContexts),
                 type = AutofillHealthEventType.FILL_REQUEST_ERROR
             )
+            metrics.finish(RequestOutcome.InternalError)
             callback.onSuccess(null)
         }
         val job = CoroutineScope(appDispatchers.io).launch(handler) {
@@ -107,10 +125,20 @@ object AutoFillHandler {
                 thirdPartyModeProvider = thirdPartyModeProvider,
                 healthMonitor = healthMonitor,
                 autofillDisplayPreference = autofillDisplayPreference,
-                isAutosaveEnabled = isAutosaveEnabled
+                isAutosaveEnabled = isAutosaveEnabled,
+                metrics = metrics
             )
 
             callback.onSuccess(response.value())
+        }
+        // Cancellation never reaches the exception handler, so it is recorded on completion. finish() is a
+        // no-op when a terminal outcome was already recorded.
+        job.invokeOnCompletion { cause ->
+            if (cause != null) {
+                metrics.finish(
+                    if (cause is CancellationException) RequestOutcome.Cancelled else RequestOutcome.InternalError
+                )
+            }
         }
 
         cancellationSignal.setOnCancelListener {
@@ -129,7 +157,8 @@ object AutoFillHandler {
         thirdPartyModeProvider: ThirdPartyModeProvider,
         autofillDisplayPreference: AutofillDisplayPreference,
         isAutosaveEnabled: Boolean,
-        healthMonitor: AutofillHealthMonitor? = null
+        healthMonitor: AutofillHealthMonitor? = null,
+        metrics: AutofillRequestMetrics
     ): Option<FillResponse> {
         val applicationPackageName = PackageName(Utils.getApplicationPackageName(request.fillContexts))
         val shouldAutofill = shouldAutofill(
@@ -138,7 +167,8 @@ object AutoFillHandler {
             request = request,
             windowNode = windowNode,
             packageName = applicationPackageName.value,
-            thirdPartyModeProvider = thirdPartyModeProvider
+            thirdPartyModeProvider = thirdPartyModeProvider,
+            metrics = metrics
         )
         val assistInfo = when (shouldAutofill) {
             is ShouldAutofillResult.No -> {
@@ -148,6 +178,7 @@ object AutoFillHandler {
                     type = AutofillHealthEventType.FILL_REQUEST_SKIPPED,
                     details = shouldAutofill.reason
                 )
+                metrics.finish(shouldAutofill.outcome)
                 return None
             }
 
@@ -181,6 +212,7 @@ object AutoFillHandler {
         PassLogger.i(TAG, "Window displayId: $windowDisplayId")
         val usedInlinePath = autofillDisplayPreference == AutofillDisplayPreference.Inline &&
             hasSupportForInlineSuggestions(request, windowDisplayId)
+        metrics.reachedStage(RequestStage.Matching)
         val datasetList = if (usedInlinePath) {
             request.inlineSuggestionsRequest?.let {
                 autofillServiceManager.createSuggestedItemsDatasetList(
@@ -194,6 +226,7 @@ object AutoFillHandler {
 
         val webDomain = assistInfo.url.value()?.takeIf { it.isNotBlank() }
         if (datasetList.isEmpty()) {
+            metrics.finish(RequestOutcome.NoMatchingItems)
             healthMonitor?.recordFillRequest(
                 packageName = applicationPackageName.value,
                 type = AutofillHealthEventType.FILL_REQUEST_NONE,
@@ -211,7 +244,8 @@ object AutoFillHandler {
             )
         }
 
-        return generateResponse(
+        metrics.reachedStage(RequestStage.Response)
+        val response = generateResponse(
             datasetList = datasetList,
             packageName = applicationPackageName,
             assistInfo = assistInfo,
@@ -220,6 +254,8 @@ object AutoFillHandler {
             thirdPartyModeProvider = thirdPartyModeProvider,
             isAutosaveEnabled = isAutosaveEnabled
         )
+        metrics.finish(if (response.value() != null) RequestOutcome.ResponseReady else RequestOutcome.Cancelled)
+        return response
     }
 
     @Suppress("LongParameterList")
@@ -270,14 +306,15 @@ object AutoFillHandler {
         request: FillRequest,
         windowNode: WindowNode,
         packageName: String,
-        thirdPartyModeProvider: ThirdPartyModeProvider
+        thirdPartyModeProvider: ThirdPartyModeProvider,
+        metrics: AutofillRequestMetrics
     ): ShouldAutofillResult {
         if (isSelfAutofill(context, packageName)) {
-            return ShouldAutofillResult.No("Do not self autofill")
+            return ShouldAutofillResult.No("Do not self autofill", RequestOutcome.PolicyBlocked)
         }
 
         if (getPrimaryUserId() == null) {
-            return ShouldAutofillResult.No("No user found")
+            return ShouldAutofillResult.No("No user found", RequestOutcome.AccountUnavailable)
         }
 
         val requestFlags: List<RequestFlags> = RequestFlags.fromValue(request.flags)
@@ -291,21 +328,31 @@ object AutoFillHandler {
             ) {
                 PassLogger.i(TAG, "isThirdPartyModeEnabled is not activated for : $packageName")
             }
-            return ShouldAutofillResult.No("No fields found")
+            metrics.recordFields(0)
+            return ShouldAutofillResult.No("No fields found", RequestOutcome.NoFields)
         }
+        metrics.recordFields(extractionResult.fields.size)
         PassLogger.d(TAG, "Fields found: ${extractionResult.fields.map { it.type }.joinToString()}")
 
         val clusteredNodes = NodeClusterer.cluster(extractionResult.fields)
         PassLogger.d(TAG, "Clusters found: ${clusteredNodes.joinToString()}")
 
         val focusedCluster = clusteredNodes.focused()
+        metrics.recordClusters(
+            count = clusteredNodes.size,
+            focused = focusedCluster != NodeCluster.Empty,
+            urlResolved = !focusedCluster.url().isNullOrBlank()
+        )
 
         if (focusedCluster == NodeCluster.Empty) {
             return if (clusteredNodes.size > 1) {
                 val type = clusteredNodes.firstOrNull()?.type()
-                ShouldAutofillResult.No("Cluster of type: $type found, but not focused")
+                ShouldAutofillResult.No(
+                    "Cluster of type: $type found, but not focused",
+                    RequestOutcome.NoFocusedCluster
+                )
             } else {
-                ShouldAutofillResult.No("No clusters found")
+                ShouldAutofillResult.No("No clusters found", RequestOutcome.NoFocusedCluster)
             }
         }
 
@@ -349,7 +396,7 @@ object AutoFillHandler {
     }
 
     sealed interface ShouldAutofillResult {
-        data class No(val reason: String) : ShouldAutofillResult
+        data class No(val reason: String, val outcome: RequestOutcome) : ShouldAutofillResult
         data class Yes(val assistInfo: AssistInfo) : ShouldAutofillResult
     }
 }

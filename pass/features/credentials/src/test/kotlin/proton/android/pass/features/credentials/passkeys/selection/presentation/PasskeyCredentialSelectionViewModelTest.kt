@@ -39,6 +39,12 @@ import proton.android.pass.passkeys.api.PasskeyOrigin
 import proton.android.pass.passkeys.fakes.FakeAuthenticateWithPasskey
 import proton.android.pass.preferences.FakeInternalSettingsRepository
 import proton.android.pass.preferences.FakePreferenceRepository
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyEntryRoute
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyLastStage
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperation
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationFinished
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationOutcome
+import proton.android.pass.features.credentials.shared.telemetry.fakePasskeyOperationMetricsFactory
 import proton.android.pass.telemetry.fakes.FakeTelemetryManager
 import proton.android.pass.test.MainDispatcherRule
 
@@ -49,12 +55,14 @@ internal class PasskeyCredentialSelectionViewModelTest {
 
     private lateinit var getPasskeyById: FakeGetPasskeyById
     private lateinit var authenticateWithPasskey: FakeAuthenticateWithPasskey
+    private lateinit var telemetryManager: FakeTelemetryManager
     private lateinit var viewModel: PasskeyCredentialSelectionViewModel
 
     @Before
     internal fun setUp() {
         getPasskeyById = FakeGetPasskeyById()
         authenticateWithPasskey = FakeAuthenticateWithPasskey()
+        telemetryManager = FakeTelemetryManager()
 
         viewModel = PasskeyCredentialSelectionViewModel(
             userPreferenceRepository = FakePreferenceRepository(),
@@ -67,7 +75,8 @@ internal class PasskeyCredentialSelectionViewModelTest {
             authenticateWithPasskey = authenticateWithPasskey,
             getPasskeyById = getPasskeyById,
             hasActiveAccount = FakeHasActiveAccount(),
-            telemetryManager = FakeTelemetryManager()
+            telemetryManager = telemetryManager,
+            passkeyOperationMetricsFactory = fakePasskeyOperationMetricsFactory(telemetryManager)
         )
     }
 
@@ -87,7 +96,8 @@ internal class PasskeyCredentialSelectionViewModelTest {
             authenticateWithPasskey = authenticateWithPasskey,
             getPasskeyById = getPasskeyById,
             hasActiveAccount = hasActiveAccount,
-            telemetryManager = FakeTelemetryManager()
+            telemetryManager = FakeTelemetryManager(),
+            passkeyOperationMetricsFactory = fakePasskeyOperationMetricsFactory(FakeTelemetryManager())
         )
 
         viewModelWithoutAccount.onUpdateRequest(
@@ -122,4 +132,25 @@ internal class PasskeyCredentialSelectionViewModelTest {
         }
     }
 
+    @Test
+    internal fun `WHEN the user cancels a use operation THEN the last stage is assertion`() {
+        viewModel.onOperationStarted(PasskeyOperation.Use, PasskeyEntryRoute.DirectEntry)
+
+        viewModel.onUserCancelled()
+
+        val finished = telemetryManager.getMemory().filterIsInstance<PasskeyOperationFinished>().single()
+        assertThat(finished.outcome).isEqualTo(PasskeyOperationOutcome.UserCancelled)
+        assertThat(finished.lastStage).isEqualTo(PasskeyLastStage.Assertion)
+    }
+
+    @Test
+    internal fun `WHEN the user cancels a select operation THEN the last stage is selection`() {
+        viewModel.onOperationStarted(PasskeyOperation.Select, PasskeyEntryRoute.Picker)
+
+        viewModel.onUserCancelled()
+
+        val finished = telemetryManager.getMemory().filterIsInstance<PasskeyOperationFinished>().single()
+        assertThat(finished.outcome).isEqualTo(PasskeyOperationOutcome.UserCancelled)
+        assertThat(finished.lastStage).isEqualTo(PasskeyLastStage.Selection)
+    }
 }

@@ -50,6 +50,12 @@ import proton.android.pass.domain.Passkey
 import proton.android.pass.domain.UserId
 import proton.android.pass.features.credentials.R
 import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyCredentialsTelemetryEvent
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyEntryRoute
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyLastStage
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperation
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationMetrics
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationMetricsFactory
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationOutcome
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.notifications.api.ToastManager
 import proton.android.pass.passkeys.api.AuthenticateWithPasskey
@@ -72,8 +78,13 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
     private val authenticateWithPasskey: AuthenticateWithPasskey,
     private val getPasskeyById: GetPasskeyById,
     private val hasActiveAccount: HasActiveAccount,
-    private val telemetryManager: TelemetryManager
+    private val telemetryManager: TelemetryManager,
+    private val passkeyOperationMetricsFactory: PasskeyOperationMetricsFactory
 ) : ViewModel() {
+
+    @Volatile private var operationMetrics: PasskeyOperationMetrics? = null
+
+    @Volatile private var operation: PasskeyOperation? = null
 
     private val closeScreenFlow = MutableStateFlow<Boolean>(value = false)
 
@@ -131,6 +142,40 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
         initialValue = PasskeyCredentialSelectionState.NotReady
     )
 
+    /** Starts the operation once. Recreated activities call it again and get the existing accumulator. */
+    internal fun onOperationStarted(
+        operation: PasskeyOperation,
+        entryRoute: PasskeyEntryRoute,
+        packageName: String? = null,
+        originPopulated: Boolean? = null
+    ) {
+        if (operationMetrics != null) return
+        this.operation = operation
+        operationMetrics = passkeyOperationMetricsFactory.start(
+            operation = operation,
+            entryRoute = entryRoute,
+            packageName = packageName,
+            originPopulated = originPopulated
+        )
+    }
+
+    internal fun onOperationFinished(outcome: PasskeyOperationOutcome, lastStage: PasskeyLastStage) {
+        operationMetrics?.finish(outcome = outcome, lastStage = lastStage)
+    }
+
+    internal fun onResultHandedToFramework() {
+        onOperationFinished(PasskeyOperationOutcome.ResultHandedToFramework, PasskeyLastStage.Response)
+    }
+
+    internal fun onUserCancelled() {
+        // A Use request has no picker (the passkey is already known), so the user leaves at the auth step.
+        val lastStage = when (operation) {
+            PasskeyOperation.Use -> PasskeyLastStage.Assertion
+            else -> PasskeyLastStage.Selection
+        }
+        onOperationFinished(PasskeyOperationOutcome.UserCancelled, lastStage)
+    }
+
     internal fun onConsumeEvent(event: PasskeyCredentialSelectionStateEvent) {
         eventFlow.compareAndSet(event, PasskeyCredentialSelectionStateEvent.Idle)
     }
@@ -149,6 +194,7 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
         viewModelScope.launch {
             if (!hasActiveAccount(request.userId)) {
                 PassLogger.w(TAG, "Denying stale passkey credential selection request: no active account for userId")
+                onOperationFinished(PasskeyOperationOutcome.AccountUnavailable, PasskeyLastStage.RequestResolution)
                 eventFlow.update { PasskeyCredentialSelectionStateEvent.Cancel }
                 return@launch
             }
@@ -156,6 +202,10 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
             when (val passkey = getPasskeyById(request.shareId, request.itemId, request.passkeyId)) {
                 None -> {
                     PassLogger.w(TAG, "Passkey not found")
+                    onOperationFinished(
+                        outcome = PasskeyOperationOutcome.CredentialUnavailable,
+                        lastStage = PasskeyLastStage.RequestResolution
+                    )
                     eventFlow.update { PasskeyCredentialSelectionStateEvent.Cancel }
                 }
 
@@ -179,6 +229,7 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
     ) {
         val itemContents = itemUiModel.contents as? ItemContents.Login ?: run {
             PassLogger.w(TAG, "Received ItemContents that are not ItemContents.Login")
+            onOperationFinished(PasskeyOperationOutcome.CredentialUnavailable, PasskeyLastStage.Selection)
             eventFlow.update { PasskeyCredentialSelectionStateEvent.Cancel }
             return
         }
@@ -204,6 +255,7 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
 
             else -> {
                 PassLogger.w(TAG, "Received ItemContents with no passkeys")
+                onOperationFinished(PasskeyOperationOutcome.CredentialUnavailable, PasskeyLastStage.Selection)
                 eventFlow.update { PasskeyCredentialSelectionStateEvent.Cancel }
             }
         }
@@ -228,6 +280,7 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
         }.onFailure { error ->
             PassLogger.w(TAG, "Error authenticating with passkey")
             PassLogger.w(TAG, error)
+            onOperationFinished(PasskeyOperationOutcome.AssertionFailed, PasskeyLastStage.Assertion)
             eventFlow.update { PasskeyCredentialSelectionStateEvent.Cancel }
         }
     }
@@ -247,6 +300,7 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
                 .isNotEmpty()
                 .also { hasAccountsLeft ->
                     if (!hasAccountsLeft) {
+                        onOperationFinished(PasskeyOperationOutcome.AccountUnavailable, PasskeyLastStage.Selection)
                         closeScreenFlow.update { true }
                     }
                 }

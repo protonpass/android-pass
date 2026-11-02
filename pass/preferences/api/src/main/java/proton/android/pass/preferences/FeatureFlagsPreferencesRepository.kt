@@ -33,6 +33,12 @@ interface FeatureFlagsPreferencesRepository {
      */
     suspend fun awaitResolved(featureFlag: FeatureFlag, userId: UserId): Boolean
 
+    /**
+     * Reads a feature flag without any network call: the local override, else the cached
+     * remote value, else the default.
+     */
+    suspend fun getCached(featureFlag: FeatureFlag, userId: UserId): Boolean
+
     suspend fun refreshRemote(userId: UserId)
 
     fun <T> set(featureFlag: FeatureFlag, value: T? = null): Result<Unit>

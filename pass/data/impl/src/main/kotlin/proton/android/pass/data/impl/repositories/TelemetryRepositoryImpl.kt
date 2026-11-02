@@ -43,10 +43,13 @@ import proton.android.pass.data.impl.util.buildTelemetryGrowthEventRequest
 import proton.android.pass.data.impl.util.runConcurrently
 import proton.android.pass.domain.UserId
 import proton.android.pass.log.api.PassLogger
+import proton.android.pass.preferences.FeatureFlag
+import proton.android.pass.preferences.FeatureFlagsPreferencesRepository
 import proton.android.pass.telemetry.api.TelemetryEvent
 import proton.android.pass.telemetry.api.TelemetryEvent.DeferredTelemetryGrowthEvent
 import proton.android.pass.telemetry.api.TelemetryGrowthDeviceInfoProvider
 import proton.android.pass.telemetry.api.TelemetryGrowthEventNames
+import proton.android.pass.telemetry.api.metrics.FlagGatedTelemetryEventNames
 import javax.inject.Inject
 
 class TelemetryRepositoryImpl @Inject constructor(
@@ -59,7 +62,8 @@ class TelemetryRepositoryImpl @Inject constructor(
     private val getUserPlan: GetUserPlan,
     private val clock: Clock,
     private val isTelemetryEnabled: IsTelemetryEnabled,
-    private val appConfig: AppConfig
+    private val appConfig: AppConfig,
+    private val featureFlagsRepository: FeatureFlagsPreferencesRepository
 ) : TelemetryRepository {
     override suspend fun storeEntry(event: TelemetryEvent.DeferredTelemetryEvent) {
         val dimensionsAsString = DimensionsSerializer.serialize(event.dimensions())
@@ -150,9 +154,14 @@ class TelemetryRepositoryImpl @Inject constructor(
         }
         val planName = requireNotNull(getUserPlan(userId).firstOrNull())
         val planInternalName = planName.planType.internalName
+        val disabledEventNames = disabledFlagGatedEventNames(userId)
         events.chunked(MAX_EVENT_BATCH_SIZE).forEach { eventChunk ->
+            // Entries whose flag is off are left out of the payload but still removed with the rest of the chunk.
+            val eventsToSend = eventChunk.filterNot { it.event in disabledEventNames }
             safeRunCatching {
-                performSend(userId, planInternalName, eventChunk)
+                if (eventsToSend.isNotEmpty()) {
+                    performSend(userId, planInternalName, eventsToSend)
+                }
             }.onSuccess {
                 val min = eventChunk.first().id
                 val max = eventChunk.last().id
@@ -236,6 +245,22 @@ class TelemetryRepositoryImpl @Inject constructor(
         isTelemetryEnabled(userId)
     }.getOrElse {
         PassLogger.w(TAG, "Error checking telemetry enabled")
+        PassLogger.w(TAG, it)
+        false
+    }
+
+    private suspend fun disabledFlagGatedEventNames(userId: UserId): Set<String> = FlagGatedTelemetryEventNames.entries
+        .groupBy { it.flag }
+        .filterKeys { flag -> !isFlagEnabled(flag, userId) }
+        .values
+        .flatten()
+        .map { it.eventName }
+        .toSet()
+
+    private suspend fun isFlagEnabled(flag: FeatureFlag, userId: UserId): Boolean = safeRunCatching {
+        featureFlagsRepository.getCached(flag, userId)
+    }.getOrElse {
+        PassLogger.w(TAG, "Error checking telemetry flag ${flag.name}")
         PassLogger.w(TAG, it)
         false
     }

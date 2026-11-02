@@ -63,6 +63,10 @@ import proton.android.pass.features.credentials.passkeys.selection.presentation.
 import proton.android.pass.features.credentials.passkeys.selection.presentation.PasskeyCredentialSelectionState
 import proton.android.pass.features.credentials.passkeys.selection.presentation.PasskeyCredentialSelectionViewModel
 import proton.android.pass.features.credentials.shared.passkeys.domain.PasskeyRequestType
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyEntryRoute
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyLastStage
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperation
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationOutcome
 import proton.android.pass.features.credentials.shared.passkeys.search.PasskeyActivityOriginResolver
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.notifications.api.SnackbarDispatcher
@@ -86,11 +90,25 @@ internal class PasskeyCredentialSelectionActivity : FragmentActivity() {
 
     private val viewModel: PasskeyCredentialSelectionViewModel by viewModels()
 
+    private val frameworkBeginRequest by lazy { PendingIntentHandler.retrieveBeginGetCredentialRequest(intent) }
+    private val frameworkGetRequest by lazy { PendingIntentHandler.retrieveProviderGetCredentialRequest(intent) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        startPasskeyOperationMetrics()
+
         lifecycleScope.launch {
-            viewModel.onUpdateRequest(getPasskeySelectionRequest())
+            val request = getPasskeySelectionRequest()
+            if (request == null) {
+                // No-op when the origin failure already recorded its own outcome.
+                viewModel.onOperationFinished(
+                    outcome = PasskeyOperationOutcome.InvalidRequest,
+                    lastStage = PasskeyLastStage.RequestResolution
+                )
+            }
+
+            viewModel.onUpdateRequest(request)
         }
 
         lifecycleScope.launch {
@@ -110,6 +128,37 @@ internal class PasskeyCredentialSelectionActivity : FragmentActivity() {
         snackbarDispatcher.reset()
 
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        // Back press or any other finish without a recorded terminal outcome. No-op once one was recorded.
+        if (isFinishing) viewModel.onUserCancelled()
+
+        super.onDestroy()
+    }
+
+    private fun startPasskeyOperationMetrics() {
+        when (intent.extras?.getString(EXTRAS_REQUEST_TYPE_KEY)) {
+            PasskeyRequestType.SelectPasskey.name -> {
+                viewModel.onOperationStarted(
+                    PasskeyOperation.Select,
+                    PasskeyEntryRoute.Picker,
+                    frameworkBeginRequest?.callingAppInfo?.packageName,
+                    frameworkBeginRequest?.callingAppInfo?.isOriginPopulated()
+                )
+            }
+
+            PasskeyRequestType.UsePasskey.name -> {
+                viewModel.onOperationStarted(
+                    PasskeyOperation.Use,
+                    PasskeyEntryRoute.DirectEntry,
+                    frameworkGetRequest?.callingAppInfo?.packageName,
+                    frameworkGetRequest?.callingAppInfo?.isOriginPopulated()
+                )
+            }
+
+            else -> Unit
+        }
     }
 
     private fun setContent(state: PasskeyCredentialSelectionState.Ready) {
@@ -232,7 +281,7 @@ internal class PasskeyCredentialSelectionActivity : FragmentActivity() {
 
     @Suppress("ReturnCount")
     private suspend fun createPasskeySelectRequest(): PasskeyCredentialSelectionRequest? {
-        val beginRequest = PendingIntentHandler.retrieveBeginGetCredentialRequest(intent)
+        val beginRequest = frameworkBeginRequest
             ?: run {
                 PassLogger.w(TAG, "Passkey selection request does not contain BeginGetCredentialRequest")
                 return null
@@ -260,6 +309,7 @@ internal class PasskeyCredentialSelectionActivity : FragmentActivity() {
             requestJson = options.requestJson
         ) ?: run {
             PassLogger.w(TAG, "Passkey selection request: origin validation failed")
+            viewModel.onOperationFinished(PasskeyOperationOutcome.OriginRejected, PasskeyLastStage.Origin)
             toastManager.showToast(R.string.passkey_credential_selection_toast_origin_validation_failed)
             return null
         }
@@ -273,7 +323,7 @@ internal class PasskeyCredentialSelectionActivity : FragmentActivity() {
 
     @Suppress("ReturnCount")
     private suspend fun createPasskeyUseRequest(extrasBundle: Bundle): PasskeyCredentialSelectionRequest? {
-        val providerRequest = PendingIntentHandler.retrieveProviderGetCredentialRequest(intent)
+        val providerRequest = frameworkGetRequest
             ?: run {
                 PassLogger.w(TAG, "Passkey usage request does not contain ProviderGetCredentialRequest")
                 return null
@@ -296,6 +346,7 @@ internal class PasskeyCredentialSelectionActivity : FragmentActivity() {
             requestJson = options.requestJson
         ) ?: run {
             PassLogger.w(TAG, "Passkey usage request: origin validation failed")
+            viewModel.onOperationFinished(PasskeyOperationOutcome.OriginRejected, PasskeyLastStage.Origin)
             toastManager.showToast(R.string.passkey_credential_usage_toast_origin_validation_failed)
             return null
         }
@@ -332,6 +383,8 @@ internal class PasskeyCredentialSelectionActivity : FragmentActivity() {
     }
 
     private fun onCancelAuthRequest() {
+        viewModel.onUserCancelled()
+
         setResult(RESULT_CANCELED)
 
         finish()
@@ -347,6 +400,8 @@ internal class PasskeyCredentialSelectionActivity : FragmentActivity() {
                     intent = responseIntent,
                     response = getCredentialResponse
                 )
+
+                viewModel.onResultHandedToFramework()
 
                 setResult(RESULT_OK, responseIntent)
 

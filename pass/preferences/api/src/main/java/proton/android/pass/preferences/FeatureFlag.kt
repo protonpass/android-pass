@@ -77,5 +77,11 @@ enum class FeatureFlag(
         description = "Show the new folder navigation in vault and folder item lists",
         key = "PassFolderNavigation",
         isEnabledDefault = false
+    ),
+    PASS_AUTOFILL_PASSKEY_TELEMETRY(
+        title = "Autofill and passkey telemetry",
+        description = "Send the sampled autofill, Credential Manager and passkey outcome events",
+        key = "PassAutofillPasskeyTelemetry",
+        isEnabledDefault = false
     )
 }

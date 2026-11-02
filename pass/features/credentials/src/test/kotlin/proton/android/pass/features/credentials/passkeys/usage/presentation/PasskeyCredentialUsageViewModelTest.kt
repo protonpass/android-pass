@@ -34,6 +34,11 @@ import proton.android.pass.domain.Passkey
 import proton.android.pass.domain.PasskeyId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyLastStage
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationFinished
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationOutcome
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationStarted
+import proton.android.pass.features.credentials.shared.telemetry.fakePasskeyOperationMetricsFactory
 import proton.android.pass.passkeys.api.PasskeyAuthenticationResponse
 import proton.android.pass.passkeys.api.PasskeyOrigin
 import proton.android.pass.passkeys.fakes.FakeAuthenticateWithPasskey
@@ -66,7 +71,8 @@ internal class PasskeyCredentialUsageViewModelTest {
             getPasskeyById = getPasskeyById,
             hasActiveAccount = hasActiveAccount,
             preferenceRepository = preferenceRepository,
-            telemetryManager = telemetryManager
+            telemetryManager = telemetryManager,
+            passkeyOperationMetricsFactory = fakePasskeyOperationMetricsFactory(telemetryManager)
         )
     }
 
@@ -141,7 +147,8 @@ internal class PasskeyCredentialUsageViewModelTest {
             getPasskeyById = getPasskeyById,
             hasActiveAccount = hasAccountFalse,
             preferenceRepository = preferenceRepository,
-            telemetryManager = telemetryManager
+            telemetryManager = telemetryManager,
+            passkeyOperationMetricsFactory = fakePasskeyOperationMetricsFactory(telemetryManager)
         )
 
         viewModelWithoutAccount.stateFlow.test {
@@ -152,6 +159,61 @@ internal class PasskeyCredentialUsageViewModelTest {
             assertThat(awaitItem()).isEqualTo(PasskeyCredentialUsageState.Cancel)
         }
     }
+
+    @Test
+    internal fun `WHEN the account is missing THEN the operation finishes once as account_unavailable`() = runTest {
+        val hasAccountFalse = FakeHasActiveAccount()
+        hasAccountFalse.setResult(false)
+        val passkey = createPasskey()
+        getPasskeyById.setResult(Some(passkey))
+
+        val viewModelWithoutAccount = PasskeyCredentialUsageViewModel(
+            authenticateWithPasskey = authenticateWithPasskey,
+            getPasskeyById = getPasskeyById,
+            hasActiveAccount = hasAccountFalse,
+            preferenceRepository = preferenceRepository,
+            telemetryManager = telemetryManager,
+            passkeyOperationMetricsFactory = fakePasskeyOperationMetricsFactory(telemetryManager)
+        )
+        viewModelWithoutAccount.onOperationStarted()
+
+        viewModelWithoutAccount.stateFlow.test {
+            assertThat(awaitItem()).isEqualTo(PasskeyCredentialUsageState.NotReady)
+
+            viewModelWithoutAccount.onUpdateRequest(createRequest(passkey))
+
+            assertThat(awaitItem()).isEqualTo(PasskeyCredentialUsageState.Cancel)
+        }
+
+        assertThat(finishedEvents().map { it.outcome }).containsExactly(PasskeyOperationOutcome.AccountUnavailable)
+        assertThat(finishedEvents().single().lastStage).isEqualTo(PasskeyLastStage.RequestResolution)
+    }
+
+    @Test
+    internal fun `WHEN the user cancels THEN a later result does not add a second terminal event`() {
+        viewModel.onOperationStarted()
+
+        viewModel.onUserCancelled()
+        viewModel.onResultHandedToFramework()
+
+        assertThat(finishedEvents().map { it.outcome }).containsExactly(PasskeyOperationOutcome.UserCancelled)
+    }
+
+    @Test
+    internal fun `WHEN the activity is recreated THEN the start is emitted once and the result once`() {
+        viewModel.onOperationStarted()
+        viewModel.onOperationStarted()
+
+        viewModel.onResultHandedToFramework()
+        viewModel.onResultHandedToFramework()
+
+        assertThat(telemetryManager.getMemory().filterIsInstance<PasskeyOperationStarted>()).hasSize(1)
+        assertThat(finishedEvents().map { it.outcome })
+            .containsExactly(PasskeyOperationOutcome.ResultHandedToFramework)
+    }
+
+    private fun finishedEvents(): List<PasskeyOperationFinished> =
+        telemetryManager.getMemory().filterIsInstance<PasskeyOperationFinished>()
 
     private fun createPasskey(): Passkey = Passkey(
         id = PasskeyId("passkey-id"),

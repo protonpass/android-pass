@@ -22,4 +22,5 @@ plugins {
 
 dependencies {
     implementation(projects.pass.domain)
+    api(projects.pass.preferences.api)
 }

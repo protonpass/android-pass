@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.navigation.ItemOptionsCopyKind
 import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.navigation.ItemOptionsNavDestination
 import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.presentation.ItemOptionsEvent
 import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.presentation.ItemOptionsViewModel
@@ -30,6 +31,7 @@ import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.presentation
 @Composable
 fun ItemOptionsBottomSheet(
     onNavigate: (ItemOptionsNavDestination) -> Unit,
+    onItemCopied: (ItemOptionsCopyKind) -> Unit = {},
     viewModel: ItemOptionsViewModel = hiltViewModel()
 ) = with(viewModel) {
     val state by stateFlow.collectAsStateWithLifecycle()
@@ -45,17 +47,26 @@ fun ItemOptionsBottomSheet(
         state = state,
         onUiEvent = { uiEvent ->
             when (uiEvent) {
-                is ItemOptionsBottomSheetUiEvent.OnCopyEmailClicked -> onCopyEmail(
-                    email = uiEvent.email
-                )
+                is ItemOptionsBottomSheetUiEvent.OnCopyEmailClicked -> {
+                    onItemCopied(ItemOptionsCopyKind.Email)
+                    onCopyEmail(
+                        email = uiEvent.email
+                    )
+                }
 
-                is ItemOptionsBottomSheetUiEvent.OnCopyPasswordClicked -> onCopyPassword(
-                    encryptedPassword = uiEvent.encryptedPassword
-                )
+                is ItemOptionsBottomSheetUiEvent.OnCopyPasswordClicked -> {
+                    onItemCopied(ItemOptionsCopyKind.Password)
+                    onCopyPassword(
+                        encryptedPassword = uiEvent.encryptedPassword
+                    )
+                }
 
-                is ItemOptionsBottomSheetUiEvent.OnCopyUsernameClicked -> onCopyUsername(
-                    username = uiEvent.username
-                )
+                is ItemOptionsBottomSheetUiEvent.OnCopyUsernameClicked -> {
+                    onItemCopied(ItemOptionsCopyKind.Username)
+                    onCopyUsername(
+                        username = uiEvent.username
+                    )
+                }
 
                 ItemOptionsBottomSheetUiEvent.OnMoveToTrashClicked -> onMoveToTrash()
             }

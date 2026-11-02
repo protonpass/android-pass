@@ -32,4 +32,5 @@ message FeatureFlagsPreferences {
   BoolFlagPrefProto pass_offline_attachments_enabled = 44;
   BoolFlagPrefProto pass_force_sync_folders_enabled = 45;
   BoolFlagPrefProto pass_folder_navigation_enabled = 46;
+  BoolFlagPrefProto pass_autofill_passkey_telemetry_enabled = 47;
 }

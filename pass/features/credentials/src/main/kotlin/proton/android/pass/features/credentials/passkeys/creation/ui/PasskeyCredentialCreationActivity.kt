@@ -56,6 +56,8 @@ import proton.android.pass.features.credentials.passkeys.creation.presentation.P
 import proton.android.pass.features.credentials.passkeys.creation.presentation.PasskeyCredentialCreationRequest
 import proton.android.pass.features.credentials.passkeys.creation.presentation.PasskeyCredentialCreationState
 import proton.android.pass.features.credentials.passkeys.creation.presentation.PasskeyCredentialCreationViewModel
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyLastStage
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationOutcome
 import proton.android.pass.features.credentials.shared.passkeys.search.PasskeyActivityOriginResolver
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.notifications.api.SnackbarDispatcher
@@ -83,11 +85,27 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
 
     private val viewModel: PasskeyCredentialCreationViewModel by viewModels()
 
+    private val providerRequest by lazy { PendingIntentHandler.retrieveProviderCreateCredentialRequest(intent) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        viewModel.onOperationStarted(
+            packageName = providerRequest?.callingAppInfo?.packageName,
+            originPopulated = providerRequest?.callingAppInfo?.isOriginPopulated()
+        )
+
         lifecycleScope.launch {
-            viewModel.onUpdateRequest(getPasskeyCredentialCreationRequest())
+            val request = getPasskeyCredentialCreationRequest()
+            if (request == null) {
+                // No-op when the origin failure already recorded its own outcome.
+                viewModel.onOperationFinished(
+                    outcome = PasskeyOperationOutcome.InvalidRequest,
+                    lastStage = PasskeyLastStage.RequestResolution
+                )
+            }
+
+            viewModel.onUpdateRequest(request)
         }
 
         lifecycleScope.launch {
@@ -107,6 +125,13 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
         snackbarDispatcher.reset()
 
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        // Back press or any other finish without a recorded terminal outcome. No-op once one was recorded.
+        if (isFinishing) viewModel.onUserCancelled()
+
+        super.onDestroy()
     }
 
     private fun setContent(state: PasskeyCredentialCreationState.Ready) {
@@ -205,7 +230,7 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
 
     private fun extractCreationCallerContext(): CreationCallerContext? {
         val providerCreateCredentialRequest =
-            PendingIntentHandler.retrieveProviderCreateCredentialRequest(intent) ?: run {
+            providerRequest ?: run {
                 PassLogger.w(TAG, "Passkey creation request does not contain ProviderCreateCredentialRequest")
                 return null
             }
@@ -231,6 +256,7 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
             isCreateRequest = true
         ) ?: run {
             PassLogger.w(TAG, "Passkey creation request: origin validation failed")
+            viewModel.onOperationFinished(PasskeyOperationOutcome.OriginRejected, PasskeyLastStage.Origin)
             toastManager.showToast(R.string.passkey_credential_creation_toast_origin_validation_failed)
             return null
         }
@@ -255,6 +281,8 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
     private data class CreationCallerContext(val callingAppInfo: CallingAppInfo, val requestJson: String)
 
     private fun onCancelCreationRequest() {
+        viewModel.onUserCancelled()
+
         setResult(RESULT_CANCELED)
 
         finish()

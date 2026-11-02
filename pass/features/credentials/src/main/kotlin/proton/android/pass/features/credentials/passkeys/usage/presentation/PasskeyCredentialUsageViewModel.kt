@@ -35,6 +35,12 @@ import proton.android.pass.common.api.toOption
 import proton.android.pass.data.api.usecases.HasActiveAccount
 import proton.android.pass.data.api.usecases.passkeys.GetPasskeyById
 import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyCredentialsTelemetryEvent
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyEntryRoute
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyLastStage
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperation
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationMetrics
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationMetricsFactory
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationOutcome
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.passkeys.api.AuthenticateWithPasskey
 import proton.android.pass.preferences.HasAuthenticated
@@ -48,8 +54,11 @@ internal class PasskeyCredentialUsageViewModel @Inject constructor(
     private val getPasskeyById: GetPasskeyById,
     private val hasActiveAccount: HasActiveAccount,
     private val preferenceRepository: UserPreferencesRepository,
-    private val telemetryManager: TelemetryManager
+    private val telemetryManager: TelemetryManager,
+    private val passkeyOperationMetricsFactory: PasskeyOperationMetricsFactory
 ) : ViewModel() {
+
+    @Volatile private var operationMetrics: PasskeyOperationMetrics? = null
 
     private val requestOptionFlow = MutableStateFlow<Option<PasskeyCredentialUsageRequest>?>(
         value = null
@@ -64,12 +73,15 @@ internal class PasskeyCredentialUsageViewModel @Inject constructor(
 
         val request = requestOption.value() ?: run {
             PassLogger.w(TAG, "Received Passkey request is null")
+            onOperationFinished(PasskeyOperationOutcome.InvalidRequest, PasskeyLastStage.RequestResolution)
             return@mapLatest PasskeyCredentialUsageState.Cancel
         }
 
         val response = resolveChallenge(request).getOrElse { error ->
             PassLogger.w(TAG, "Error resolving Passkey challenge")
             PassLogger.w(TAG, error)
+            // No-op when account or passkey resolution already recorded the terminal outcome.
+            onOperationFinished(PasskeyOperationOutcome.AssertionFailed, PasskeyLastStage.Assertion)
             return@mapLatest PasskeyCredentialUsageState.Cancel
         }
 
@@ -83,6 +95,7 @@ internal class PasskeyCredentialUsageViewModel @Inject constructor(
     private suspend fun resolveChallenge(request: PasskeyCredentialUsageRequest): Result<String> = safeRunCatching {
         if (!hasActiveAccount(request.userId)) {
             PassLogger.w(TAG, "Denying stale passkey credential usage request: no active account for userId")
+            onOperationFinished(PasskeyOperationOutcome.AccountUnavailable, PasskeyLastStage.RequestResolution)
             throw IllegalStateException("No active account for userId")
         }
 
@@ -92,7 +105,13 @@ internal class PasskeyCredentialUsageViewModel @Inject constructor(
             passkeyId = request.passkeyId
         ).let { passkey ->
             when (passkey) {
-                None -> throw IllegalStateException("Passkey not found")
+                None -> {
+                    onOperationFinished(
+                        outcome = PasskeyOperationOutcome.CredentialUnavailable,
+                        lastStage = PasskeyLastStage.RequestResolution
+                    )
+                    throw IllegalStateException("Passkey not found")
+                }
                 is Some -> {
                     authenticateWithPasskey(
                         passkey = passkey.value,
@@ -105,6 +124,29 @@ internal class PasskeyCredentialUsageViewModel @Inject constructor(
         }
     }.onSuccess {
         telemetryManager.sendEvent(PasskeyCredentialsTelemetryEvent.AuthDone)
+    }
+
+    /** Starts the operation once. Recreated activities call it again and get the existing accumulator. */
+    internal fun onOperationStarted(packageName: String? = null, originPopulated: Boolean? = null) {
+        if (operationMetrics != null) return
+        operationMetrics = passkeyOperationMetricsFactory.start(
+            operation = PasskeyOperation.Use,
+            entryRoute = PasskeyEntryRoute.DirectEntry,
+            packageName = packageName,
+            originPopulated = originPopulated
+        )
+    }
+
+    internal fun onOperationFinished(outcome: PasskeyOperationOutcome, lastStage: PasskeyLastStage) {
+        operationMetrics?.finish(outcome = outcome, lastStage = lastStage)
+    }
+
+    internal fun onResultHandedToFramework() {
+        onOperationFinished(PasskeyOperationOutcome.ResultHandedToFramework, PasskeyLastStage.Response)
+    }
+
+    internal fun onUserCancelled() {
+        onOperationFinished(PasskeyOperationOutcome.UserCancelled, PasskeyLastStage.Assertion)
     }
 
     internal fun onUpdateRequest(newRequest: PasskeyCredentialUsageRequest?) {

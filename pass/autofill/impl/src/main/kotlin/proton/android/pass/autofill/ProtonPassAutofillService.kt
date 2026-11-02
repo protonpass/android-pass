@@ -34,6 +34,7 @@ import kotlinx.coroutines.runBlocking
 import proton.android.pass.autofill.autofillhealth.service.AutofillHealthMonitor
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.AutofillWorkingBrowsersStore
 import proton.android.pass.autofill.debug.AutofillDebugSaver
+import proton.android.pass.autofill.telemetry.AutofillRequestMetrics
 import proton.android.pass.common.api.AppDispatchers
 import proton.android.pass.data.api.usecases.GetPrimaryUserId
 import proton.android.pass.log.api.PassLogger
@@ -119,6 +120,8 @@ class ProtonPassAutofillService : AutofillService() {
         cancellationSignal: CancellationSignal,
         callback: FillCallback
     ) {
+        // Sampling and the clock must be fixed before the blocking preference reads below.
+        val metrics = AutofillRequestMetrics.start(telemetryManager)
         val requestFlags: List<RequestFlags> = RequestFlags.fromValue(request.flags)
         if (requestFlags.isNotEmpty()) {
             PassLogger.i(TAG, "onFillRequest request flags: $requestFlags")
@@ -158,7 +161,8 @@ class ProtonPassAutofillService : AutofillService() {
             healthMonitor = if (isDebugModeEnabled) healthMonitor else null,
             autofillDisplayPreference = autofillDisplayPreference,
             isAutosaveEnabled = isAutosaveEnabled,
-            appDispatchers = appDispatchers
+            appDispatchers = appDispatchers,
+            metrics = metrics
         )
     }
 

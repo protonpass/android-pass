@@ -114,7 +114,7 @@ class AutofillActivity : FragmentActivity() {
                             autofillUiState = autofillUiState,
                             onNavigate = {
                                 when (it) {
-                                    AutofillNavigation.Cancel -> onAutofillCancel()
+                                    AutofillNavigation.Cancel, AutofillNavigation.UserCancelled -> onAutofillCancel()
                                     is AutofillNavigation.SendResponse -> onAutofillSuccess(it.mappings)
                                     AutofillNavigation.Upgrade -> {
                                         when {

@@ -45,6 +45,8 @@ import proton.android.pass.features.credentials.R
 import proton.android.pass.features.credentials.passkeys.usage.presentation.PasskeyCredentialUsageRequest
 import proton.android.pass.features.credentials.passkeys.usage.presentation.PasskeyCredentialUsageState
 import proton.android.pass.features.credentials.passkeys.usage.presentation.PasskeyCredentialUsageViewModel
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyLastStage
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationOutcome
 import proton.android.pass.features.credentials.shared.passkeys.search.PasskeyActivityOriginResolver
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.notifications.api.ToastManager
@@ -61,8 +63,15 @@ internal class PasskeyCredentialUsageActivity : FragmentActivity() {
 
     private val viewModel: PasskeyCredentialUsageViewModel by viewModels()
 
+    private val frameworkRequest by lazy { PendingIntentHandler.retrieveProviderGetCredentialRequest(intent) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        viewModel.onOperationStarted(
+            packageName = frameworkRequest?.callingAppInfo?.packageName,
+            originPopulated = frameworkRequest?.callingAppInfo?.isOriginPopulated()
+        )
 
         lifecycleScope.launch {
             PassLogger.i(TAG, "Resolving passkey usage request")
@@ -110,12 +119,15 @@ internal class PasskeyCredentialUsageActivity : FragmentActivity() {
     override fun onDestroy() {
         PassLogger.i(TAG, "onDestroy isFinishing=$isFinishing isChangingConfigurations=$isChangingConfigurations")
 
+        // Back press or any other finish without a recorded terminal outcome. No-op once one was recorded.
+        if (isFinishing) viewModel.onUserCancelled()
+
         super.onDestroy()
     }
 
     @Suppress("ReturnCount")
     private suspend fun getPasskeyUsageRequest(): PasskeyCredentialUsageRequest? {
-        val providerRequest = PendingIntentHandler.retrieveProviderGetCredentialRequest(intent)
+        val providerRequest = frameworkRequest
             ?: run {
                 PassLogger.w(TAG, "Passkey usage request does not contain ProviderGetCredentialRequest")
                 return null
@@ -139,6 +151,7 @@ internal class PasskeyCredentialUsageActivity : FragmentActivity() {
             requestJson = requestJson
         ) ?: run {
             PassLogger.w(TAG, "Passkey usage request: origin validation failed")
+            viewModel.onOperationFinished(PasskeyOperationOutcome.OriginRejected, PasskeyLastStage.Origin)
             toastManager.showToast(R.string.passkey_credential_usage_toast_origin_validation_failed)
             return null
         }
@@ -175,6 +188,8 @@ internal class PasskeyCredentialUsageActivity : FragmentActivity() {
     }
 
     private fun onCancelAuthRequest() {
+        viewModel.onUserCancelled()
+
         setResult(RESULT_CANCELED)
 
         finish()
@@ -190,6 +205,8 @@ internal class PasskeyCredentialUsageActivity : FragmentActivity() {
                     intent = responseIntent,
                     response = getCredentialResponse
                 )
+
+                viewModel.onResultHandedToFramework()
 
                 setResult(RESULT_OK, responseIntent)
 

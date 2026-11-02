@@ -40,7 +40,9 @@ import proton.android.pass.data.impl.util.DimensionsSerializer
 import proton.android.pass.domain.Plan
 import proton.android.pass.domain.PlanLimit
 import proton.android.pass.domain.PlanType
+import proton.android.pass.preferences.FakeFeatureFlagsPreferenceRepository
 import proton.android.pass.telemetry.api.TelemetryEvent
+import proton.android.pass.telemetry.api.metrics.FlagGatedTelemetryEventNames
 import proton.android.pass.test.FixedClock
 import proton.android.pass.test.MainDispatcherRule
 
@@ -67,6 +69,7 @@ class TelemetryRepositoryTest {
     private lateinit var telemetryEnabled: FakeIsTelemetryEnabled
     private lateinit var appConfig: FakeAppConfig
     private lateinit var telemetryGrowthDeviceInfoProvider: FakeTelemetryGrowthDeviceInfoProvider
+    private lateinit var featureFlagsRepository: FakeFeatureFlagsPreferenceRepository
 
     @Before
     fun setup() {
@@ -80,6 +83,7 @@ class TelemetryRepositoryTest {
         telemetryEnabled = FakeIsTelemetryEnabled()
         appConfig = FakeAppConfig()
         telemetryGrowthDeviceInfoProvider = FakeTelemetryGrowthDeviceInfoProvider()
+        featureFlagsRepository = FakeFeatureFlagsPreferenceRepository()
 
         instance = TelemetryRepositoryImpl(
             localDataSource = localDataSource,
@@ -91,7 +95,8 @@ class TelemetryRepositoryTest {
             getUserPlan = getUserPlan,
             clock = clock,
             isTelemetryEnabled = telemetryEnabled,
-            appConfig = appConfig
+            appConfig = appConfig,
+            featureFlagsRepository = featureFlagsRepository
         )
     }
 
@@ -220,6 +225,101 @@ class TelemetryRepositoryTest {
         val removalOperations = operations
             .filterIsInstance<FakeLocalTelemetryDataSource.Operation.RemoveInRange>()
         assertThat(removalOperations).isEmpty() // No removals should have been called
+    }
+
+    @Test
+    fun `sendEvents leaves gated events out of the payload but removes them while the flag is off`() = runTest {
+        val gated = FlagGatedTelemetryEventNames.AutofillRequestFinished.eventName
+        runSetup(userId = "123", plan = "theplan", events = listOf("testEvent", gated, "testEvent"))
+        remoteDataSource.setResult(Result.success(Unit))
+
+        instance.sendEvents()
+
+        val memory = remoteDataSource.getMemory()
+        assertThat(memory.size).isEqualTo(1)
+        assertThat(memory[0].eventInfo.map { it.event }).containsExactly("testEvent", "testEvent")
+        assertThat(removals()).containsExactly(0L to 2L)
+    }
+
+    @Test
+    fun `sendEvents does not call remote for a chunk with only gated events but removes it`() = runTest {
+        val events = FlagGatedTelemetryEventNames.entries.map { it.eventName }
+        runSetup(userId = "123", plan = "theplan", events = events)
+        remoteDataSource.setResult(Result.success(Unit))
+
+        instance.sendEvents()
+
+        assertThat(remoteDataSource.getMemory()).isEmpty()
+        assertThat(removals()).containsExactly(0L to events.size - 1L)
+    }
+
+    @Test
+    fun `sendEvents sends gated events while their flag is on`() = runTest {
+        val gatedEvent = FlagGatedTelemetryEventNames.PasskeyOperationFinished
+        val gated = gatedEvent.eventName
+        runSetup(userId = "123", plan = "theplan", events = listOf("testEvent", gated))
+        remoteDataSource.setResult(Result.success(Unit))
+        featureFlagsRepository.set(gatedEvent.flag, true)
+
+        instance.sendEvents()
+
+        val memory = remoteDataSource.getMemory()
+        assertThat(memory.size).isEqualTo(1)
+        assertThat(memory[0].eventInfo.map { it.event }).containsExactly("testEvent", gated)
+        assertThat(removals()).containsExactly(0L to 1L)
+    }
+
+    @Test
+    fun `sendEvents reads each gating flag once per upload from cache only`() = runTest {
+        val events = FlagGatedTelemetryEventNames.entries.map { it.eventName } + "testEvent"
+        runSetup(userId = "123", plan = "theplan", events = events)
+        remoteDataSource.setResult(Result.success(Unit))
+
+        instance.sendEvents()
+
+        assertThat(featureFlagsRepository.getCachedInvocations)
+            .containsExactlyElementsIn(FlagGatedTelemetryEventNames.entries.map { it.flag }.distinct())
+        assertThat(featureFlagsRepository.awaitResolvedInvocations).isEmpty()
+        assertThat(featureFlagsRepository.refreshRemoteInvocations).isEmpty()
+    }
+
+    @Test
+    fun `gated events are kept locally when sending the rest of the chunk fails`() = runTest {
+        val gated = FlagGatedTelemetryEventNames.CredentialManagerRequestFinished.eventName
+        runSetup(userId = "123", plan = "theplan", events = listOf("testEvent", gated))
+        remoteDataSource.setResult(Result.failure(IllegalStateException("test")))
+
+        instance.sendEvents()
+
+        assertThat(removals()).isEmpty()
+    }
+
+    private fun removals(): List<Pair<Long, Long>> = localDataSource.getOperationMemory()
+        .filterIsInstance<FakeLocalTelemetryDataSource.Operation.RemoveInRange>()
+        .map { it.min to it.max }
+
+    private suspend fun runSetup(
+        userId: String,
+        plan: String,
+        events: List<String>
+    ) {
+        getPrimaryUserId.setResult(UserId(userId))
+        getUserPlan.setResult(
+            userId = UserId(userId),
+            value = Result.success(planWithType(PlanType.Paid.Plus(plan, plan)))
+        )
+
+        events.forEachIndexed { idx, event ->
+            localDataSource.store(
+                TelemetryEntity(
+                    id = idx.toLong(),
+                    userId = userId,
+                    event = event,
+                    dimensions = "{}",
+                    createTime = clock.now().epochSeconds
+                )
+            )
+        }
     }
 
     private suspend fun runSetup(

@@ -40,6 +40,7 @@ import com.google.accompanist.navigation.material.ExperimentalMaterialNavigation
 import kotlinx.coroutines.Job
 import proton.android.pass.autofill.entities.AutofillAppState
 import proton.android.pass.autofill.entities.AutofillItem
+import proton.android.pass.autofill.telemetry.AutofillSelectionOutcome
 import proton.android.pass.autofill.ui.autofill.common.AutofillConfirmMode
 import proton.android.pass.autofill.ui.autofill.common.ConfirmAutofillDialog
 import proton.android.pass.autofill.ui.autofill.select.AssociateAutofillItemDialog
@@ -80,9 +81,11 @@ internal fun AutofillAppContent(
         when (val e = event) {
             AutofillAppEvent.Cancel -> {
                 onNavigate(AutofillNavigation.Cancel)
+                viewModel.onSelectionEnded(AutofillSelectionOutcome.Closed)
             }
             is AutofillAppEvent.SendResponse -> {
                 onNavigate(AutofillNavigation.SendResponse(e.mappings))
+                viewModel.onSelectionEnded(AutofillSelectionOutcome.FillReturned)
             }
             is AutofillAppEvent.ShowAssociateDialog -> {
                 showAssociateDialog = e.item
@@ -133,6 +136,12 @@ internal fun AutofillAppContent(
                         )
                     } else {
                         onNavigate(nav)
+                        when (nav) {
+                            AutofillNavigation.UserCancelled ->
+                                viewModel.onSelectionEnded(AutofillSelectionOutcome.UserCancelled)
+                            AutofillNavigation.Cancel -> viewModel.onSelectionEnded(AutofillSelectionOutcome.Closed)
+                            else -> Unit
+                        }
                     }
                 },
                 onEvent = {
@@ -151,6 +160,7 @@ internal fun AutofillAppContent(
                                 isSuggestion = true
                             )
                         }
+                        is AutofillEvent.ItemCopied -> viewModel.onItemCopied(it.kind)
                         AutofillEvent.SelectItemScreenShown -> {
                             viewModel.onSelectItemScreenShown(
                                 state = autofillAppState

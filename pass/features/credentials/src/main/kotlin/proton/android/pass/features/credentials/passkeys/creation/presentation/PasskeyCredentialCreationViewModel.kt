@@ -46,6 +46,13 @@ import proton.android.pass.data.api.usecases.passkeys.StorePasskey
 import proton.android.pass.domain.UserId
 import proton.android.pass.features.credentials.R
 import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyCredentialsTelemetryEvent
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyEntryRoute
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyLastStage
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperation
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationMetrics
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationMetricsFactory
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyOperationOutcome
+import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyStorageState
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.notifications.api.SnackbarDispatcher
 import proton.android.pass.notifications.api.ToastManager
@@ -68,8 +75,14 @@ internal class PasskeyCredentialCreationViewModel @Inject constructor(
     private val snackbarDispatcher: SnackbarDispatcher,
     private val storePasskey: StorePasskey,
     private val telemetryManager: TelemetryManager,
-    private val toastManager: ToastManager
+    private val toastManager: ToastManager,
+    private val passkeyOperationMetricsFactory: PasskeyOperationMetricsFactory
 ) : ViewModel() {
+
+    @Volatile private var operationMetrics: PasskeyOperationMetrics? = null
+
+    /** Last failed attempt. The user can retry on this screen, so it is only reported when the operation ends. */
+    @Volatile private var pendingFailure: Pair<PasskeyOperationOutcome, PasskeyLastStage>? = null
 
     private val closeScreenFlow = MutableStateFlow<Boolean>(value = false)
 
@@ -149,6 +162,7 @@ internal class PasskeyCredentialCreationViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            var lastStage = PasskeyLastStage.Generation
             runCatching {
                 generatePasskey(
                     origin = when (val origin = request.requestOrigin) {
@@ -157,16 +171,22 @@ internal class PasskeyCredentialCreationViewModel @Inject constructor(
                     },
                     request = request.requestJson
                 ).also { generatedPasskey ->
+                    lastStage = PasskeyLastStage.Storage
+                    operationMetrics?.recordStorage(PasskeyStorageState.Unknown)
                     storePasskey(
                         userId = itemUiModel.userId,
                         shareId = itemUiModel.shareId,
                         itemId = itemUiModel.id,
                         passkey = generatedPasskey.passkey
                     )
+                    operationMetrics?.recordStorage(PasskeyStorageState.Stored)
+                    pendingFailure = null
                 }
             }.onFailure { error ->
                 PassLogger.w(TAG, "Error generating passkey from Passkey creation credential")
                 PassLogger.w(TAG, error)
+
+                onPasskeyFailed(lastStage)
 
                 snackbarDispatcher(PasskeyCredentialCreationMessage.PasskeyGenerationError)
                 eventFlow.update { PasskeyCredentialCreationStateEvent.Idle }
@@ -184,8 +204,49 @@ internal class PasskeyCredentialCreationViewModel @Inject constructor(
         requestOptionFlow.update { newRequest.some() }
     }
 
+    /** Starts the operation once. Recreated activities call it again and get the existing accumulator. */
+    internal fun onOperationStarted(packageName: String? = null, originPopulated: Boolean? = null) {
+        if (operationMetrics != null) return
+        operationMetrics = passkeyOperationMetricsFactory.start(
+            operation = PasskeyOperation.Create,
+            entryRoute = PasskeyEntryRoute.CreateEntry,
+            packageName = packageName,
+            originPopulated = originPopulated
+        )
+    }
+
+    internal fun onOperationFinished(outcome: PasskeyOperationOutcome, lastStage: PasskeyLastStage) {
+        operationMetrics?.finish(outcome = outcome, lastStage = lastStage)
+    }
+
+    internal fun onResultHandedToFramework() {
+        onOperationFinished(PasskeyOperationOutcome.ResultHandedToFramework, PasskeyLastStage.Response)
+    }
+
+    internal fun onUserCancelled() {
+        val failure = pendingFailure
+        if (failure != null) {
+            onOperationFinished(failure.first, failure.second)
+        } else {
+            onOperationFinished(PasskeyOperationOutcome.UserCancelled, PasskeyLastStage.Selection)
+        }
+    }
+
+    /**
+     * Keeps the failure instead of finishing: the screen stays open and a retry may still succeed. A later
+     * success is reported through [onResultHandedToFramework], which wins because [finish] keeps the first call.
+     */
+    private fun onPasskeyFailed(stage: PasskeyLastStage) {
+        pendingFailure = if (stage == PasskeyLastStage.Storage) {
+            PasskeyOperationOutcome.StorageFailed to PasskeyLastStage.Storage
+        } else {
+            PasskeyOperationOutcome.GenerationFailed to PasskeyLastStage.Generation
+        }
+    }
+
     internal fun onResponseSent() {
         telemetryManager.sendEvent(PasskeyCredentialsTelemetryEvent.CreateDone)
+        onResultHandedToFramework()
     }
 
     internal fun doNotDisplayReloadAppWarningDialog() {
@@ -203,6 +264,7 @@ internal class PasskeyCredentialCreationViewModel @Inject constructor(
                 .isNotEmpty()
                 .also { hasAccountsLeft ->
                     if (!hasAccountsLeft) {
+                        onOperationFinished(PasskeyOperationOutcome.AccountUnavailable, PasskeyLastStage.Selection)
                         closeScreenFlow.update { true }
                     }
                 }

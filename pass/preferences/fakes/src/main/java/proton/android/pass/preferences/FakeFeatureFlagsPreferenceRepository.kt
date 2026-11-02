@@ -33,6 +33,7 @@ import proton.android.pass.preferences.FeatureFlag.PASS_MONITOR_PER_CHECK_EXCLUS
 import proton.android.pass.preferences.FeatureFlag.PASS_OFFLINE_ATTACHMENTS
 import proton.android.pass.preferences.FeatureFlag.PASS_FOLDER_NAVIGATION
 import proton.android.pass.preferences.FeatureFlag.PASS_FORCE_SYNC_FOLDERS
+import proton.android.pass.preferences.FeatureFlag.PASS_AUTOFILL_PASSKEY_TELEMETRY
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -44,6 +45,7 @@ class FakeFeatureFlagsPreferenceRepository @Inject constructor() :
         MutableStateFlow(mutableMapOf())
 
     val awaitResolvedInvocations: MutableList<FeatureFlag> = mutableListOf()
+    val getCachedInvocations: MutableList<FeatureFlag> = mutableListOf()
     val refreshRemoteInvocations: MutableList<UserId> = mutableListOf()
 
     @Suppress("UNCHECKED_CAST")
@@ -59,6 +61,8 @@ class FakeFeatureFlagsPreferenceRepository @Inject constructor() :
             PASS_OFFLINE_ATTACHMENTS -> it.getOrDefault(PASS_OFFLINE_ATTACHMENTS, false) as T
             PASS_FORCE_SYNC_FOLDERS -> it.getOrDefault(PASS_FORCE_SYNC_FOLDERS, false) as T
             PASS_FOLDER_NAVIGATION -> it.getOrDefault(PASS_FOLDER_NAVIGATION, false) as T
+            PASS_AUTOFILL_PASSKEY_TELEMETRY ->
+                it.getOrDefault(PASS_AUTOFILL_PASSKEY_TELEMETRY, false) as T
         }
     }
 
@@ -66,6 +70,11 @@ class FakeFeatureFlagsPreferenceRepository @Inject constructor() :
 
     override suspend fun awaitResolved(featureFlag: FeatureFlag, userId: UserId): Boolean {
         awaitResolvedInvocations.add(featureFlag)
+        return state.value[featureFlag] as? Boolean ?: featureFlag.isEnabledDefault
+    }
+
+    override suspend fun getCached(featureFlag: FeatureFlag, userId: UserId): Boolean {
+        getCachedInvocations.add(featureFlag)
         return state.value[featureFlag] as? Boolean ?: featureFlag.isEnabledDefault
     }
 

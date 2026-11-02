@@ -22,8 +22,11 @@ import androidx.navigation.NavGraphBuilder
 import proton.android.pass.commonui.impl.ui.bottomsheet.itemoptions.ui.ItemOptionsBottomSheet
 import proton.android.pass.navigation.api.bottomSheet
 
-fun NavGraphBuilder.itemOptionsNavGraph(onNavigate: (ItemOptionsNavDestination) -> Unit) {
+fun NavGraphBuilder.itemOptionsNavGraph(
+    onItemCopied: (ItemOptionsCopyKind) -> Unit = {},
+    onNavigate: (ItemOptionsNavDestination) -> Unit
+) {
     bottomSheet(ItemOptionsBottomSheetNavItem) {
-        ItemOptionsBottomSheet(onNavigate = onNavigate)
+        ItemOptionsBottomSheet(onNavigate = onNavigate, onItemCopied = onItemCopied)
     }
 }

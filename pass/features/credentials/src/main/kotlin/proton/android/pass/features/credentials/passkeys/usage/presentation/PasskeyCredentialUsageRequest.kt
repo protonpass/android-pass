@@ -22,10 +22,11 @@ import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.PasskeyId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
+import proton.android.pass.passkeys.api.PasskeyOrigin
 
 internal data class PasskeyCredentialUsageRequest(
     internal val requestJson: String,
-    internal val requestOrigin: String,
+    internal val requestOrigin: PasskeyOrigin,
     internal val clientDataHash: ByteArray?,
     internal val userId: UserId,
     internal val shareId: ShareId,

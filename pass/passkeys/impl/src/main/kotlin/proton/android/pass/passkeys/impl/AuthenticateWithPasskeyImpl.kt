@@ -23,12 +23,14 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import proton.android.pass.common.api.toLogToken
+import proton.android.pass.commonrust.AuthenticateWithPasskeyAndroidAppRequest
 import proton.android.pass.commonrust.AuthenticateWithPasskeyAndroidRequest
 import proton.android.pass.commonrust.PasskeyManager
 import proton.android.pass.domain.Passkey
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.passkeys.api.AuthenticateWithPasskey
 import proton.android.pass.passkeys.api.PasskeyAuthenticationResponse
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,22 +40,29 @@ class AuthenticateWithPasskeyImpl @Inject constructor(
 ) : AuthenticateWithPasskey {
 
     override fun invoke(
-        origin: String,
+        origin: PasskeyOrigin,
         passkey: Passkey,
         requestJson: String,
         clientDataHash: ByteArray?
     ): PasskeyAuthenticationResponse {
         val sanitized = PasskeyJsonSanitizer.sanitize(requestJson)
-        PassLogger.i(TAG, "Resolving challenge")
+        PassLogger.i(TAG, "Resolving challenge for ${origin::class.simpleName} origin")
 
         runCatching {
-            val request = AuthenticateWithPasskeyAndroidRequest(
-                origin = origin,
-                request = sanitized,
-                passkey = passkey.contents.data,
-                clientDataHash = clientDataHash
-            )
-            passkeyManager.resolveChallengeForAndroid(request)
+            when (origin) {
+                is PasskeyOrigin.Web -> AuthenticateWithPasskeyAndroidRequest(
+                    origin = origin.url,
+                    request = sanitized,
+                    passkey = passkey.contents.data,
+                    clientDataHash = clientDataHash
+                ).let(passkeyManager::resolveChallengeForAndroid)
+
+                is PasskeyOrigin.AndroidApp -> AuthenticateWithPasskeyAndroidAppRequest(
+                    app = origin.toAndroidAppOrigin(),
+                    request = sanitized,
+                    passkey = passkey.contents.data
+                ).let(passkeyManager::resolveChallengeForAndroidApp)
+            }
         }.fold(
             onSuccess = {
                 PassLogger.i(TAG, "Challenge resolved successfully")

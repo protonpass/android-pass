@@ -28,8 +28,10 @@ import proton.android.pass.data.api.url.HostInfo
 import proton.android.pass.data.api.url.HostParser
 import proton.android.pass.data.api.usecases.DigitalAssetLinksResult
 import proton.android.pass.data.api.usecases.VerifyDigitalAssetLinksForCredentialSharing
+import proton.android.pass.domain.ByteArrayWrapper
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.passkeys.api.FetchWebauthnRelatedOrigins
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import proton.android.pass.passkeys.api.RelatedOriginsResult
 import proton.android.pass.signingcertificates.SigningCertificateFingerprints
 import javax.inject.Inject
@@ -46,7 +48,7 @@ internal class PasskeyOriginVerifier @Inject constructor(
         callingAppInfo: CallingAppInfo?,
         requestedRpId: String,
         dalPolicy: NativeAppDalPolicy
-    ): String? = verify(callingAppInfo, requestedRpId, dalPolicy)?.origin
+    ): PasskeyOrigin? = verify(callingAppInfo, requestedRpId, dalPolicy)?.origin
 
     internal suspend fun verify(
         callingAppInfo: CallingAppInfo?,
@@ -55,7 +57,9 @@ internal class PasskeyOriginVerifier @Inject constructor(
     ): OriginVerification? {
         val (caller, rpToken, callerToken) = validateRequest(callingAppInfo, requestedRpId) ?: return null
         return if (caller.isOriginPopulated()) {
-            verifyBrowserOrigin(caller, requestedRpId, rpToken, callerToken)?.let(OriginVerification::Verified)
+            verifyBrowserOrigin(caller, requestedRpId, rpToken, callerToken)
+                ?.let(PasskeyOrigin::Web)
+                ?.let(OriginVerification::Verified)
         } else {
             verifyNativeAppOrigin(caller, requestedRpId, rpToken, callerToken, dalPolicy)
         }
@@ -171,10 +175,11 @@ internal class PasskeyOriginVerifier @Inject constructor(
     ): OriginVerification? {
         val packageName = callingAppInfo.packageName
 
-        if (!SigningCertificateFingerprints.hasSingleSigner(callingAppInfo.signingInfo)) {
-            PassLogger.w(TAG, "Rejecting passkey request: unable to determine signing key caller=$callerToken")
-            return null
-        }
+        val signingCertificateSha256 = SigningCertificateFingerprints.singleSignerSha256(callingAppInfo.signingInfo)
+            ?: run {
+                PassLogger.w(TAG, "Rejecting passkey request: unable to determine signing key caller=$callerToken")
+                return null
+            }
 
         val certificateFingerprints = SigningCertificateFingerprints.of(callingAppInfo.signingInfo)
         val dalResult = verifyDigitalAssetLinksForCredentialSharing.verify(
@@ -186,7 +191,11 @@ internal class PasskeyOriginVerifier @Inject constructor(
             PassLogger.w(TAG, "Rejecting passkey request: caller=$callerToken not authorized via DAL for rpId=$rpToken")
             return null
         }
-        val origin = "https://$requestedRpId"
+        val origin = PasskeyOrigin.AndroidApp(
+            packageName = packageName,
+            signingCertificateSha256 = ByteArrayWrapper(signingCertificateSha256),
+            rpId = requestedRpId
+        )
         return if (dalResult is DigitalAssetLinksResult.Unreachable) {
             PassLogger.w(
                 TAG,

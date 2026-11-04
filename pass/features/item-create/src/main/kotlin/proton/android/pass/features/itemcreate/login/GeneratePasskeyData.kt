@@ -23,9 +23,10 @@ import androidx.compose.runtime.saveable.mapSaver
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Option
 import proton.android.pass.common.api.some
+import proton.android.pass.passkeys.api.PasskeyOrigin
 
 data class GeneratePasskeyData(
-    val origin: String,
+    val origin: PasskeyOrigin,
     val request: String
 )
 
@@ -36,21 +37,20 @@ val GeneratePasskeyDataStateSaver: Saver<Option<GeneratePasskeyData>, Any> = run
         save = { dataOption: Option<GeneratePasskeyData>? ->
             val value = dataOption?.value()
             if (value != null) {
-                mapOf(
-                    origin to value.origin,
-                    request to value.request
-                )
+                PasskeyOriginSaver.save(origin, value.origin) + (request to value.request)
             } else {
                 emptyMap()
             }
         },
         restore = { values: Map<String, Any?>? ->
-            if (values.isNullOrEmpty() || values[origin] == null || values[request] == null) {
+            val restoredOrigin = values?.let { PasskeyOriginSaver.restore(origin, it) }
+            val restoredRequest = values?.get(request) as? String
+            if (restoredOrigin == null || restoredRequest == null) {
                 None
             } else {
                 GeneratePasskeyData(
-                    origin = values[origin] as String,
-                    request = values[request] as String
+                    origin = restoredOrigin,
+                    request = restoredRequest
                 ).some()
             }
         }

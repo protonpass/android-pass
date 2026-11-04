@@ -53,6 +53,7 @@ import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyCr
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.notifications.api.ToastManager
 import proton.android.pass.passkeys.api.AuthenticateWithPasskey
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import proton.android.pass.preferences.InternalSettingsRepository
 import proton.android.pass.preferences.ThemePreference
 import proton.android.pass.preferences.UserPreferencesRepository
@@ -172,7 +173,7 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
 
     internal fun onItemSelected(
         itemUiModel: ItemUiModel,
-        origin: String,
+        origin: PasskeyOrigin,
         request: String,
         clientDataHash: ByteArray?
     ) {
@@ -209,7 +210,7 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
     }
 
     internal fun onPasskeySelected(
-        origin: String,
+        origin: PasskeyOrigin,
         passkey: Passkey,
         request: String,
         clientDataHash: ByteArray?

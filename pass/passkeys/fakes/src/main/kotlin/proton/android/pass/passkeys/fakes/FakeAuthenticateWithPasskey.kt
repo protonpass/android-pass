@@ -21,6 +21,7 @@ package proton.android.pass.passkeys.fakes
 import proton.android.pass.domain.Passkey
 import proton.android.pass.passkeys.api.AuthenticateWithPasskey
 import proton.android.pass.passkeys.api.PasskeyAuthenticationResponse
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,14 +31,20 @@ class FakeAuthenticateWithPasskey @Inject constructor() : AuthenticateWithPasske
     private var response: Result<PasskeyAuthenticationResponse> =
         Result.success(PasskeyAuthenticationResponse(""))
 
+    var lastOrigin: PasskeyOrigin? = null
+        private set
+
     fun setResponse(value: Result<PasskeyAuthenticationResponse>) {
         response = value
     }
 
     override fun invoke(
-        origin: String,
+        origin: PasskeyOrigin,
         passkey: Passkey,
         requestJson: String,
         clientDataHash: ByteArray?
-    ): PasskeyAuthenticationResponse = response.getOrThrow()
+    ): PasskeyAuthenticationResponse {
+        lastOrigin = origin
+        return response.getOrThrow()
+    }
 }

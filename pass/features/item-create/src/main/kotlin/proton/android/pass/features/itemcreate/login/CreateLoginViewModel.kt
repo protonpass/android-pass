@@ -56,6 +56,7 @@ import proton.android.pass.common.api.Some
 import proton.android.pass.common.api.asLoadingResult
 import proton.android.pass.common.api.safeRunCatching
 import proton.android.pass.common.api.some
+import proton.android.pass.common.api.toLogToken
 import proton.android.pass.common.api.toOption
 import proton.android.pass.commonpresentation.api.attachments.AttachmentsHandler
 import proton.android.pass.commonrust.api.EmailValidator
@@ -472,8 +473,8 @@ class CreateLoginViewModel @Inject constructor(
                 origin = passkeyData.origin,
                 request = passkeyData.request
             ).some()
-            if (!websites.contains(passkeyData.origin)) {
-                websites.add(passkeyData.origin)
+            if (!websites.contains(passkeyData.origin.url)) {
+                websites.add(passkeyData.origin.url)
             }
             createPasskeyStateFlow.update {
                 CreatePasskeyState(
@@ -517,10 +518,10 @@ class CreateLoginViewModel @Inject constructor(
         val generatedPasskey = when (val data = generatePasskeyData) {
             None -> None
             is Some -> {
-                PassLogger.i(TAG, "Generating passkey for [origin=${data.value.origin}]")
+                PassLogger.i(TAG, "Generating passkey for [origin=${data.value.origin.url.toLogToken()}]")
                 safeRunCatching {
                     val generatedPasskey = generatePasskey(
-                        url = data.value.origin,
+                        origin = data.value.origin,
                         request = data.value.request
                     )
                     loginItemFormMutableState = loginItemFormMutableState.copy(

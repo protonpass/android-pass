@@ -50,6 +50,7 @@ import proton.android.pass.log.api.PassLogger
 import proton.android.pass.notifications.api.SnackbarDispatcher
 import proton.android.pass.notifications.api.ToastManager
 import proton.android.pass.passkeys.api.GeneratePasskey
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import proton.android.pass.preferences.InternalSettingsRepository
 import proton.android.pass.preferences.UserPreferencesRepository
 import proton.android.pass.telemetry.api.TelemetryManager
@@ -150,7 +151,10 @@ internal class PasskeyCredentialCreationViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 generatePasskey(
-                    url = request.domain,
+                    origin = when (val origin = request.requestOrigin) {
+                        is PasskeyOrigin.Web -> PasskeyOrigin.Web(request.domain)
+                        is PasskeyOrigin.AndroidApp -> origin
+                    },
                     request = request.requestJson
                 ).also { generatedPasskey ->
                     storePasskey(

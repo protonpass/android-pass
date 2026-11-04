@@ -26,6 +26,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import proton.android.pass.common.api.toLogToken
 import proton.android.pass.log.api.PassLogger
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import javax.inject.Inject
 
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -37,7 +38,7 @@ internal class PasskeyActivityOriginResolver @Inject constructor(
         callingAppInfo: CallingAppInfo,
         requestJson: String,
         isCreateRequest: Boolean = false
-    ): String? {
+    ): PasskeyOrigin? {
         val extractedRpId = if (isCreateRequest) {
             extractRpIdFromCreateJson(requestJson)
         } else {

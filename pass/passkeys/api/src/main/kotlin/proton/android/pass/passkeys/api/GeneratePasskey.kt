@@ -26,5 +26,5 @@ data class GeneratedPasskey(
 )
 
 interface GeneratePasskey {
-    operator fun invoke(url: String, request: String): GeneratedPasskey
+    operator fun invoke(origin: PasskeyOrigin, request: String): GeneratedPasskey
 }

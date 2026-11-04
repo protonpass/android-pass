@@ -53,7 +53,7 @@ internal sealed interface PasskeyCredentialCreationState {
 
         internal val selectItemState: SelectItemState = SelectItemState.Passkey.Register(
             title = request.domain,
-            suggestion = Suggestion.Url(request.requestOrigin)
+            suggestion = Suggestion.Url(request.requestOrigin.url)
         )
 
     }

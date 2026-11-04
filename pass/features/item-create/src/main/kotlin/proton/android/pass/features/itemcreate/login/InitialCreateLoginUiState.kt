@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.mapSaver
 import proton.android.pass.commonuimodels.api.PackageInfoUi
 import proton.android.pass.features.itemcreate.alias.AliasItemFormState
+import proton.android.pass.passkeys.api.PasskeyOrigin
 
 data class InitialCreateLoginUiState(
     val title: String? = null,
@@ -34,7 +35,7 @@ data class InitialCreateLoginUiState(
     val navTotpUri: String? = null,
     val navTotpIndex: Int = -1,
     val passkeyDomain: String? = null,
-    val passkeyOrigin: String? = null,
+    val passkeyOrigin: PasskeyOrigin? = null,
     val passkeyRequest: String? = null,
     val canCreateAlias: Boolean = true
 ) {
@@ -47,7 +48,7 @@ data class InitialCreateLoginUiState(
 
     data class PasskeyData(
         val domain: String,
-        val origin: String,
+        val origin: PasskeyOrigin,
         val request: String
     ) {
         companion object {
@@ -58,14 +59,14 @@ data class InitialCreateLoginUiState(
                 requestKey: String
             ): PasskeyData? {
                 val passkeyDomain = values[domainKey] as? String
-                val passkeyOrigin = values[originKey] as? String
+                val passkeyOrigin = PasskeyOriginSaver.restore(originKey, values)
                 val passkeyRequest = values[requestKey] as? String
                 return buildIfNoneNull(domain = passkeyDomain, origin = passkeyOrigin, request = passkeyRequest)
             }
 
             fun buildIfNoneNull(
                 domain: String?,
-                origin: String?,
+                origin: PasskeyOrigin?,
                 request: String?
             ): PasskeyData? {
                 return if (domain != null && origin != null && request != null) {
@@ -95,7 +96,7 @@ val InitialCreateLoginUiStateSaver: Saver<InitialCreateLoginUiState?, Any> = run
     mapSaver(
         save = {
             if (it != null) {
-                mapOf(
+                PasskeyOriginSaver.save(passkeyOrigin, it.passkeyOrigin) + mapOf(
                     title to it.title,
                     email to it.email,
                     username to it.username,
@@ -105,7 +106,6 @@ val InitialCreateLoginUiStateSaver: Saver<InitialCreateLoginUiState?, Any> = run
                     appName to it.packageInfoUi?.appName,
                     aliasItem to it.aliasItemFormState,
                     primaryTotp to it.navTotpUri,
-                    passkeyOrigin to it.passkeyOrigin,
                     passkeyRequest to it.passkeyRequest
                 )
             } else {

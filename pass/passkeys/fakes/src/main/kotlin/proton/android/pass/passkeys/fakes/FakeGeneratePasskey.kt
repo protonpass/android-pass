@@ -25,6 +25,7 @@ import proton.android.pass.domain.PasskeyCreationData
 import proton.android.pass.domain.PasskeyId
 import proton.android.pass.passkeys.api.GeneratePasskey
 import proton.android.pass.passkeys.api.GeneratedPasskey
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -58,9 +59,15 @@ class FakeGeneratePasskey @Inject constructor() : GeneratePasskey {
         Result.success(passkey)
     }
 
+    var lastOrigin: PasskeyOrigin? = null
+        private set
+
     fun setResult(value: Result<GeneratedPasskey>) {
         result = value
     }
 
-    override fun invoke(url: String, request: String): GeneratedPasskey = result.getOrThrow()
+    override fun invoke(origin: PasskeyOrigin, request: String): GeneratedPasskey {
+        lastOrigin = origin
+        return result.getOrThrow()
+    }
 }

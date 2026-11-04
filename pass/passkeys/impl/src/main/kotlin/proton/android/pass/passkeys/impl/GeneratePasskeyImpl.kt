@@ -25,6 +25,7 @@ import proton.android.pass.domain.Passkey
 import proton.android.pass.domain.PasskeyId
 import proton.android.pass.passkeys.api.GeneratePasskey
 import proton.android.pass.passkeys.api.GeneratedPasskey
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -35,9 +36,15 @@ class GeneratePasskeyImpl @Inject constructor(
     private val clock: Clock
 ) : GeneratePasskey {
 
-    override fun invoke(url: String, request: String): GeneratedPasskey {
+    override fun invoke(origin: PasskeyOrigin, request: String): GeneratedPasskey {
         val sanitized = PasskeyJsonSanitizer.sanitize(request)
-        passkeyManager.generatePasskey(url, sanitized).let {
+        when (origin) {
+            is PasskeyOrigin.Web -> passkeyManager.generatePasskey(origin.url, sanitized)
+            is PasskeyOrigin.AndroidApp -> passkeyManager.generatePasskeyForAndroidApp(
+                origin.toAndroidAppOrigin(),
+                sanitized
+            )
+        }.let {
             val creationData = getPasskeyCreationData()
             return GeneratedPasskey(
                 passkey = Passkey(

@@ -35,6 +35,7 @@ import proton.android.pass.domain.PasskeyId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
 import proton.android.pass.passkeys.api.PasskeyAuthenticationResponse
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import proton.android.pass.passkeys.fakes.FakeAuthenticateWithPasskey
 import proton.android.pass.preferences.FakePreferenceRepository
 import proton.android.pass.telemetry.fakes.FakeTelemetryManager
@@ -97,6 +98,27 @@ internal class PasskeyCredentialUsageViewModelTest {
     }
 
     @Test
+    internal fun `WHEN the request comes from a native app THEN its app origin is passed to authentication`() =
+        runTest {
+            val passkey = createPasskey()
+            getPasskeyById.setResult(Some(passkey))
+            val appOrigin = PasskeyOrigin.AndroidApp(
+                packageName = "com.example.app",
+                signingCertificateSha256 = ByteArrayWrapper(ByteArray(32) { it.toByte() }),
+                rpId = "example.com"
+            )
+
+            viewModel.stateFlow.test {
+                skipItems(1)
+
+                viewModel.onUpdateRequest(createRequest(passkey, appOrigin))
+
+                awaitItem()
+                assertThat(authenticateWithPasskey.lastOrigin).isEqualTo(appOrigin)
+            }
+        }
+
+    @Test
     internal fun `WHEN the resolved request is genuinely null THEN state becomes Cancel`() = runTest {
         viewModel.stateFlow.test {
             assertThat(awaitItem()).isEqualTo(PasskeyCredentialUsageState.NotReady)
@@ -147,9 +169,12 @@ internal class PasskeyCredentialUsageViewModelTest {
         creationData = null
     )
 
-    private fun createRequest(passkey: Passkey): PasskeyCredentialUsageRequest = PasskeyCredentialUsageRequest(
+    private fun createRequest(
+        passkey: Passkey,
+        origin: PasskeyOrigin = PasskeyOrigin.Web("https://example.com")
+    ): PasskeyCredentialUsageRequest = PasskeyCredentialUsageRequest(
         requestJson = "{}",
-        requestOrigin = "https://example.com",
+        requestOrigin = origin,
         clientDataHash = null,
         userId = UserId("test-user-id"),
         shareId = ShareId("share-id"),

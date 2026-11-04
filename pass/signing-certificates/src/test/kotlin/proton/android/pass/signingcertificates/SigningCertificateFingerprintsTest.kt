@@ -63,4 +63,35 @@ internal class SigningCertificateFingerprintsTest {
 
         assertThat(result).isFalse()
     }
+
+    @Test
+    internal fun `singleSignerSha256 returns the raw 32-byte SHA-256 of the only signer`() {
+        val result = SigningCertificateFingerprints.singleSignerSha256(
+            signingCertificateBytes = listOf("certificate-a".encodeToByteArray()),
+            hasMultipleSigners = false
+        )
+
+        assertThat(result?.joinToString("") { byte -> "%02x".format(byte) })
+            .isEqualTo("bb313ab8861777efaca8039ba2048930576697261f5d3e3ca4a738bb8a3b8c8e")
+    }
+
+    @Test
+    internal fun `singleSignerSha256 is null for an empty signer list`() {
+        val result = SigningCertificateFingerprints.singleSignerSha256(
+            signingCertificateBytes = emptyList(),
+            hasMultipleSigners = false
+        )
+
+        assertThat(result).isNull()
+    }
+
+    @Test
+    internal fun `singleSignerSha256 is null when multiple signers are reported`() {
+        val result = SigningCertificateFingerprints.singleSignerSha256(
+            signingCertificateBytes = listOf(byteArrayOf(1), byteArrayOf(2)),
+            hasMultipleSigners = true
+        )
+
+        assertThat(result).isNull()
+    }
 }

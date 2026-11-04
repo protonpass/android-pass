@@ -175,7 +175,7 @@ internal fun PasskeyCredentialSelectionContent(
             ) {
                 passkeyCredentialSelectionNavGraph(
                     appNavigator = appNavigator,
-                    passkeyDomain = request.requestOrigin,
+                    passkeyDomain = request.requestOrigin.url,
                     onNavigate = { nav ->
                         if (nav == PasskeyCredentialSelectionNavEvent.Upgrade && supportPayment) {
                             appNavigator.navigate(

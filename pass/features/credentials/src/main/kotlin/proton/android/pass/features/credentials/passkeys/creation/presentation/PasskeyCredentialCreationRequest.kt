@@ -20,17 +20,18 @@ package proton.android.pass.features.credentials.passkeys.creation.presentation
 
 import proton.android.pass.data.api.url.UrlSanitizer
 import proton.android.pass.passkeys.api.CreatePasskeyRequestData
+import proton.android.pass.passkeys.api.PasskeyOrigin
 
 internal data class PasskeyCredentialCreationRequest(
     private val data: CreatePasskeyRequestData,
     internal val requestJson: String,
-    internal val requestOrigin: String
+    internal val requestOrigin: PasskeyOrigin
 ) {
 
     internal val rpName: String = data.rpName
 
     internal val username: String = data.userName
 
-    internal val domain: String = UrlSanitizer.getDomain(requestOrigin).getOrElse { "" }
+    internal val domain: String = UrlSanitizer.getDomain(requestOrigin.url).getOrElse { "" }
 
 }

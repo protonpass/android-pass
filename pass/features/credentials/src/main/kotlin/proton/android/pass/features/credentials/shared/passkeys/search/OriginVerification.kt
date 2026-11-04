@@ -18,11 +18,13 @@
 
 package proton.android.pass.features.credentials.shared.passkeys.search
 
+import proton.android.pass.passkeys.api.PasskeyOrigin
+
 internal sealed interface OriginVerification {
 
-    val origin: String
+    val origin: PasskeyOrigin
 
-    data class Verified(override val origin: String) : OriginVerification
+    data class Verified(override val origin: PasskeyOrigin) : OriginVerification
 
-    data class Deferred(override val origin: String) : OriginVerification
+    data class Deferred(override val origin: PasskeyOrigin) : OriginVerification
 }

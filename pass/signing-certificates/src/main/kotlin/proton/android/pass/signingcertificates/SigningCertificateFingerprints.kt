@@ -61,6 +61,15 @@ object SigningCertificateFingerprints {
     fun hasSingleSigner(signingCertificateBytes: List<ByteArray>, hasMultipleSigners: Boolean): Boolean =
         !hasMultipleSigners && signingCertificateBytes.size == 1
 
+    fun singleSignerSha256(signingInfo: SigningInfo): ByteArray? =
+        singleSignerSha256(signingInfo.apkContentsSigners.map { it.toByteArray() }, signingInfo.hasMultipleSigners())
+
+    fun singleSignerSha256(signingCertificateBytes: List<ByteArray>, hasMultipleSigners: Boolean): ByteArray? =
+        signingCertificateBytes
+            .takeIf { hasSingleSigner(it, hasMultipleSigners) }
+            ?.single()
+            ?.let { MessageDigest.getInstance("SHA-256").digest(it) }
+
     private fun certificateBytesOf(signingInfo: SigningInfo): List<ByteArray> = if (signingInfo.hasMultipleSigners()) {
         signingInfo.apkContentsSigners.map { it.toByteArray() }
     } else {

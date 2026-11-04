@@ -22,18 +22,19 @@ import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.PasskeyId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
+import proton.android.pass.passkeys.api.PasskeyOrigin
 
 internal sealed interface PasskeyCredentialSelectionRequest {
 
     val requestJson: String
 
-    val requestOrigin: String
+    val requestOrigin: PasskeyOrigin
 
     val clientDataHash: ByteArray?
 
     data class Select(
         override val requestJson: String,
-        override val requestOrigin: String,
+        override val requestOrigin: PasskeyOrigin,
         override val clientDataHash: ByteArray?
     ) : PasskeyCredentialSelectionRequest {
 
@@ -61,7 +62,7 @@ internal sealed interface PasskeyCredentialSelectionRequest {
 
     data class Use(
         override val requestJson: String,
-        override val requestOrigin: String,
+        override val requestOrigin: PasskeyOrigin,
         override val clientDataHash: ByteArray?,
         internal val userId: UserId,
         internal val shareId: ShareId,

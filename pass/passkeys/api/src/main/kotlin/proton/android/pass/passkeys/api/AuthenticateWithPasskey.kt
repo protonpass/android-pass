@@ -26,7 +26,7 @@ data class PasskeyAuthenticationResponse(
 
 interface AuthenticateWithPasskey {
     operator fun invoke(
-        origin: String,
+        origin: PasskeyOrigin,
         passkey: Passkey,
         requestJson: String,
         clientDataHash: ByteArray?

@@ -35,6 +35,7 @@ import proton.android.pass.domain.PasskeyId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
 import proton.android.pass.notifications.fakes.FakeToastManager
+import proton.android.pass.passkeys.api.PasskeyOrigin
 import proton.android.pass.passkeys.fakes.FakeAuthenticateWithPasskey
 import proton.android.pass.preferences.FakeInternalSettingsRepository
 import proton.android.pass.preferences.FakePreferenceRepository
@@ -92,7 +93,7 @@ internal class PasskeyCredentialSelectionViewModelTest {
         viewModelWithoutAccount.onUpdateRequest(
             PasskeyCredentialSelectionRequest.Use(
                 requestJson = "{}",
-                requestOrigin = "https://example.com",
+                requestOrigin = PasskeyOrigin.Web("https://example.com"),
                 clientDataHash = null,
                 userId = UserId("user-id"),
                 shareId = ShareId("share-id"),
@@ -107,7 +108,7 @@ internal class PasskeyCredentialSelectionViewModelTest {
             viewModelWithoutAccount.onAuthPerformed(
                 PasskeyCredentialSelectionRequest.Use(
                     requestJson = "{}",
-                    requestOrigin = "https://example.com",
+                    requestOrigin = PasskeyOrigin.Web("https://example.com"),
                     clientDataHash = null,
                     userId = UserId("user-id"),
                     shareId = ShareId("share-id"),

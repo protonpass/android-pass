@@ -64,4 +64,5 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
     testImplementation(projects.pass.common.fakes)
+    testImplementation(projects.pass.commonTest)
 }

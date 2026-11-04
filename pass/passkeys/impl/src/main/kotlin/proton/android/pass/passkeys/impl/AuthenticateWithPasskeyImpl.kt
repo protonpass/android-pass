@@ -25,7 +25,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import proton.android.pass.common.api.toLogToken
 import proton.android.pass.commonrust.AuthenticateWithPasskeyAndroidAppRequest
 import proton.android.pass.commonrust.AuthenticateWithPasskeyAndroidRequest
-import proton.android.pass.commonrust.PasskeyManager
+import proton.android.pass.commonrust.PasskeyManagerInterface
 import proton.android.pass.domain.Passkey
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.passkeys.api.AuthenticateWithPasskey
@@ -36,7 +36,7 @@ import javax.inject.Singleton
 
 @Singleton
 class AuthenticateWithPasskeyImpl @Inject constructor(
-    private val passkeyManager: PasskeyManager
+    private val passkeyManager: PasskeyManagerInterface
 ) : AuthenticateWithPasskey {
 
     override fun invoke(

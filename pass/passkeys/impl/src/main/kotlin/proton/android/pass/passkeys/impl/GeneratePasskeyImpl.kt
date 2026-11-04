@@ -19,7 +19,7 @@
 package proton.android.pass.passkeys.impl
 
 import kotlinx.datetime.Clock
-import proton.android.pass.commonrust.PasskeyManager
+import proton.android.pass.commonrust.PasskeyManagerInterface
 import proton.android.pass.domain.ByteArrayWrapper
 import proton.android.pass.domain.Passkey
 import proton.android.pass.domain.PasskeyId
@@ -31,7 +31,7 @@ import javax.inject.Singleton
 
 @Singleton
 class GeneratePasskeyImpl @Inject constructor(
-    private val passkeyManager: PasskeyManager,
+    private val passkeyManager: PasskeyManagerInterface,
     private val getPasskeyCreationData: GetPasskeyCreationData,
     private val clock: Clock
 ) : GeneratePasskey {

@@ -24,6 +24,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import proton.android.pass.commonrust.MobileWebauthnClientFetcher
+import proton.android.pass.commonrust.PasskeyManagerInterface
 import proton.android.pass.passkeys.api.AuthenticateWithPasskey
 import proton.android.pass.passkeys.api.CanDeviceSupportPasskeys
 import proton.android.pass.passkeys.api.FetchWebauthnRelatedOrigins
@@ -57,6 +58,9 @@ abstract class PasskeyBindsModule {
 
     @Binds
     internal abstract fun bindWebauthnFetcher(impl: WebauthnRelatedOriginsFetcher): MobileWebauthnClientFetcher
+
+    @Binds
+    abstract fun bindPasskeyManager(impl: RustPasskeyManager): PasskeyManagerInterface
 }
 
 @[Module InstallIn(SingletonComponent::class)]

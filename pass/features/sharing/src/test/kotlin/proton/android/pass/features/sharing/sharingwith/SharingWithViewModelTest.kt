@@ -36,7 +36,6 @@ import proton.android.pass.data.api.usecases.CanAddressesBeInvitedResult
 import proton.android.pass.data.fakes.repositories.FakeBulkInviteRepository
 import proton.android.pass.data.fakes.usecases.FakeCheckAddressesCanBeInvited
 import proton.android.pass.data.fakes.usecases.FakeGetVaultMembers
-import proton.android.pass.data.fakes.usecases.FakeObserveGroupMembersByGroup
 import proton.android.pass.data.fakes.usecases.FakeObserveInviteRecommendations
 import proton.android.pass.data.fakes.usecases.FakeObserveOrganizationSettings
 import proton.android.pass.data.fakes.usecases.shares.FakeObserveShare
@@ -67,7 +66,6 @@ class SharingWithViewModelTest {
     private lateinit var bulkInviteRepository: FakeBulkInviteRepository
     private lateinit var checkAddressesCanBeInvited: FakeCheckAddressesCanBeInvited
     private lateinit var getVaultMembers: FakeGetVaultMembers
-    private lateinit var observeGroupMembersByGroup: FakeObserveGroupMembersByGroup
     private lateinit var observeSharePendingInvites: FakeObserveSharePendingInvites
 
     @get:Rule
@@ -81,29 +79,29 @@ class SharingWithViewModelTest {
         bulkInviteRepository = FakeBulkInviteRepository()
         checkAddressesCanBeInvited = FakeCheckAddressesCanBeInvited()
         getVaultMembers = FakeGetVaultMembers()
-        observeGroupMembersByGroup = FakeObserveGroupMembersByGroup()
         observeSharePendingInvites = FakeObserveSharePendingInvites().apply { emitValue(emptyList()) }
         savedStateHandleProvider = FakeSavedStateHandleProvider().apply {
             get()[CommonNavArgId.ShareId.key] = SHARE_ID
             get()[ShowEditVaultArgId.key] = false
             get()[CommonOptionalNavArgId.ItemId.key] = null
         }
-        viewModel = SharingWithViewModel(
-            observeShare = observeShare,
-            savedStateHandleProvider = savedStateHandleProvider,
-            emailValidator = emailValidator,
-            observeInviteRecommendations = observeInviteRecommendations,
-            bulkInviteRepository = bulkInviteRepository,
-            observeOrganizationSettings = FakeObserveOrganizationSettings(),
-            checkCanAddressesBeInvited = checkAddressesCanBeInvited,
-            getVaultMembers = getVaultMembers,
-            observeGroupMembersByGroup = observeGroupMembersByGroup,
-            observeShareItemMembers = FakeObserveShareItemMembers(),
-            observeSharePendingInvites = observeSharePendingInvites
-        )
+        viewModel = buildViewModel(observeSharePendingInvites)
 
         observeShare.emitValue(ShareTestFactory.random())
     }
+
+    private fun buildViewModel(pendingInvites: FakeObserveSharePendingInvites) = SharingWithViewModel(
+        observeShare = observeShare,
+        savedStateHandleProvider = savedStateHandleProvider,
+        emailValidator = emailValidator,
+        observeInviteRecommendations = observeInviteRecommendations,
+        bulkInviteRepository = bulkInviteRepository,
+        observeOrganizationSettings = FakeObserveOrganizationSettings(),
+        checkCanAddressesBeInvited = checkAddressesCanBeInvited,
+        getVaultMembers = getVaultMembers,
+        observeShareItemMembers = FakeObserveShareItemMembers(),
+        observeSharePendingInvites = pendingInvites
+    )
 
     @Test
     fun `onEmailChange should update emailState correctly`() = runTest {
@@ -362,6 +360,226 @@ class SharingWithViewModelTest {
     }
 
     @Test
+    fun `onEmailSubmit rejects the email of a current vault member`() = runTest {
+        val memberEmail = "member@proton.me"
+        getVaultMembers.emitValue(
+            listOf(
+                VaultMemberTestFactory.Member.create(
+                    email = memberEmail,
+                    shareId = ShareId(SHARE_ID),
+                    username = memberEmail
+                )
+            )
+        )
+
+        viewModel.onEmailChange(memberEmail)
+        viewModel.onEmailSubmit()
+
+        viewModel.stateFlow.test {
+            val item = awaitItem()
+            assertThat(item.errorMessage).isEqualTo(ErrorMessage.EmailAlreadyInvited)
+            assertThat(item.enteredEmails).isEmpty()
+        }
+        assertThat(viewModel.editingEmail).isEqualTo(memberEmail)
+    }
+
+    @Test
+    fun `onEmailSubmit rejects the email of a pending invite`() = runTest {
+        val invitedEmail = "pending@proton.me"
+        observeSharePendingInvites.emitValue(
+            listOf(
+                SharePendingInvite.ExistingUser(
+                    email = invitedEmail,
+                    inviteId = InviteId("invite-1"),
+                    targetId = SHARE_ID
+                )
+            )
+        )
+
+        viewModel.onEmailChange(invitedEmail)
+        viewModel.onEmailSubmit()
+
+        viewModel.stateFlow.test {
+            val item = awaitItem()
+            assertThat(item.errorMessage).isEqualTo(ErrorMessage.EmailAlreadyInvited)
+            assertThat(item.enteredEmails).isEmpty()
+        }
+    }
+
+    @Test
+    fun `onEmailSubmit rejects an already invited email regardless of case`() = runTest {
+        getVaultMembers.emitValue(
+            listOf(
+                VaultMemberTestFactory.Member.create(
+                    email = "member@proton.me",
+                    shareId = ShareId(SHARE_ID),
+                    username = "member@proton.me"
+                )
+            )
+        )
+
+        viewModel.onEmailChange("Member@Proton.me")
+        viewModel.onEmailSubmit()
+
+        viewModel.stateFlow.test {
+            assertThat(awaitItem().errorMessage).isEqualTo(ErrorMessage.EmailAlreadyInvited)
+        }
+    }
+
+    @Test
+    fun `onEmailSubmit accepts the email of a member of an invited group`() = runTest {
+        val groupEmail = "group@proton.me"
+        val groupMemberEmail = "groupmember@proton.me"
+        getVaultMembers.emitValue(
+            listOf(
+                VaultMemberTestFactory.Group.create(
+                    email = groupEmail,
+                    shareId = ShareId(SHARE_ID),
+                    groupId = GroupId("group-id")
+                )
+            )
+        )
+
+        viewModel.onEmailChange(groupMemberEmail)
+        viewModel.onEmailSubmit()
+
+        viewModel.stateFlow.test {
+            val item = awaitItem()
+            assertThat(item.errorMessage).isEqualTo(ErrorMessage.None)
+            assertThat(item.enteredEmails.map { it.email }).containsExactly(groupMemberEmail)
+        }
+    }
+
+    @Test
+    fun `member of an invited group is not marked as already invited in suggestions`() = runTest {
+        val groupEmail = "group@proton.me"
+        val groupMemberEmail = "groupmember@proton.me"
+        getVaultMembers.emitValue(
+            listOf(
+                VaultMemberTestFactory.Group.create(
+                    email = groupEmail,
+                    shareId = ShareId(SHARE_ID),
+                    groupId = GroupId("group-id")
+                )
+            )
+        )
+        observeInviteRecommendations.emitInvites(
+            InviteRecommendations(
+                recommendedItems = listOf(RecommendedEmail(groupMemberEmail)),
+                groupDisplayName = "",
+                organizationItems = emptyList()
+            )
+        )
+
+        viewModel.stateFlow.test {
+            val content = awaitItem().suggestionsUIState as SuggestionsUIState.Content
+            val emails = content.recentSortedItems.filterIsInstance<EmailUiModel>()
+            assertThat(emails).containsExactly(EmailUiModel(groupMemberEmail, isAlreadyMember = false))
+        }
+    }
+
+    @Test
+    fun `onEmailSubmit waits for the membership to load before validating`() = runTest {
+        val memberEmail = "member@proton.me"
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+        getVaultMembers.emitValue(
+            listOf(
+                VaultMemberTestFactory.Member.create(
+                    email = memberEmail,
+                    shareId = ShareId(SHARE_ID),
+                    username = memberEmail
+                )
+            )
+        )
+
+        loadingViewModel.onEmailChange(memberEmail)
+        loadingViewModel.onEmailSubmit()
+
+        loadingViewModel.stateFlow.test {
+            val loading = awaitItem()
+            assertThat(loading.enteredEmails).isEmpty()
+            assertThat(loading.errorMessage).isEqualTo(ErrorMessage.None)
+
+            pendingInvites.emitValue(emptyList())
+
+            val loaded = expectMostRecentItem()
+            assertThat(loaded.enteredEmails).isEmpty()
+            assertThat(loaded.errorMessage).isEqualTo(ErrorMessage.EmailAlreadyInvited)
+        }
+    }
+
+    @Test
+    fun `onContinueClick waits for the membership to load before continuing`() = runTest {
+        val email = "test@example.com"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(email)
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+
+        loadingViewModel.onEmailChange(email)
+        loadingViewModel.onContinueClick()
+
+        assertThat(bulkInviteRepository.observeInvites().first()).isEmpty()
+
+        pendingInvites.emitValue(emptyList())
+
+        assertThat(bulkInviteRepository.observeInvites().first())
+            .isEqualTo(listOf(UserTarget(email, ShareRole.Read)))
+    }
+
+    @Test
+    fun `onContinueClick revalidates the entered emails against the loaded membership`() = runTest {
+        val email = "late@proton.me"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(email)
+        viewModel.onEmailChange(email)
+        viewModel.onEmailSubmit()
+
+        getVaultMembers.emitValue(
+            listOf(
+                VaultMemberTestFactory.Member.create(
+                    email = email,
+                    shareId = ShareId(SHARE_ID),
+                    username = email
+                )
+            )
+        )
+        viewModel.onContinueClick()
+
+        viewModel.stateFlow.test {
+            val item = awaitItem()
+            assertThat(item.errorMessage).isEqualTo(ErrorMessage.EmailAlreadyInvited)
+            assertThat(item.enteredEmails).isEqualTo(listOf(EnteredEmailUiModel(email = email, isError = true)))
+            assertThat(item.event).isInstanceOf(SharingWithEvents.Idle::class.java)
+        }
+        assertThat(bulkInviteRepository.observeInvites().first()).isEmpty()
+    }
+
+    @Test
+    fun `onContinueClick does not continue with the email of a current vault member`() = runTest {
+        val memberEmail = "member@proton.me"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(memberEmail)
+        getVaultMembers.emitValue(
+            listOf(
+                VaultMemberTestFactory.Member.create(
+                    email = memberEmail,
+                    shareId = ShareId(SHARE_ID),
+                    username = memberEmail
+                )
+            )
+        )
+
+        viewModel.onEmailChange(memberEmail)
+        viewModel.onContinueClick()
+
+        viewModel.stateFlow.test {
+            val item = awaitItem()
+            assertThat(item.errorMessage).isEqualTo(ErrorMessage.EmailAlreadyInvited)
+            assertThat(item.event).isInstanceOf(SharingWithEvents.Idle::class.java)
+        }
+        assertThat(bulkInviteRepository.observeInvites().first()).isEmpty()
+    }
+
+    @Test
     fun `vault member email appears as already invited in suggestions`() = runTest {
         val memberEmail = "member@proton.me"
         getVaultMembers.emitValue(
@@ -453,6 +671,219 @@ class SharingWithViewModelTest {
                     isAlreadyMember = true
                 )
             )
+        }
+    }
+
+    @Test
+    fun `suggestions stay in Loading until the membership loads`() = runTest {
+        val groupEmail = "engineering@proton.me"
+        val groupId = GroupId("group-eng")
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+        getVaultMembers.emitValue(
+            listOf(
+                VaultMemberTestFactory.Group.create(
+                    email = groupEmail,
+                    shareId = ShareId(SHARE_ID),
+                    groupId = groupId,
+                    username = groupEmail,
+                    memberCount = 3,
+                    role = ShareRole.Read
+                )
+            )
+        )
+        observeInviteRecommendations.emitInvites(
+            InviteRecommendations(
+                recommendedItems = listOf(
+                    RecommendedGroup(groupId = groupId, email = groupEmail, name = "Engineering", memberCount = 3)
+                ),
+                groupDisplayName = "",
+                organizationItems = emptyList()
+            )
+        )
+
+        loadingViewModel.stateFlow.test {
+            assertThat(awaitItem().suggestionsUIState).isEqualTo(SuggestionsUIState.Loading)
+
+            pendingInvites.emitValue(emptyList())
+
+            val content = expectMostRecentItem().suggestionsUIState as SuggestionsUIState.Content
+            val groups = content.recentSortedItems.filterIsInstance<GroupSuggestionUiModel>()
+            assertThat(groups.map { it.isAlreadyMember }).containsExactly(true)
+        }
+    }
+
+    @Test
+    fun `onEmailSubmit keeps the submitted email when the field changes while waiting`() = runTest {
+        val submitted = "first@example.com"
+        val replacement = "second@example.com"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(submitted)
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+
+        loadingViewModel.onEmailChange(submitted)
+        loadingViewModel.onEmailSubmit()
+        loadingViewModel.onEmailChange(replacement)
+
+        pendingInvites.emitValue(emptyList())
+
+        loadingViewModel.stateFlow.test {
+            val item = awaitItem()
+            assertThat(item.enteredEmails).isEqualTo(listOf(EnteredEmailUiModel(email = submitted)))
+            assertThat(item.errorMessage).isEqualTo(ErrorMessage.None)
+        }
+        assertThat(loadingViewModel.editingEmail).isEqualTo(replacement)
+    }
+
+    @Test
+    fun `multiple submissions while waiting are all added`() = runTest {
+        val first = "first@example.com"
+        val second = "second@example.com"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(first)
+        checkAddressesCanBeInvited.setAddressCanBeInvited(second)
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+
+        loadingViewModel.onEmailChange(first)
+        loadingViewModel.onEmailSubmit()
+        loadingViewModel.onEmailChange(second)
+        loadingViewModel.onEmailSubmit()
+
+        pendingInvites.emitValue(emptyList())
+
+        loadingViewModel.stateFlow.test {
+            val item = awaitItem()
+            assertThat(item.enteredEmails.map { it.email }).containsExactly(first, second).inOrder()
+            assertThat(item.errorMessage).isEqualTo(ErrorMessage.None)
+        }
+        assertThat(loadingViewModel.editingEmail).isEmpty()
+    }
+
+    @Test
+    fun `onContinueClick sends the email present when it was clicked if the field changes while waiting`() = runTest {
+        val submitted = "first@example.com"
+        val replacement = "second@example.com"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(submitted)
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+
+        loadingViewModel.onEmailChange(submitted)
+        loadingViewModel.onContinueClick()
+        loadingViewModel.onEmailChange(replacement)
+
+        pendingInvites.emitValue(emptyList())
+
+        assertThat(bulkInviteRepository.observeInvites().first())
+            .isEqualTo(listOf(UserTarget(submitted, ShareRole.Read)))
+        assertThat(loadingViewModel.editingEmail).isEqualTo(replacement)
+    }
+
+    @Test
+    fun `submit followed by continue while waiting sends the email without an error`() = runTest {
+        val email = "first@example.com"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(email)
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+
+        loadingViewModel.onEmailChange(email)
+        loadingViewModel.onEmailSubmit()
+        loadingViewModel.onContinueClick()
+
+        pendingInvites.emitValue(emptyList())
+
+        assertThat(bulkInviteRepository.observeInvites().first())
+            .isEqualTo(listOf(UserTarget(email, ShareRole.Read)))
+        loadingViewModel.stateFlow.test {
+            assertThat(awaitItem().errorMessage).isEqualTo(ErrorMessage.None)
+        }
+    }
+
+    @Test
+    fun `repeated continue taps while waiting run a single operation`() = runTest {
+        val email = "first@example.com"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(email)
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+
+        loadingViewModel.onEmailChange(email)
+        loadingViewModel.onContinueClick()
+        loadingViewModel.onContinueClick()
+        loadingViewModel.onContinueClick()
+
+        pendingInvites.emitValue(emptyList())
+
+        assertThat(checkAddressesCanBeInvited.invocations).hasSize(1)
+        assertThat(bulkInviteRepository.observeInvites().first())
+            .isEqualTo(listOf(UserTarget(email, ShareRole.Read)))
+    }
+
+    @Test
+    fun `continue can be used again after the previous operation finished`() = runTest {
+        val email = "first@example.com"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(email)
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+
+        loadingViewModel.onEmailChange(email)
+        loadingViewModel.onContinueClick()
+        pendingInvites.emitValue(emptyList())
+        loadingViewModel.onContinueClick()
+
+        assertThat(checkAddressesCanBeInvited.invocations).hasSize(2)
+    }
+
+    @Test
+    fun `error of a replaced member email is not shown once a valid email is added`() = runTest {
+        val memberEmail = "member@proton.me"
+        val validEmail = "valid@example.com"
+        checkAddressesCanBeInvited.setAddressCanBeInvited(validEmail)
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+        getVaultMembers.emitValue(
+            listOf(
+                VaultMemberTestFactory.Member.create(
+                    email = memberEmail,
+                    shareId = ShareId(SHARE_ID),
+                    username = memberEmail
+                )
+            )
+        )
+
+        loadingViewModel.onEmailChange(memberEmail)
+        loadingViewModel.onEmailSubmit()
+        loadingViewModel.onEmailChange(validEmail)
+        loadingViewModel.onEmailSubmit()
+
+        pendingInvites.emitValue(emptyList())
+
+        loadingViewModel.stateFlow.test {
+            val item = awaitItem()
+            assertThat(item.enteredEmails.map { it.email }).containsExactly(validEmail)
+            assertThat(item.errorMessage).isEqualTo(ErrorMessage.None)
+        }
+        assertThat(loadingViewModel.editingEmail).isEmpty()
+    }
+
+    @Test
+    fun `invalid format error of a replaced email is not shown once a valid email is added`() = runTest {
+        val invalidEmail = "not-an-email"
+        val validEmail = "valid@example.com"
+        emailValidator.setInvalid(invalidEmail)
+        checkAddressesCanBeInvited.setAddressCanBeInvited(validEmail)
+        val pendingInvites = FakeObserveSharePendingInvites()
+        val loadingViewModel = buildViewModel(pendingInvites)
+
+        loadingViewModel.onEmailChange(invalidEmail)
+        loadingViewModel.onEmailSubmit()
+        loadingViewModel.onEmailChange(validEmail)
+        loadingViewModel.onEmailSubmit()
+
+        pendingInvites.emitValue(emptyList())
+
+        loadingViewModel.stateFlow.test {
+            val item = awaitItem()
+            assertThat(item.enteredEmails.map { it.email }).containsExactly(validEmail)
+            assertThat(item.errorMessage).isEqualTo(ErrorMessage.None)
         }
     }
 

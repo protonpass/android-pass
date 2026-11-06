@@ -33,6 +33,11 @@ class FakeCheckAddressesCanBeInvited @Inject constructor() : CheckCanAddressesBe
         )
     )
 
+    private val recordedInvocations = mutableListOf<List<String>>()
+
+    val invocations: List<List<String>>
+        get() = recordedInvocations.toList()
+
     fun setResult(value: Result<CanAddressesBeInvitedResult>) {
         result = value
     }
@@ -41,6 +46,8 @@ class FakeCheckAddressesCanBeInvited @Inject constructor() : CheckCanAddressesBe
         setResult(Result.success(CanAddressesBeInvitedResult.All(listOf(address))))
     }
 
-    override suspend fun invoke(shareId: ShareId, addresses: List<String>): CanAddressesBeInvitedResult =
-        result.getOrThrow()
+    override suspend fun invoke(shareId: ShareId, addresses: List<String>): CanAddressesBeInvitedResult {
+        recordedInvocations.add(addresses)
+        return result.getOrThrow()
+    }
 }

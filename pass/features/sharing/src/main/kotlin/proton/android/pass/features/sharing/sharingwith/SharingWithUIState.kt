@@ -63,6 +63,7 @@ internal enum class ErrorMessage {
     EmailNotValid,
     CannotInviteOutsideOrg,
     EmailAlreadyAdded,
+    EmailAlreadyInvited,
     SomethingWentWrong,
     None
 }

@@ -122,6 +122,10 @@ internal fun SharingWithContent(
                 R.string.share_with_email_email_already_added
             }
 
+            ErrorMessage.EmailAlreadyInvited -> {
+                R.string.share_with_email_email_already_invited
+            }
+
             ErrorMessage.SomethingWentWrong -> {
                 R.string.sharing_snackbar_invite_sent_error
             }

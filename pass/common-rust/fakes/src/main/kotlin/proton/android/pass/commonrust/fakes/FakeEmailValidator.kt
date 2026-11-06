@@ -27,9 +27,15 @@ class FakeEmailValidator @Inject constructor() : EmailValidator {
 
     private var result: Boolean = true
 
+    private val invalidEmails = mutableSetOf<String>()
+
     fun setResult(value: Boolean) {
         result = value
     }
 
-    override fun isValid(email: String): Boolean = result
+    fun setInvalid(email: String) {
+        invalidEmails.add(email)
+    }
+
+    override fun isValid(email: String): Boolean = result && email !in invalidEmails
 }

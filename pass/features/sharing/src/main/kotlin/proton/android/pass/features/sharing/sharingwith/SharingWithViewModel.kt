@@ -34,8 +34,11 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
@@ -61,9 +64,7 @@ import proton.android.pass.data.api.repositories.UserTarget
 import proton.android.pass.data.api.usecases.CanAddressesBeInvitedResult
 import proton.android.pass.data.api.usecases.CheckCanAddressesBeInvited
 import proton.android.pass.data.api.usecases.GetVaultMembers
-import proton.android.pass.data.api.usecases.ObserveGroupMembersByGroup
 import proton.android.pass.data.api.usecases.ObserveInviteRecommendations
-import proton.android.pass.data.api.usecases.VaultMember
 import proton.android.pass.data.api.usecases.organization.ObserveOrganizationSettings
 import proton.android.pass.data.api.usecases.shares.ObserveShare
 import proton.android.pass.data.api.usecases.shares.ObserveShareItemMembers
@@ -91,7 +92,6 @@ class SharingWithViewModel @Inject constructor(
     observeInviteRecommendations: ObserveInviteRecommendations,
     observeOrganizationSettings: ObserveOrganizationSettings,
     getVaultMembers: GetVaultMembers,
-    observeGroupMembersByGroup: ObserveGroupMembersByGroup,
     observeShareItemMembers: ObserveShareItemMembers,
     observeSharePendingInvites: ObserveSharePendingInvites,
     savedStateHandleProvider: SavedStateHandleProvider
@@ -110,6 +110,8 @@ class SharingWithViewModel @Inject constructor(
         .require(ShowEditVaultArgId.key)
 
     private val scrollToBottomFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    private var isContinueInFlight = false
+
     private val isLoadingState: MutableStateFlow<IsLoadingState> =
         MutableStateFlow(IsLoadingState.NotLoading)
     private val eventState: MutableStateFlow<SharingWithEvents> =
@@ -122,7 +124,7 @@ class SharingWithViewModel @Inject constructor(
     private val checkedGroupIdsFlow = MutableStateFlow<Set<GroupId>>(emptySet())
     private val selectedGroupsMapFlow = MutableStateFlow<Map<GroupId, GroupSuggestionUiModel>>(emptyMap())
 
-    private val alreadyInvitedEmailsFlow: Flow<Set<String>> = combine(
+    private val invitedEmailsFlow: StateFlow<Set<String>?> = combine(
         itemIdOption.value()
             ?.let { itemId ->
                 observeShareItemMembers(shareId, itemId)
@@ -144,27 +146,18 @@ class SharingWithViewModel @Inject constructor(
                 PassLogger.w(TAG, "Failed to get vault members")
                 PassLogger.w(TAG, it)
                 emit(emptyList())
-            },
-        observeGroupMembersByGroup()
-            .catch {
-                PassLogger.w(TAG, "Failed to observe group members by group")
-                PassLogger.w(TAG, it)
-                emit(emptyList())
             }
-    ) { members, pendingInvites, vaultMembers, allGroupMembers ->
-        val directEmails = members.map { it.email } +
-            pendingInvites.map { it.email } +
-            vaultMembers.map { it.email }
-        val invitedGroupEmails = (
-            members.filter { it.isGroup }.map { it.email } +
-                vaultMembers.filter { it is VaultMember.Member && it.isGroup }.map { it.email }
+    ) { members, pendingInvites, vaultMembers ->
+        (
+            members.map { it.email } +
+                pendingInvites.map { it.email } +
+                vaultMembers.map { it.email }
             ).toSet()
-        val groupMemberEmails = allGroupMembers
-            .filter { it.group.groupEmail in invitedGroupEmails }
-            .flatMap { it.members }
-            .mapNotNull { it.email }
-        (directEmails + groupMemberEmails).toSet()
-    }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = null
+    )
 
     private val inviteEmailsState = combine(
         bulkInviteRepository.observeInvalidAddresses(),
@@ -209,8 +202,9 @@ class SharingWithViewModel @Inject constructor(
         recommendationsFlow,
         checkedEmailFlow,
         checkedGroupIdsFlow,
-        alreadyInvitedEmailsFlow
-    ) { result, checkedEmails, checkedGroupIds, alreadyInvitedEmails ->
+        invitedEmailsFlow
+    ) { result, checkedEmails, checkedGroupIds, invitedEmails ->
+        val alreadyInvitedEmails = invitedEmails ?: return@combine SuggestionsUIState.Loading
         when (result) {
             is LoadingResult.Error -> SuggestionsUIState.Initial
             LoadingResult.Loading -> SuggestionsUIState.Loading
@@ -342,21 +336,24 @@ class SharingWithViewModel @Inject constructor(
     }
 
     internal fun onEmailSubmit() {
-        if (checkValidEmail()) {
-            enteredEmailsState.update {
-                if (!it.contains(editingEmailState)) {
-                    scrollToBottomFlow.update { true }
-                    val newValue = it + EnteredEmailUiModel(editingEmailState)
-                    editingEmailState = ""
-                    editingEmailStateFlow.update { "" }
-                    newValue
-                } else {
-                    errorMessageFlow.update { ErrorMessage.EmailAlreadyAdded }
-                    it
+        val email = editingEmailState
+        viewModelScope.launch {
+            awaitInvitedEmails()
+            if (checkValidEmail(email)) {
+                enteredEmailsState.update {
+                    if (!it.contains(email)) {
+                        scrollToBottomFlow.update { true }
+                        val newValue = it + EnteredEmailUiModel(email)
+                        clearEditingEmailIfUnchanged(email)
+                        newValue
+                    } else {
+                        if (editingEmailState == email) {
+                            errorMessageFlow.update { ErrorMessage.EmailAlreadyAdded }
+                        }
+                        it
+                    }
                 }
             }
-        } else {
-            errorMessageFlow.update { ErrorMessage.EmailNotValid }
         }
     }
 
@@ -375,35 +372,53 @@ class SharingWithViewModel @Inject constructor(
     }
 
     internal fun onContinueClick() {
+        if (isContinueInFlight) return
+        isContinueInFlight = true
+        val submittedEmail = editingEmailState
         viewModelScope.launch {
-            errorMessageFlow.update { ErrorMessage.None }
-
-            // If the user is still editing an email, try to add it to the list before continuing
-            if (editingEmailState.isNotBlank() && !addCurrentEmailToListIfPossible()) {
-                return@launch
+            try {
+                continueWithInvites(submittedEmail)
+            } finally {
+                isContinueInFlight = false
             }
-
-            isLoadingState.update { IsLoadingState.Loading }
-
-            val userEmails = enteredEmailsState.value.map { it.email }
-            val selectedGroups = stateFlow.value.selectedGroups
-            val groupEmails = selectedGroups.map { it.email }
-
-            // Check to see if all addresses can be invited
-            safeRunCatching {
-                val canInviteResult = checkCanAddressesBeInvited(
-                    shareId = shareId,
-                    addresses = (userEmails + groupEmails).distinct()
-                )
-                handleCanInviteResult(canInviteResult, userEmails, selectedGroups)
-            }.onFailure {
-                PassLogger.w(TAG, "Failed to check if addresses can be invited")
-                PassLogger.w(TAG, it)
-                errorMessageFlow.update { ErrorMessage.SomethingWentWrong }
-            }
-
-            isLoadingState.update { IsLoadingState.NotLoading }
         }
+    }
+
+    private suspend fun continueWithInvites(submittedEmail: String) {
+        errorMessageFlow.update { ErrorMessage.None }
+
+        val invitedEmails = awaitInvitedEmails()
+
+        // If the user is still editing an email, try to add it to the list before continuing
+        if (submittedEmail.isNotBlank() && !addEmailToListIfPossible(submittedEmail)) {
+            return
+        }
+
+        if (markAlreadyInvitedEmailsAsError(invitedEmails)) {
+            errorMessageFlow.update { ErrorMessage.EmailAlreadyInvited }
+            return
+        }
+
+        isLoadingState.update { IsLoadingState.Loading }
+
+        val userEmails = enteredEmailsState.value.map { it.email }
+        val selectedGroups = stateFlow.value.selectedGroups
+        val groupEmails = selectedGroups.map { it.email }
+
+        // Check to see if all addresses can be invited
+        safeRunCatching {
+            val canInviteResult = checkCanAddressesBeInvited(
+                shareId = shareId,
+                addresses = (userEmails + groupEmails).distinct()
+            )
+            handleCanInviteResult(canInviteResult, userEmails, selectedGroups)
+        }.onFailure {
+            PassLogger.w(TAG, "Failed to check if addresses can be invited")
+            PassLogger.w(TAG, it)
+            errorMessageFlow.update { ErrorMessage.SomethingWentWrong }
+        }
+
+        isLoadingState.update { IsLoadingState.NotLoading }
     }
 
     internal fun onConsumeEvent(events: SharingWithEvents) {
@@ -465,22 +480,27 @@ class SharingWithViewModel @Inject constructor(
         scrollToBottomFlow.update { false }
     }
 
-    private fun addCurrentEmailToListIfPossible(): Boolean {
-        if (checkValidEmail()) {
-            if (enteredEmailsState.value.contains(editingEmailState)) {
-                errorMessageFlow.update { ErrorMessage.EmailAlreadyAdded }
-                return false
-            }
-
-            enteredEmailsState.update { it + EnteredEmailUiModel(editingEmailState) }
+    private fun clearEditingEmailIfUnchanged(email: String) {
+        if (editingEmailState == email) {
             editingEmailState = ""
             editingEmailStateFlow.update { "" }
+        }
+    }
+
+    private fun addEmailToListIfPossible(email: String): Boolean {
+        if (!checkValidEmail(email)) return false
+
+        if (!enteredEmailsState.value.contains(email)) {
+            enteredEmailsState.update { it + EnteredEmailUiModel(email) }
+            clearEditingEmailIfUnchanged(email)
             return true
-        } else {
-            errorMessageFlow.update { ErrorMessage.EmailNotValid }
         }
 
-        return false
+        val alreadyConsumedByEarlierAction = editingEmailState != email
+        if (!alreadyConsumedByEarlierAction) {
+            errorMessageFlow.update { ErrorMessage.EmailAlreadyAdded }
+        }
+        return alreadyConsumedByEarlierAction
     }
 
     private fun buildInviteTargets(
@@ -561,13 +581,38 @@ class SharingWithViewModel @Inject constructor(
         }
     }
 
-    private fun checkValidEmail(): Boolean {
-        if (editingEmailState.isBlank() || !emailValidator.isValid(editingEmailState)) {
+    private suspend fun awaitInvitedEmails(): Set<String> = invitedEmailsFlow.filterNotNull().first()
+
+    private fun markAlreadyInvitedEmailsAsError(invitedEmails: Set<String>): Boolean {
+        val alreadyInvited = enteredEmailsState.value
+            .map { it.email }
+            .filter { email -> invitedEmails.any { it.equals(email, ignoreCase = true) } }
+            .toSet()
+        if (alreadyInvited.isEmpty()) return false
+        enteredEmailsState.update { current ->
+            current.map { if (it.email in alreadyInvited) it.copy(isError = true) else it }
+        }
+        return true
+    }
+
+    private fun checkValidEmail(email: String): Boolean {
+        if (email.isBlank() || !emailValidator.isValid(email)) {
             PassLogger.i(TAG, "Email not valid")
-            errorMessageFlow.update { ErrorMessage.EmailNotValid }
+            showFieldError(email, ErrorMessage.EmailNotValid)
+            return false
+        }
+        if (invitedEmailsFlow.value.orEmpty().any { it.equals(email, ignoreCase = true) }) {
+            PassLogger.i(TAG, "Email already a member or invited")
+            showFieldError(email, ErrorMessage.EmailAlreadyInvited)
             return false
         }
         return true
+    }
+
+    private fun showFieldError(email: String, error: ErrorMessage) {
+        if (editingEmailState == email) {
+            errorMessageFlow.update { error }
+        }
     }
 
     private fun List<EnteredEmailUiModel>.contains(email: String) = any { it.email == email }

@@ -163,7 +163,7 @@
   <string name="autofill_mode_label_exact">Eksakt (under)domene</string>
   <string name="autofill_mode_label_never">Aldri fyll ut på dette nettstedet</string>
   <string name="autofill_mode_label_start_with">Begynner med</string>
-  <string name="autofill_mode_label_pattern">Wildcard pattern</string>
+  <string name="autofill_mode_label_pattern">Mønster med jokertegn</string>
   <string name="autofill_mode_label_regular_expression">Regulært uttrykk</string>
   <string name="autofill_mode_label_exact_path">Nøyaktig URL-samsvar</string>
   <string name="autofill_mode_label_unsupported">Denne nettadressen vil bli hoppet over for autofyll</string>
@@ -292,7 +292,7 @@
   <string name="simple_login_widget_action">Synkroniser aliaser</string>
   <!-- Verification codes -->
   <string name="verification_code_not_received">Fikk du ikke koden?</string>
-  <string name="verification_code_suggestion_spam" comment="placeholder will be replaced by an email subject">Sjekk i søppelposten din for en e-post som heter \"%s\"</string>
+  <string name="verification_code_suggestion_spam" comment="placeholder will be replaced by an email subject">Sjekk i søppelposten for en e-post som heter \"%s\"</string>
   <string name="verification_code_suggestion_subject_new_email_address">Bekreft e-postadressen din for Proton Pass</string>
   <string name="verification_code_suggestion_subject_new_mailbox">Bekreft postboksen din</string>
   <string name="verification_code_suggestion_resend" comment="The text that follows is: -request a new code.-">Hvis du ikke finner en slik e-post, kan du %s.</string>
@@ -325,8 +325,8 @@
   <string name="show_network_qr_code">Vis QR-kode for nettverk</string>
   <string name="expand_collpased_text">mer</string>
   <string name="collapse_expanded_text">mindre</string>
-  <string name="expand_collapse_state_expanded">Expanded</string>
-  <string name="expand_collapse_state_collapsed">Collapsed</string>
+  <string name="expand_collapse_state_expanded">Utvidet</string>
+  <string name="expand_collapse_state_collapsed">Skjult</string>
   <string name="login_item_monitor_widget_weak_pass_title">Svakt passord</string>
   <string name="login_item_monitor_widget_weak_pass_subtitle">Denne kontoen er sårbar, besøk tjenesten og endre passordet ditt.</string>
   <string name="login_item_monitor_widget_compromised_pass_title">Kompromittert passord</string>

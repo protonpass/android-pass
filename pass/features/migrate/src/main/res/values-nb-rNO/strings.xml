@@ -27,7 +27,7 @@
   <string name="migrate_dissolve_folder_dialog_confirm">Flytt</string>
   <plurals name="migrate_disabled_folder_reason_same_folder">
     <item quantity="one">Elementet finnes allerede i denne mappen</item>
-    <item quantity="other">%d items are already in this folder</item>
+    <item quantity="other">%d elementer finnes allerede i denne mappen</item>
   </plurals>
   <string name="migrate_disabled_folder_reason_same_location">Mappen finnes allerede på denne plasseringen</string>
   <string name="migrate_disabled_folder_reason_being_moved">Denne mappen flyttes</string>
@@ -45,7 +45,7 @@
     <item quantity="other">%d elementer er for øyeblikket delt. Hvis du flytter dem til et annet hvelv, fjernes tilgangen for alle andre brukere.</item>
   </plurals>
   <string name="migrate_select_vault_title">Velg et hvelv</string>
-  <string name="migrate_select_destination_for_source_title">Velg destinasjonen du vil flytte alle elementene fra %s</string>
+  <string name="migrate_select_destination_for_source_title">Velg destinasjonen for å flytte alle elementer fra %s</string>
   <string name="migrate_folder_items_moved_success_snackbar">Elementer flyttet</string>
   <string name="migrate_folder_items_moved_error_snackbar">Feil ved flytting av elementene</string>
 </resources>

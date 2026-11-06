@@ -23,7 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Немагчыма абнавіць блакіроўку праграмы. Паўтарыце спробу.</string>
   <string name="profile_fingerprint_lock_enabled">Блакіроўка адбіткам пальца ўключана</string>
   <string name="profile_fingerprint_lock_disabled">Блакіроўка адбіткам пальца адключана</string>
-  <string name="profile_app_lock_disabled">App lock disabled</string>
+  <string name="profile_app_lock_disabled">Блакіроўка праграмы адключана</string>
   <string name="profile_app_version_copied_to_clipboard">Версія праграмы скапіявана</string>
   <string name="feedback_option_reddit">Паглядзець Proton на Reddit</string>
   <string name="feedback_option_mail">Напісаць нам</string>
@@ -41,7 +41,7 @@
   <string name="app_lock_config_app_lock_time">Аўтаматычная блакіроўка</string>
   <string name="app_lock_config_password">Пароль</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Выкарыстоўваць сістэмную блакіроўку пры збоі біяметрыі</string>
-  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Ваша прылада не мае надзейнай біяметрычнай абароны, таму адзіны спосаб разблакіроўкі — гэта PIN-код або пароль прылады. Змяніце тып блакіроўкі праграмы перад адключэннем гэтай функцыі.</string>
   <string name="configure_pin_set_pin_code">Задаць PIN-код</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Разблакіраваць праграму з дапамогай гэтага кода</string>
   <string name="configure_pin_enter_pin_code">Увядзіце PIN-код</string>

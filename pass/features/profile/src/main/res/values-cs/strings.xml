@@ -23,7 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Zámek aplikace se nepodařilo aktualizovat. Zkuste to prosím znovu.</string>
   <string name="profile_fingerprint_lock_enabled">Zamykání otiskem prstu povoleno</string>
   <string name="profile_fingerprint_lock_disabled">Zamykání otiskem prstu zakázáno</string>
-  <string name="profile_app_lock_disabled">App lock disabled</string>
+  <string name="profile_app_lock_disabled">Zámek aplikace deaktivován</string>
   <string name="profile_app_version_copied_to_clipboard">Verze aplikace zkopírována</string>
   <string name="feedback_option_reddit">Podívejte se na Proton na Redditu</string>
   <string name="feedback_option_mail">Pošlete nám zprávu</string>
@@ -41,7 +41,7 @@
   <string name="app_lock_config_app_lock_time">Automatický zámek</string>
   <string name="app_lock_config_password">Heslo</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Použít systémové uzamčení při selhání biometrie</string>
-  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Vaše zařízení nedisponuje žádnou spolehlivou biometrickou funkcí, takže k odemčení lze použít pouze PIN nebo heslo zařízení. Před deaktivací této funkce změňte typ zámku aplikace.</string>
   <string name="configure_pin_set_pin_code">Nastavit PIN kód</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Odemkněte aplikaci pomocí tohoto kódu</string>
   <string name="configure_pin_enter_pin_code">Zadejte PIN kód</string>

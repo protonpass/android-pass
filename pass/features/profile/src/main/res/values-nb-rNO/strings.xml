@@ -23,7 +23,7 @@
   <string name="profile_error_app_lock_update_failed">Kunne ikke oppdatere applåsen. Prøv igjen.</string>
   <string name="profile_fingerprint_lock_enabled">Fingeravtrykkslås aktivert</string>
   <string name="profile_fingerprint_lock_disabled">Fingeravtrykkslås deaktivert</string>
-  <string name="profile_app_lock_disabled">App lock disabled</string>
+  <string name="profile_app_lock_disabled">App-lås deaktivert</string>
   <string name="profile_app_version_copied_to_clipboard">Appversjon kopiert</string>
   <string name="feedback_option_reddit">Sjekk ut Proton på Reddit</string>
   <string name="feedback_option_mail">Send oss en melding</string>
@@ -41,7 +41,7 @@
   <string name="app_lock_config_app_lock_time">Lås automatisk</string>
   <string name="app_lock_config_password">Passord</string>
   <string name="app_lock_config_use_system_lock_when_biometric_fails">Bruk systemlås når biometrisk svikter</string>
-  <string name="app_lock_config_system_lock_locked_explanation">Your device has no strong biometric available, so your device PIN or password is the only way to unlock. Change your app lock type before turning this off.</string>
+  <string name="app_lock_config_system_lock_locked_explanation">Enheten din har ingen sterk biometri tilgjengelig, så enhetens PIN-kode eller passord er den eneste måten å låse opp på. Endre låsetype for appen før du slår av dette.</string>
   <string name="configure_pin_set_pin_code">Angi PIN-kode</string>
   <string name="configure_pin_unlock_the_app_with_this_code">Lås opp appen med denne koden</string>
   <string name="configure_pin_enter_pin_code">Angi PIN-kode</string>
@@ -85,7 +85,7 @@
   <string name="filtered_by_credit_cards">Filtrert etter kredittkort. Elementer som er slettet, vises ikke</string>
   <string name="filtered_by_identities">Filtrert etter identiteter. Elementer som er slettet, vises ikke</string>
   <string name="filtered_by_custom_items">Filtrert etter tilpassede elementer. Elementer som er slettet, vises ikke</string>
-  <string name="account_switch_confirmation_body" comment="Placeholder is the email we're switching to">Du må bytte til %1$s for å administrere det</string>
+  <string name="account_switch_confirmation_body" comment="Placeholder is the email we're switching to">Du må bytte til %1$s for å administrere den</string>
   <string name="account_switch_confirmation_title">Administrer konto</string>
   <string name="account_switch_confirmation_confirm">Bytt og administrer</string>
   <string name="profile_storage_data_title">Lagringsplass</string>

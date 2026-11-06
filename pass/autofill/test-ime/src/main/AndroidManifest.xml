@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:label="Pass autofill test IME">
+        <activity
+            android:name=".SignInTestActivity"
+            android:exported="true"
+            android:label="Example app" />
+        <service
+            android:name=".InlineSuggestionsTestIme"
+            android:exported="true"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/inline_suggestions_test_ime" />
+        </service>
+    </application>
+
+</manifest>

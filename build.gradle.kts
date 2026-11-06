@@ -327,7 +327,7 @@ fladle {
                 features = listOf("items/pin-items"),
                 plusScenario = "plus"
             )
-            // features/passkeys and features/autofill are left out until their steps (they need a browser) exist
+            // features/passkeys is left out until its steps exist
             "plus-b" -> shardOf(
                 "user-plus",
                 shardTestTimeout = "12m",
@@ -341,6 +341,27 @@ fladle {
                 shardTestTimeout = "8m",
                 shardRunTimeout = "16m"
             )
+            // Needs a Chromium and the test IME, which the other shards do not install. Without requireChromium the
+            // scenarios are skipped, so the shard fails fast when the APK list is missing
+            "autofill" -> {
+                shardOf(
+                    "user-plus",
+                    shardTestTimeout = "12m",
+                    shardRunTimeout = "24m",
+                    features = listOf("autofill"),
+                    plusScenario = "plus"
+                )
+                cucumberEnvironment["requireChromium"] = "true"
+                val browserApks = providers.environmentVariable("PASS_TEST_BROWSER_APKS").orNull
+                    ?.split(",")
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    .orEmpty()
+                check(browserApks.isNotEmpty()) {
+                    "The autofill shard needs PASS_TEST_BROWSER_APKS: comma-separated gs:// URLs of the Chromium and test IME APKs"
+                }
+                additionalApks.set(browserApks)
+            }
         }
         disableSharding.set(true)
         environmentVariables.set(cucumberEnvironment)

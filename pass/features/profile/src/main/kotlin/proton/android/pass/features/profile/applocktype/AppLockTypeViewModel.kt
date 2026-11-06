@@ -87,7 +87,7 @@ class AppLockTypeViewModel @Inject constructor(
     ) { biometryStatus, appLockTypePreference, appLockState, isForceLockMandatory, event ->
         val isAlreadyPasswordOnlyLock = appLockTypePreference == None && appLockState == AppLockState.Enabled
         AppLockTypeUiState(
-            items = appLockTypePreferences(biometryStatus),
+            items = appLockTypePreferences(biometryStatus, appLockTypePreference),
             selected = appLockTypePreference,
             isPasswordOption = isAlreadyPasswordOnlyLock || isForceLockMandatory,
             isForceLockMandatory = isForceLockMandatory,
@@ -99,13 +99,17 @@ class AppLockTypeViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = run {
             val biometryStatus = biometryManager.getBiometryStatus()
-            AppLockTypeUiState.default(appLockTypePreferences(biometryStatus))
+            AppLockTypeUiState.default(appLockTypePreferences(biometryStatus, selected = null))
         }
     )
 
-    private fun appLockTypePreferences(biometryStatus: BiometryStatus): MutableList<AppLockTypePreference> {
+    private fun appLockTypePreferences(
+        biometryStatus: BiometryStatus,
+        selected: AppLockTypePreference?
+    ): MutableList<AppLockTypePreference> {
         val preferences = mutableListOf(None, Pin)
-        if (biometryStatus is BiometryStatus.CanAuthenticate && !appConfig.flavor.isQuest()) {
+        val canOfferBiometrics = biometryManager.canAuthenticateWithBiometricsOnly() || selected == Biometrics
+        if (biometryStatus is BiometryStatus.CanAuthenticate && canOfferBiometrics && !appConfig.flavor.isQuest()) {
             preferences.add(Biometrics)
         }
         return preferences

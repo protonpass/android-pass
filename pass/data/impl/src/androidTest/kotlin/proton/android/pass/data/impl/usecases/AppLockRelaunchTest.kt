@@ -165,7 +165,7 @@ class AppLockRelaunchTest {
     }
 
     @Test
-    fun legacy_proto_is_migrated_to_biometrics_once() = runBlocking {
+    fun password_only_saved_by_an_older_build_stays_password_only_after_upgrade() = runBlocking {
         protoFile.outputStream().use {
             UserPreferences.newBuilder()
                 .setBiometricLock(BooleanPrefProto.BOOLEAN_PREFERENCE_TRUE)
@@ -175,7 +175,8 @@ class AppLockRelaunchTest {
 
         repeat(2) {
             launch().run {
-                assertEquals(AppLockTypePreference.Biometrics, prefs.getAppLockTypePreference().first())
+                assertEquals(AppLockTypePreference.None, prefs.getAppLockTypePreference().first())
+                assertEquals(AppLockState.Enabled, prefs.getAppLockState().first())
                 kill()
             }
         }

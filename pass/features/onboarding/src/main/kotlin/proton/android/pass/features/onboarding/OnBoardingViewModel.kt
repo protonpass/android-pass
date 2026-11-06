@@ -95,7 +95,8 @@ class OnBoardingViewModel @Inject constructor(
             if (showInvitePendingAcceptance.await()) {
                 supportedPages.add(InvitePending)
             }
-            if (shouldShowFingerprint(biometryStatus.await())) {
+            val canOfferBiometrics = biometryManager.canAuthenticateWithBiometricsOnly()
+            if (canOfferBiometrics && shouldShowFingerprint(biometryStatus.await())) {
                 supportedPages.add(Fingerprint)
             }
             if (shouldShowAutofill(autofillStatus.await())) {

@@ -192,6 +192,48 @@ class AppLockTypeViewModelTest {
     }
 
     @Test
+    fun `biometrics enrolled - biometrics option is offered`() = runTest {
+        biometryManager.biometricsOnlyAuthenticationAvailable = true
+        observeEnforcedLock.emitValue(OrganizationSettings.NotAnOrganization)
+
+        createViewModel()
+
+        viewModel.state.test {
+            assertThat(awaitItem().items).contains(Biometrics)
+        }
+    }
+
+    @Test
+    fun `device credential only - biometrics option is not offered`() = runTest {
+        biometryManager.biometricsOnlyAuthenticationAvailable = false
+        preferenceRepository.setAppLockTypePreference(Pin)
+        preferenceRepository.setAppLockState(AppLockState.Enabled)
+        observeEnforcedLock.emitValue(OrganizationSettings.NotAnOrganization)
+
+        createViewModel()
+
+        viewModel.state.test {
+            assertThat(awaitItem().items).containsExactly(NonePreference, Pin).inOrder()
+        }
+    }
+
+    @Test
+    fun `device credential only - biometrics stays listed when already selected`() = runTest {
+        biometryManager.biometricsOnlyAuthenticationAvailable = false
+        preferenceRepository.setAppLockTypePreference(Biometrics)
+        preferenceRepository.setAppLockState(AppLockState.Enabled)
+        observeEnforcedLock.emitValue(OrganizationSettings.NotAnOrganization)
+
+        createViewModel()
+
+        viewModel.state.test {
+            val state = awaitItem()
+            assertThat(state.selected).isEqualTo(Biometrics)
+            assertThat(state.items).contains(Biometrics)
+        }
+    }
+
+    @Test
     fun `switching from pin to biometrics triggers biometry setup`() = runTest {
         preferenceRepository.setAppLockTypePreference(Pin)
         preferenceRepository.setAppLockState(AppLockState.Enabled)

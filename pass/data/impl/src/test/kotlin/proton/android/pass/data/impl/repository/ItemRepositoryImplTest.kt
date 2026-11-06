@@ -51,6 +51,7 @@ import proton.android.pass.data.impl.fakes.FakeShareKeyRepository
 import proton.android.pass.data.impl.fakes.FakeShareRepository
 import proton.android.pass.data.impl.fakes.mother.ItemEntityTestFactory
 import proton.android.pass.data.impl.generator.TestProtoItemGenerator
+import proton.android.pass.data.impl.repositories.ItemRefreshFailureTracker
 import proton.android.pass.data.impl.repositories.ItemRepositoryImpl
 import proton.android.pass.domain.UserId
 import proton.android.pass.data.api.ItemPendingEvent
@@ -148,7 +149,8 @@ class ItemRepositoryImplTest {
             searchIndexRepository = searchIndexRepository,
             getReadyAccounts = FakeGetReadyAccounts().apply {
                 setResult(listOf(AccountTestFactory.DEFAULT_ACCOUNT))
-            }
+            },
+            refreshFailureTracker = ItemRefreshFailureTracker()
         )
     }
 

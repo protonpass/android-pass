@@ -30,7 +30,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import me.proton.core.network.domain.ApiResult
 import proton.android.pass.data.api.repositories.SyncMode
+import proton.android.pass.data.impl.network.RemoteApiException
+import proton.android.pass.data.impl.network.RemoteResult
+import proton.android.pass.data.impl.network.toRemoteResult
 import proton.android.pass.data.api.usecases.RefreshSharesAndEnqueueSync
 import proton.android.pass.data.api.work.FetchItemsState
 import proton.android.pass.data.api.usecases.RefreshSharesResult
@@ -624,6 +628,44 @@ internal class SyncUserEventsImplTest {
     }
 
     @Test
+    fun `does not store the event cursor when an updated item cannot be refreshed`() = runTest {
+        val eventId = UserEventId(EVENT_ID_1)
+        setupBasicSync(eventId)
+        val item = SyncEventShareItem(ShareId(SHARE_ID_1), ItemId(ITEM_ID_1), EventToken(TOKEN_1))
+        itemRepository.setRefreshItemsResult(Result.failure(remoteFailure(HTTP_SERVICE_UNAVAILABLE)))
+
+        userEventRepository.setGetUserEventsResult(
+            createUserEventList(
+                lastEventId = eventId,
+                itemsUpdated = listOf(item)
+            )
+        )
+
+        assertFailsWith<RemoteApiException> {
+            instance.invoke(USER_ID)
+        }
+
+        assertThat(userEventRepository.getStoreLatestEventIdMemory()).isEmpty()
+    }
+
+    @Test
+    fun `stores the event cursor once all updated items are refreshed`() = runTest {
+        val eventId = UserEventId(EVENT_ID_1)
+        setupBasicSync(eventId)
+        val item = SyncEventShareItem(ShareId(SHARE_ID_1), ItemId(ITEM_ID_1), EventToken(TOKEN_1))
+        userEventRepository.setGetUserEventsResult(
+            createUserEventList(
+                lastEventId = eventId,
+                itemsUpdated = listOf(item)
+            )
+        )
+
+        instance.invoke(USER_ID)
+
+        assertThat(userEventRepository.getStoreLatestEventIdMemory()).containsExactly(USER_ID to eventId)
+    }
+
+    @Test
     fun `refreshes SL notes of the items updated`() = runTest {
         val eventId = UserEventId(EVENT_ID_1)
         setupBasicSync(eventId)
@@ -1136,6 +1178,10 @@ internal class SyncUserEventsImplTest {
         assertThat(refreshed.map { it.shareId }).containsExactly(ShareId(SHARE_ID_1), ShareId(SHARE_ID_2))
     }
 
+    private fun remoteFailure(httpCode: Int): RemoteApiException = RemoteApiException(
+        ApiResult.Error.Http(httpCode = httpCode, message = "m").toRemoteResult() as RemoteResult.Error
+    )
+
     private fun setupBasicSync(initialEventId: UserEventId) {
         val localEventId = UserEventId("${initialEventId.id}-local")
         val remoteEventId = UserEventId("${initialEventId.id}-remote")
@@ -1189,6 +1235,7 @@ internal class SyncUserEventsImplTest {
 
         // Event IDs
         private const val EVENT_ID_1 = "event-1"
+        private const val HTTP_SERVICE_UNAVAILABLE = 503
         private const val EVENT_ID_2 = "event-2"
         private const val EVENT_ID_3 = "event-3"
 

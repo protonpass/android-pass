@@ -76,6 +76,7 @@ class FakeItemRepository @Inject constructor() : ItemRepository {
     private val deleteLocalItemsMemory: MutableList<DeleteLocalItemsPayload> = mutableListOf()
     private val refreshItemMemory: MutableList<RefreshItemPayload> = mutableListOf()
     var onRefreshItem: ((RefreshItemPayload) -> Unit)? = null
+    private var refreshItemsResult: Result<Unit> = Result.success(Unit)
     private val indexPendingEventMemory: MutableList<ItemPendingEvent> = mutableListOf()
     var onIndexPendingEvent: ((ItemPendingEvent) -> Unit)? = null
 
@@ -222,10 +223,15 @@ class FakeItemRepository @Inject constructor() : ItemRepository {
         onRefreshItem?.invoke(payload)
     }
 
+    fun setRefreshItemsResult(result: Result<Unit>) {
+        refreshItemsResult = result
+    }
+
     override suspend fun refreshItems(userId: UserId, items: List<SyncEventShareItem>) {
         items.forEach { (shareId, itemId, eventToken) ->
             refreshItem(userId, shareId, itemId, eventToken)
         }
+        refreshItemsResult.getOrThrow()
     }
 
     data class RefreshItemPayload(

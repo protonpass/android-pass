@@ -53,6 +53,7 @@ import proton.android.pass.data.api.ItemCountSummary
 import proton.android.pass.data.api.ItemPendingEvent
 import proton.android.pass.data.api.crypto.GetShareAndItemKey
 import proton.android.pass.data.api.errors.ItemNotFoundError
+import proton.android.pass.data.api.errors.RetryableException
 import proton.android.pass.data.api.errors.UserIdNotAvailableError
 import proton.android.pass.data.api.repositories.ItemRepository
 import proton.android.pass.data.api.repositories.ItemRevision
@@ -136,7 +137,8 @@ class ItemRepositoryImpl @Inject constructor(
     private val appDispatchers: AppDispatchers,
     private val searchIndexRepository: SearchIndexRepository,
     private val getPrimaryUserId: GetPrimaryUserId,
-    private val getReadyAccounts: GetReadyAccounts
+    private val getReadyAccounts: GetReadyAccounts,
+    private val refreshFailureTracker: ItemRefreshFailureTracker
 ) : BaseRepository(userAddressRepository), ItemRepository {
 
     @Suppress("TooGenericExceptionCaught")
@@ -428,7 +430,7 @@ class ItemRepositoryImpl @Inject constructor(
 
     override suspend fun refreshItems(userId: UserId, items: List<SyncEventShareItem>) {
         if (items.isEmpty()) return
-        val entities = coroutineScope {
+        val results = coroutineScope {
             items.chunked(MAX_CONCURRENT_ITEM_REFRESHES).flatMap { chunk ->
                 chunk.map { (shareId, itemId, _) ->
                     async {
@@ -437,18 +439,46 @@ class ItemRepositoryImpl @Inject constructor(
                                 PassLogger.w(TAG, "Failed to fetch item ${itemId.id} in share ${shareId.id}")
                                 PassLogger.w(TAG, err)
                             }
-                            .getOrNull()
                     }
-                }.awaitAll().filterNotNull()
+                }.awaitAll()
             }
         }
+        val entities = results.mapNotNull { it.getOrNull() }
         if (entities.isNotEmpty()) {
             database.inTransaction("refreshItems") {
                 localItemDataSource.upsertItems(entities)
             }
             indexRefreshedItems(userId, entities)
         }
+        val skippedItems = mutableListOf<SyncEventShareItem>()
+        val retryableFailures = items.zip(results).mapNotNull { (item, result) ->
+            val error = result.exceptionOrNull()
+            when {
+                error == null || !error.isRetryableFetchFailure() -> {
+                    refreshFailureTracker.recordSuccess(userId, item.shareId, item.itemId)
+                    null
+                }
+
+                refreshFailureTracker.recordRetryableFailure(userId, item.shareId, item.itemId) -> {
+                    PassLogger.w(
+                        TAG,
+                        "Skipping item ${item.itemId.id} in share ${item.shareId.id} after repeated refresh failures"
+                    )
+                    skippedItems.add(item)
+                    null
+                }
+
+                else -> error
+            }
+        }
+        retryableFailures.firstOrNull()?.let { first ->
+            retryableFailures.drop(1).forEach(first::addSuppressed)
+            throw first
+        }
+        skippedItems.forEach { refreshFailureTracker.recordSuccess(userId, it.shareId, it.itemId) }
     }
+
+    private fun Throwable.isRetryableFetchFailure(): Boolean = (this as? RetryableException)?.isRetryable == true
 
     private suspend fun indexRefreshedItems(userId: UserId, entities: List<ItemEntity>) {
         safeRunCatching {

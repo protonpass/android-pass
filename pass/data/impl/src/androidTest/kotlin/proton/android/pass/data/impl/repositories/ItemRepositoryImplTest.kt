@@ -114,6 +114,7 @@ class ItemRepositoryImplTest {
                 setResult(USER_ID)
             },
             getReadyAccounts = FakeGetReadyAccounts(),
+            refreshFailureTracker = ItemRefreshFailureTracker(),
             userAddressRepository = userAddressRepository.apply {
                 setAddress(userAddress)
             },

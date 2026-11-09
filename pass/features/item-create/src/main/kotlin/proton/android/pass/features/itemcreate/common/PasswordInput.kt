@@ -19,6 +19,26 @@
 package proton.android.pass.features.itemcreate.common
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.TextFieldDefaults
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,7 +67,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -65,7 +84,6 @@ import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemePairPreviewProvider
 import proton.android.pass.commonui.api.applyIf
 import proton.android.pass.commonuimodels.api.passwords.PasswordChecksUiState
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -84,6 +102,7 @@ internal fun PasswordInput(
     value: UIHiddenState,
     passwordStrength: PasswordStrength,
     modifier: Modifier = Modifier,
+    revision: Int = 0,
     passwordChecks: PasswordChecksUiState,
     isPasswordChecksEnabled: Boolean,
     placeholder: String = stringResource(id = R.string.field_password_hint),
@@ -128,6 +147,7 @@ internal fun PasswordInput(
 
     PasswordInputContent(
         value = value,
+        revision = revision,
         passwordStrength = passwordStrength,
         modifier = modifier
             .bringIntoViewRequester(bringIntoViewRequester)
@@ -163,6 +183,7 @@ internal fun PasswordInput(
 @Composable
 private fun PasswordInputContent(
     value: UIHiddenState,
+    revision: Int,
     passwordStrength: PasswordStrength,
     modifier: Modifier = Modifier,
     passwordChecks: PasswordChecksUiState,
@@ -174,13 +195,7 @@ private fun PasswordInputContent(
     onChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit
 ) {
-    val (text, visualTransformation) = when (value) {
-        is UIHiddenState.Concealed -> "x".repeat(PASSWORD_CONCEALED_LENGTH) to PasswordVisualTransformation()
-        is UIHiddenState.Revealed -> value.clearText to VisualTransformation.None
-        is UIHiddenState.Empty -> "" to VisualTransformation.None
-    }
-
-    ProtonTextField(
+    PasswordTextField(
         modifier = modifier
             .padding(
                 start = Spacing.none,
@@ -215,13 +230,9 @@ private fun PasswordInputContent(
                 }
             }
         },
-        value = text,
+        value = value,
+        revision = revision,
         editable = isEditAllowed,
-        moveToNextOnEnter = true,
-        keyboardOptions = KeyboardOptions(
-            autoCorrectEnabled = false,
-            keyboardType = KeyboardType.Password
-        ),
         textStyle = ProtonTheme.typography.defaultNorm(isEditAllowed)
             .copy(fontFamily = FontFamily.Monospace),
         onChange = onChange,
@@ -229,14 +240,140 @@ private fun PasswordInputContent(
         leadingIcon = if (showLeadingIcon) {
             { PasswordInputLeadingIcon(passwordStrength) }
         } else null,
-        trailingIcon = {
-            if (value is UIHiddenState.Revealed && text.isNotEmpty()) {
-                SmallCrossIconButton { onChange("") }
-            }
-        },
-        visualTransformation = visualTransformation,
         onFocusChange = onFocusChange
     )
+}
+
+private val MaskOutputTransformation = OutputTransformation {
+    val length = length
+    replace(0, length, "\u2022".repeat(length))
+}
+
+@OptIn(ExperimentalMaterialApi::class)
+@Composable
+private fun PasswordTextField(
+    value: UIHiddenState,
+    revision: Int,
+    textStyle: TextStyle,
+    onChange: (String) -> Unit,
+    onFocusChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    textFieldModifier: Modifier = Modifier,
+    label: @Composable (() -> Unit)? = null,
+    placeholder: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    editable: Boolean = true
+) {
+    val focusManager = LocalFocusManager.current
+    val sync = remember { PasswordFieldSync(value, revision) }
+    val textFieldState = sync.textFieldState
+    val interactionSource = remember { MutableInteractionSource() }
+    var hasBeenFocused by rememberSaveable { mutableStateOf(false) }
+    val currentValue by rememberUpdatedState(value)
+    val currentOnChange by rememberUpdatedState(onChange)
+    val isMasked = value is UIHiddenState.Concealed
+
+    LaunchedEffect(value.mode(), revision) {
+        sync.applyExternal(currentValue, revision)
+    }
+
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { text ->
+            if (!sync.consumeProgrammatic(text)) {
+                currentOnChange(text)
+            }
+        }
+    }
+
+    val trailingIcon: @Composable (() -> Unit)? = if (value is UIHiddenState.Revealed &&
+        textFieldState.text.isNotEmpty()
+    ) {
+        { SmallCrossIconButton { textFieldState.clearText() } }
+    } else null
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
+        BasicTextField(
+            state = textFieldState,
+            modifier = textFieldModifier.onFocusChanged { focusState ->
+                if (focusState.isFocused || hasBeenFocused) {
+                    hasBeenFocused = true
+                    onFocusChange(focusState.isFocused)
+                }
+            },
+            enabled = editable,
+            readOnly = !editable,
+            textStyle = textStyle,
+            keyboardOptions = KeyboardOptions(
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Next
+            ),
+            onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            interactionSource = interactionSource,
+            cursorBrush = SolidColor(ProtonTheme.colors.textNorm),
+            outputTransformation = if (isMasked) MaskOutputTransformation else null,
+            decorator = { innerTextField ->
+                TextFieldDefaults.TextFieldDecorationBox(
+                    value = textFieldState.text.toString(),
+                    placeholder = placeholder,
+                    visualTransformation = VisualTransformation.None,
+                    innerTextField = innerTextField,
+                    singleLine = true,
+                    enabled = editable,
+                    interactionSource = interactionSource,
+                    contentPadding = PaddingValues(Spacing.none),
+                    label = label,
+                    trailingIcon = trailingIcon,
+                    leadingIcon = leadingIcon,
+                    colors = TextFieldDefaults.textFieldColors(
+                        backgroundColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent
+                    )
+                )
+            }
+        )
+    }
+}
+
+private enum class PasswordFieldMode { Empty, Concealed, Revealed }
+
+private fun UIHiddenState.mode() = when (this) {
+    is UIHiddenState.Empty -> PasswordFieldMode.Empty
+    is UIHiddenState.Concealed -> PasswordFieldMode.Concealed
+    is UIHiddenState.Revealed -> PasswordFieldMode.Revealed
+}
+
+private class PasswordFieldSync(initial: UIHiddenState, private var revision: Int) {
+
+    private var mode = initial.mode()
+    private var programmaticText: String? = displayText(initial)
+
+    val textFieldState = TextFieldState(initialText = displayText(initial))
+
+    fun applyExternal(value: UIHiddenState, newRevision: Int) {
+        if (value.mode() == mode && newRevision == revision) return
+        mode = value.mode()
+        revision = newRevision
+        val text = displayText(value)
+        if (textFieldState.text.toString() == text) return
+        programmaticText = text
+        textFieldState.setTextAndPlaceCursorAtEnd(text)
+    }
+
+    fun consumeProgrammatic(text: String): Boolean {
+        val expected = programmaticText
+        programmaticText = null
+        return expected == text
+    }
+
+    private fun displayText(value: UIHiddenState) = when (value) {
+        is UIHiddenState.Concealed -> "x".repeat(PASSWORD_CONCEALED_LENGTH)
+        is UIHiddenState.Revealed -> value.clearText
+        is UIHiddenState.Empty -> ""
+    }
 }
 
 @Composable
@@ -290,6 +427,7 @@ fun PasswordInputPreview(
         Surface {
             PasswordInputContent(
                 value = input.second.hiddenState,
+                revision = 0,
                 passwordStrength = input.second.passwordStrength,
                 passwordChecks = input.second.passwordChecks,
                 arePasswordChecksVisible = input.second.arePasswordChecksVisible,

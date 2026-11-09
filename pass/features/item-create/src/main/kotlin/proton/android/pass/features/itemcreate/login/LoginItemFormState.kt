@@ -55,7 +55,8 @@ data class LoginItemFormState(
     val passkeyToBeGenerated: UIPasskeyContent?,
     private val isExpandedByContent: Boolean,
     private val isExpandedByUser: Boolean,
-    private val isExpandedByPreference: Boolean
+    private val isExpandedByPreference: Boolean,
+    val passwordRevision: Int = 0
 ) : Parcelable {
 
     @IgnoredOnParcel

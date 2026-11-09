@@ -263,6 +263,41 @@ internal class BaseLoginViewModelTest {
     }
 
     @Test
+    fun `WHEN password changed by automatic generation THEN password revision increases`() {
+        val revisionBefore = baseLoginViewModel.loginItemFormState.passwordRevision
+
+        draftRepository.save(DRAFT_PASSWORD_KEY, encryptedRandomPassword())
+
+        assertThat(baseLoginViewModel.loginItemFormState.passwordRevision)
+            .isEqualTo(revisionBefore + 1)
+    }
+
+    @Test
+    fun `WHEN two passwords are generated in a row THEN password revision increases each time`() {
+        val revisionBefore = baseLoginViewModel.loginItemFormState.passwordRevision
+
+        draftRepository.save(DRAFT_PASSWORD_KEY, encryptedRandomPassword())
+        draftRepository.save(DRAFT_PASSWORD_KEY, encryptedRandomPassword())
+
+        assertThat(baseLoginViewModel.loginItemFormState.passwordRevision)
+            .isEqualTo(revisionBefore + 2)
+    }
+
+    @Test
+    fun `WHEN password changed by user THEN password revision does not change`() = runTest {
+        val revisionBefore = baseLoginViewModel.loginItemFormState.passwordRevision
+
+        baseLoginViewModel.onPasswordChange("first")
+        baseLoginViewModel.onPasswordChange("firstsecond")
+
+        assertThat(baseLoginViewModel.loginItemFormState.passwordRevision).isEqualTo(revisionBefore)
+    }
+
+    private fun encryptedRandomPassword(): String = encryptionContextProvider.withEncryptionContext {
+        encrypt(StringTestFactory.randomString())
+    }
+
+    @Test
     fun `when the note has changed the state should hold it`() = runTest {
         val noteInput = "Note Changed"
         baseLoginViewModel.onNoteChange(noteInput)

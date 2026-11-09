@@ -65,6 +65,7 @@ internal fun MainLoginSection(
 
         PasswordInput(
             value = loginItemFormState.password,
+            revision = loginItemFormState.passwordRevision,
             passwordStrength = loginItemFormState.passwordStrength,
             passwordChecks = loginItemFormState.passwordChecks,
             isPasswordChecksEnabled = isPasswordChecksEnabled,

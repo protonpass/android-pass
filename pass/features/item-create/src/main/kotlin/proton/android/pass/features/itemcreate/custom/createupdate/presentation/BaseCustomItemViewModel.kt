@@ -694,7 +694,7 @@ abstract class BaseCustomItemViewModel(
         onUserEditedContent()
 
         val password = encryptionContextProvider.withEncryptionContext {
-            if (value.isBlank()) {
+            if (value.isEmpty()) {
                 UIHiddenState.Empty(encrypt(""))
             } else {
                 UIHiddenState.Revealed(

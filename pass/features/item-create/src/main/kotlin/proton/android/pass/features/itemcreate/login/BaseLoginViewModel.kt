@@ -636,7 +636,8 @@ abstract class BaseLoginViewModel(
                                     UIHiddenState.Concealed(encryptedPassword)
                                 },
                                 passwordStrength = evaluation.strength,
-                                passwordChecks = evaluation.penalties.toPasswordChecksUiState()
+                                passwordChecks = evaluation.penalties.toPasswordChecksUiState(),
+                                passwordRevision = loginItemFormState.passwordRevision + 1
                             )
                         }
                 }

@@ -43,6 +43,7 @@ import proton.android.pass.data.fakes.repositories.FakeItemRepository
 import proton.android.pass.data.fakes.repositories.FakeSearchIndexRepository
 import proton.android.pass.data.fakes.usecases.FakePromoteNewInviteToInvite
 import proton.android.pass.data.fakes.usecases.FakeRefreshAliasSlNotes
+import proton.android.pass.data.impl.sync.SyncSnackbarMessage
 import proton.android.pass.data.fakes.usecases.FakeRefreshBreaches
 import proton.android.pass.data.fakes.usecases.FakeRefreshGroupInvites
 import proton.android.pass.data.fakes.usecases.FakeItemSyncStatusRepository
@@ -64,6 +65,7 @@ import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserEventId
 import proton.android.pass.domain.UserId
+import proton.android.pass.notifications.fakes.FakeSnackbarDispatcher
 import proton.android.pass.domain.events.EventToken
 import proton.android.pass.domain.events.SyncEventInvitesChanged
 import proton.android.pass.domain.events.SyncEventShare
@@ -76,6 +78,7 @@ internal class SyncUserEventsImplTest {
 
     private lateinit var instance: SyncUserEventsImpl
     private lateinit var searchIndexRepository: FakeSearchIndexRepository
+    private lateinit var snackbarDispatcher: FakeSnackbarDispatcher
     private lateinit var userEventRepository: FakeUserEventRepository
     private lateinit var shareRepository: FakeShareRepository
     private lateinit var itemRepository: FakeItemRepository
@@ -116,6 +119,7 @@ internal class SyncUserEventsImplTest {
         aliasRepository = FakeAliasRepository()
         refreshAliasSlNotes = FakeRefreshAliasSlNotes()
         searchIndexRepository = FakeSearchIndexRepository()
+        snackbarDispatcher = FakeSnackbarDispatcher()
 
         instance = SyncUserEventsImpl(
             userEventRepository = userEventRepository,
@@ -136,7 +140,8 @@ internal class SyncUserEventsImplTest {
             eventRepository = eventRepository,
             aliasRepository = aliasRepository,
             refreshAliasSlNotes = refreshAliasSlNotes,
-            searchIndexRepository = searchIndexRepository
+            searchIndexRepository = searchIndexRepository,
+            snackbarDispatcher = snackbarDispatcher
         )
     }
 
@@ -256,6 +261,46 @@ internal class SyncUserEventsImplTest {
         assertThat(itemSyncStatusRepository.emittedStatuses.last()).isInstanceOf(ItemSyncStatus.SyncSuccess::class.java)
         assertThat(itemSyncStatusRepository.emittedStatuses.filterIsInstance<ItemSyncStatus.SyncError>()).isEmpty()
         assertThat(itemSyncStatusRepository.observeMode().first()).isEqualTo(SyncMode.ShownToUser)
+    }
+
+    @Test
+    fun `shown force sync shows a snackbar and rethrows when refreshing the remaining data fails`() = runTest {
+        givenNoLocalEventId()
+        itemSyncStatusRepository.setMode(SyncMode.ShownToUser)
+        itemSyncStatusRepository.emit(ItemSyncStatus.SyncStarted)
+        refreshSharesAndEnqueueSync.setResult(
+            RefreshSharesResult.SharesFound(
+                shareIds = setOf(ShareId(SHARE_ID_1)),
+                isWorkerEnqueued = true,
+                hasInactiveShares = false,
+                hasInvalidGroupShares = false
+            )
+        )
+        val failure = IllegalStateException("alias/bulk/get failed")
+        refreshAliasSlNotes.setResult(Result.failure(failure))
+
+        val result = runCatching { instance.invoke(USER_ID, forceSync = true) }
+
+        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        assertThat(result.exceptionOrNull()).hasMessageThat().isEqualTo(failure.message)
+        assertThat(snackbarDispatcher.invocationCount).isEqualTo(1)
+        assertThat(snackbarDispatcher.snackbarMessage.first().value())
+            .isEqualTo(SyncSnackbarMessage.RemainingDataRefreshError)
+        assertThat(itemSyncStatusRepository.emittedStatuses.last()).isInstanceOf(ItemSyncStatus.SyncSuccess::class.java)
+        assertThat(itemSyncStatusRepository.emittedStatuses.filterIsInstance<ItemSyncStatus.SyncError>()).isEmpty()
+    }
+
+    @Test
+    fun `shown force sync does not show the snackbar when the failure happens before the dialog settles`() = runTest {
+        givenNoLocalEventId()
+        itemSyncStatusRepository.setMode(SyncMode.ShownToUser)
+        itemSyncStatusRepository.emit(ItemSyncStatus.SyncStarted)
+        refreshPlan.onInvoke = { throw IllegalStateException("access refresh failed") }
+
+        val result = runCatching { instance.invoke(USER_ID, forceSync = true) }
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(snackbarDispatcher.invocationCount).isEqualTo(0)
     }
 
     @Test
@@ -488,6 +533,7 @@ internal class SyncUserEventsImplTest {
         runCatching { instance.invoke(USER_ID, forceSync = true, syncMode = SyncMode.Background) }
 
         assertThat(itemSyncStatusRepository.emittedStatuses).isEmpty()
+        assertThat(snackbarDispatcher.invocationCount).isEqualTo(0)
     }
 
     @Test

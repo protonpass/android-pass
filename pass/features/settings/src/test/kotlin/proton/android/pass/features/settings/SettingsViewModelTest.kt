@@ -56,6 +56,7 @@ class SettingsViewModelTest {
     val dispatcherRule = MainDispatcherRule()
 
     private lateinit var performSync: FakePerformSync
+    private lateinit var snackbarDispatcher: FakeSnackbarDispatcher
     private lateinit var observePrimaryUserId: FakeObservePrimaryUserId
     private lateinit var deviceSettingsRepository: FakeDeviceSettingsRepository
     private lateinit var telemetryManager: FakeTelemetryManager
@@ -64,12 +65,13 @@ class SettingsViewModelTest {
     @Before
     fun setUp() {
         performSync = FakePerformSync()
+        snackbarDispatcher = FakeSnackbarDispatcher()
         observePrimaryUserId = FakeObservePrimaryUserId().apply { emitUserId(UserId("user-id")) }
         deviceSettingsRepository = FakeDeviceSettingsRepository()
         telemetryManager = FakeTelemetryManager()
         instance = SettingsViewModel(
             preferencesRepository = FakePreferenceRepository(),
-            snackbarDispatcher = FakeSnackbarDispatcher(),
+            snackbarDispatcher = snackbarDispatcher,
             performSync = performSync,
             observePrimaryUserId = observePrimaryUserId,
             getPrimaryUserId = FakeGetPrimaryUserId(),
@@ -134,6 +136,17 @@ class SettingsViewModelTest {
         advanceUntilIdle()
 
         assertThat(performSync.invocations).hasSize(2)
+    }
+
+    @Test
+    fun `failed force sync adds no snackbar of its own because the sync reports it through the dispatcher`() = runTest {
+        performSync.setResult(Result.failure(IllegalStateException("sync failed")))
+
+        instance.onForceSync()
+        advanceUntilIdle()
+
+        assertThat(performSync.invocations).hasSize(1)
+        assertThat(snackbarDispatcher.invocationCount).isEqualTo(0)
     }
 
     @Test

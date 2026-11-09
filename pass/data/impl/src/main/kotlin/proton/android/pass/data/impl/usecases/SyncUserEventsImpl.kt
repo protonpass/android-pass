@@ -24,6 +24,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import proton.android.pass.common.api.safeRunCatching
 import proton.android.pass.common.api.safeRunCatchingWithCleanup
 import proton.android.pass.data.api.repositories.AliasRepository
 import proton.android.pass.data.api.repositories.IndexingStatus
@@ -48,6 +49,7 @@ import proton.android.pass.data.api.usecases.simplelogin.SyncSimpleLoginPendingA
 import proton.android.pass.data.api.work.FetchItemsState
 import proton.android.pass.data.api.work.UniqueWorkRequest
 import proton.android.pass.data.api.work.WorkManagerFacade
+import proton.android.pass.data.impl.sync.SyncSnackbarMessage
 import proton.android.pass.data.impl.work.FetchItemsWorker
 import proton.android.pass.data.impl.repositories.EventRepository
 import proton.android.pass.data.impl.repositories.UserEventRepository
@@ -61,6 +63,7 @@ import proton.android.pass.domain.events.UserEventList
 import proton.android.pass.data.api.repositories.SyncMode
 import proton.android.pass.data.api.repositories.SyncReason
 import proton.android.pass.log.api.PassLogger
+import proton.android.pass.notifications.api.SnackbarDispatcher
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -86,7 +89,8 @@ class SyncUserEventsImpl @Inject constructor(
     private val eventRepository: EventRepository,
     private val aliasRepository: AliasRepository,
     private val refreshAliasSlNotes: RefreshAliasSlNotes,
-    private val searchIndexRepository: SearchIndexRepository
+    private val searchIndexRepository: SearchIndexRepository,
+    private val snackbarDispatcher: SnackbarDispatcher
 ) : SyncUserEvents {
 
     private val userLocks = ConcurrentHashMap<UserId, Mutex>()
@@ -347,7 +351,13 @@ class SyncUserEventsImpl @Inject constructor(
                     isDialogSettled = true
                 }
 
-                refreshRemainingData(userId)
+                safeRunCatching { refreshRemainingData(userId) }.onFailure { error ->
+                    // The dialog already reported success, so tell the user about this failure another way
+                    if (isDialogSettled) {
+                        snackbarDispatcher(SyncSnackbarMessage.RemainingDataRefreshError)
+                    }
+                    throw error
+                }
             }
         }.onFailure { settleOnError() }.getOrThrow()
     }

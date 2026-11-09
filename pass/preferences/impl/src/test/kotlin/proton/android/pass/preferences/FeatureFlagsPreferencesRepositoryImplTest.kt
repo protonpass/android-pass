@@ -174,6 +174,92 @@ class FeatureFlagsPreferencesRepositoryImplTest {
         assertThat(featureFlagRepository.getAllInvocations).isEqualTo(0)
     }
 
+    @Test
+    fun `getCachedOrNull returns the local override regardless of the cached remote value`() = runTest {
+        val (repository, featureFlagRepository) = buildRepository()
+        featureFlagRepository.setFeatureFlag(
+            FeatureId(remoteFlagKey),
+            CoreFeatureFlag.default(remoteFlagKey, defaultValue = false).copy(value = false)
+        )
+        repository.set(remoteFlag, true)
+
+        val cached = repository.getCachedOrNull(remoteFlag, userId)
+
+        assertThat(cached).isTrue()
+    }
+
+    @Test
+    fun `getCachedOrNull returns the cached remote value when there is no override`() = runTest {
+        val (repository, featureFlagRepository) = buildRepository()
+        featureFlagRepository.setFeatureFlag(
+            FeatureId(remoteFlagKey),
+            CoreFeatureFlag.default(remoteFlagKey, defaultValue = false).copy(value = true)
+        )
+
+        val cached = repository.getCachedOrNull(remoteFlag, userId)
+
+        assertThat(cached).isTrue()
+    }
+
+    @Test
+    fun `getCachedOrNull returns null without fetching when nothing is cached`() = runTest {
+        val featureFlagRepository = FakeColdCacheFeatureFlagRepository(
+            remoteFlag = CoreFeatureFlag.default(remoteFlagKey, defaultValue = false).copy(value = true)
+        )
+        val repository = FeatureFlagsPreferencesRepositoryImpl(
+            observeRemovedAccounts = FakeObserveRemovedAccounts(),
+            observeAccounts = FakeObserveAccounts(),
+            observePrimaryUserId = FakeObservePrimaryUserId(),
+            featureFlagManager = featureFlagRepository,
+            dataStore = FakeFeatureFlagsPreferencesDataStore(),
+            appDispatchers = FakeAppDispatchers()
+        )
+
+        val cached = repository.getCachedOrNull(remoteFlag, userId)
+
+        assertThat(cached).isNull()
+        assertThat(featureFlagRepository.getAllInvocations).isEqualTo(0)
+    }
+
+    @Test
+    fun `getCachedOrNull returns the default once a refresh succeeded without the flag`() = runTest {
+        val featureFlagRepository = FakeColdCacheFeatureFlagRepository(remoteFlag = null)
+        val repository = FeatureFlagsPreferencesRepositoryImpl(
+            observeRemovedAccounts = FakeObserveRemovedAccounts(),
+            observeAccounts = FakeObserveAccounts(),
+            observePrimaryUserId = FakeObservePrimaryUserId(),
+            featureFlagManager = featureFlagRepository,
+            dataStore = FakeFeatureFlagsPreferencesDataStore(),
+            appDispatchers = FakeAppDispatchers()
+        )
+
+        repository.refreshRemote(userId)
+        val cached = repository.getCachedOrNull(remoteFlag, userId)
+
+        assertThat(cached).isEqualTo(remoteFlag.isEnabledDefault)
+    }
+
+    @Test
+    fun `getCachedOrNull stays null when the refresh failed`() = runTest {
+        val featureFlagRepository = FakeColdCacheFeatureFlagRepository(
+            remoteFlag = null,
+            getAllError = IllegalStateException("network error")
+        )
+        val repository = FeatureFlagsPreferencesRepositoryImpl(
+            observeRemovedAccounts = FakeObserveRemovedAccounts(),
+            observeAccounts = FakeObserveAccounts(),
+            observePrimaryUserId = FakeObservePrimaryUserId(),
+            featureFlagManager = featureFlagRepository,
+            dataStore = FakeFeatureFlagsPreferencesDataStore(),
+            appDispatchers = FakeAppDispatchers()
+        )
+
+        runCatching { repository.refreshRemote(userId) }
+        val cached = repository.getCachedOrNull(remoteFlag, userId)
+
+        assertThat(cached).isNull()
+    }
+
     private fun buildRepository(): Pair<FeatureFlagsPreferencesRepositoryImpl, FakeFeatureFlagRepository> {
         val featureFlagRepository = FakeFeatureFlagRepository()
         val repository = FeatureFlagsPreferencesRepositoryImpl(

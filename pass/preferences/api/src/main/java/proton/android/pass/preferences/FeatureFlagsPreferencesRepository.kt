@@ -39,6 +39,14 @@ interface FeatureFlagsPreferencesRepository {
      */
     suspend fun getCached(featureFlag: FeatureFlag, userId: UserId): Boolean
 
+    /**
+     * Like [getCached], but returns null instead of the default when there is neither a local
+     * override nor a cached remote value and no refresh has succeeded for the user yet, so callers
+     * can tell "not fetched yet" from "off". Once a refresh has succeeded, a flag missing from the
+     * remote value resolves to its default.
+     */
+    suspend fun getCachedOrNull(featureFlag: FeatureFlag, userId: UserId): Boolean?
+
     suspend fun refreshRemote(userId: UserId)
 
     fun <T> set(featureFlag: FeatureFlag, value: T? = null): Result<Unit>

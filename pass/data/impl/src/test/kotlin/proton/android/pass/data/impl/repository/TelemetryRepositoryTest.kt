@@ -24,6 +24,9 @@ import kotlinx.datetime.Clock
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import proton.android.pass.data.api.experiments.ExperimentEnrolled
+import proton.android.pass.data.api.experiments.ExploreTabExperiment
+import proton.android.pass.data.api.experiments.ExploreTabExperimentVariant
 import proton.android.pass.data.fakes.usecases.FakeGetPrimaryUserId
 import proton.android.pass.appconfig.fakes.FakeAppConfig
 import proton.android.pass.data.fakes.usecases.FakeGetUserPlan
@@ -127,6 +130,51 @@ class TelemetryRepositoryTest {
         assertThat(deserializedDimensions.size).isEqualTo(2)
         assertThat(deserializedDimensions["some"]!!.content).isEqualTo("dimension")
         assertThat(deserializedDimensions["other"]!!.content).isEqualTo("value")
+    }
+
+    @Test
+    fun `enrollment event is stored once while an identical one is pending`() = runTest {
+        getPrimaryUserId.setResult(UserId("123"))
+
+        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+
+        assertThat(localDataSource.getMemory()).hasSize(1)
+    }
+
+    @Test
+    fun `enrollment event with another variant or user is stored`() = runTest {
+        getPrimaryUserId.setResult(UserId("123"))
+        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.Off))
+        getPrimaryUserId.setResult(UserId("456"))
+        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+
+        assertThat(localDataSource.getMemory()).hasSize(3)
+    }
+
+    @Test
+    fun `other events are not deduplicated`() = runTest {
+        getPrimaryUserId.setResult(UserId("123"))
+        val event = TestDeferredEvent(name = "testevent", dims = mapOf("a" to "b"))
+
+        instance.storeEntry(event)
+        instance.storeEntry(event)
+
+        assertThat(localDataSource.getMemory()).hasSize(2)
+    }
+
+    @Test
+    fun `enrollment event is stored again after the pending ones are removed`() = runTest {
+        val userId = UserId("123")
+        getPrimaryUserId.setResult(userId)
+        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+        localDataSource.removeInRange(userId, 0, 0)
+        assertThat(localDataSource.getMemory()).isEmpty()
+
+        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+
+        assertThat(localDataSource.getMemory()).hasSize(1)
     }
 
     @Test
@@ -322,11 +370,42 @@ class TelemetryRepositoryTest {
         }
     }
 
+    @Test
+    fun `enrollment event is sent to the user actions group with the variant`() = runTest {
+        runSetup(
+            1, "123", "theplan", ExploreTabExperiment.ENROLLED_EVENT,
+            dimensions = """{"${ExploreTabExperiment.VARIANT_DIMENSION}":"off"}"""
+        )
+        remoteDataSource.setResult(Result.success(Unit))
+
+        instance.sendEvents()
+
+        val sent = remoteDataSource.getMemory().flatMap { it.eventInfo }
+        assertThat(sent).hasSize(1)
+        assertThat(sent[0].measurementGroup).isEqualTo(TelemetryRepositoryImpl.MEASUREMENT_GROUP)
+        assertThat(sent[0].dimensions[ExploreTabExperiment.VARIANT_DIMENSION]!!.content).isEqualTo("off")
+        assertThat(sent[0].dimensions[TelemetryRepositoryImpl.PLAN_NAME_KEY]!!.content).isEqualTo("theplan")
+    }
+
+    @Test
+    fun `explore events are sent once to the user actions group`() = runTest {
+        runSetup(1, "124", "theplan", "pass_explore.display_home")
+        remoteDataSource.setResult(Result.success(Unit))
+
+        instance.sendEvents()
+
+        val sent = remoteDataSource.getMemory().flatMap { it.eventInfo }
+        assertThat(sent).hasSize(1)
+        assertThat(sent[0].measurementGroup).isEqualTo(TelemetryRepositoryImpl.MEASUREMENT_GROUP)
+        assertThat(sent[0].dimensions.keys).containsExactly(TelemetryRepositoryImpl.PLAN_NAME_KEY)
+    }
+
     private suspend fun runSetup(
         numItems: Int,
         userId: String,
         plan: String,
-        event: String
+        event: String,
+        dimensions: String = "{}"
     ) {
         getPrimaryUserId.setResult(UserId(userId))
         getUserPlan.setResult(
@@ -340,7 +419,7 @@ class TelemetryRepositoryTest {
                     id = idx.toLong(),
                     userId = userId,
                     event = event,
-                    dimensions = "{}",
+                    dimensions = dimensions,
                     createTime = clock.now().epochSeconds
                 )
             )

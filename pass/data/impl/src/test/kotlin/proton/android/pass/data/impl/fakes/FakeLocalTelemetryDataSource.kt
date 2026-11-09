@@ -36,7 +36,8 @@ class FakeLocalTelemetryDataSource : LocalTelemetryDataSource {
         operationMemory.add(Operation.Store(entity))
     }
 
-    override suspend fun getAllByUserId(userId: UserId): List<TelemetryEntity> = memory
+    override suspend fun getAllByUserId(userId: UserId): List<TelemetryEntity> =
+        memory.filter { it.userId == userId.id }
 
     override suspend fun getAll(): List<TelemetryEntity> = memory
 
@@ -46,7 +47,7 @@ class FakeLocalTelemetryDataSource : LocalTelemetryDataSource {
         max: Long
     ) {
         operationMemory.add(Operation.RemoveInRange(min = min, max = max))
-        val newList = memory.filter { it.id in min..max }
+        val newList = memory.filterNot { it.userId == userId.id && it.id in min..max }
         memory = newList.toMutableList()
     }
 

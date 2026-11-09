@@ -26,6 +26,7 @@ import proton.android.pass.data.api.url.HostParser
 import proton.android.pass.data.api.usecases.AcceptInvite
 import proton.android.pass.data.api.usecases.BatchChangeShareVisibility
 import proton.android.pass.data.api.usecases.CheckFreeUserLimit
+import proton.android.pass.data.api.usecases.GetExploreTabExperimentVariant
 import proton.android.pass.data.api.usecases.GetFreeUserCount
 import proton.android.pass.data.api.usecases.IsSecurityKeysEnabled
 import proton.android.pass.data.api.usecases.ObserveSecurityKeys
@@ -34,6 +35,7 @@ import proton.android.pass.data.api.usecases.compromisedpassword.ObserveCompromi
 import proton.android.pass.data.api.usecases.compromisedpassword.RefreshCompromisedPasswords
 import proton.android.pass.data.api.usecases.CanDisplayTotp
 import proton.android.pass.data.impl.usecases.CheckFreeUserLimitImpl
+import proton.android.pass.data.impl.usecases.GetExploreTabExperimentVariantImpl
 import proton.android.pass.data.impl.usecases.GetFreeUserCountImpl
 import proton.android.pass.data.impl.usecases.IsSecurityKeysEnabledImpl
 import proton.android.pass.data.impl.usecases.ObserveSecurityKeysImpl
@@ -1706,6 +1708,11 @@ abstract class DataUseCaseModule {
     abstract fun bindVerifyDALForCredentialSharing(
         impl: VerifyDigitalAssetLinksForCredentialSharingImpl
     ): VerifyDigitalAssetLinksForCredentialSharing
+
+    @Binds
+    abstract fun bindGetExploreTabExperimentVariant(
+        impl: GetExploreTabExperimentVariantImpl
+    ): GetExploreTabExperimentVariant
 
     @Binds
     abstract fun bindObserveShouldShowExploreTab(impl: ObserveShouldShowExploreTabImpl): ObserveShouldShowExploreTab

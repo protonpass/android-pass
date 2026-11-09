@@ -26,6 +26,7 @@ import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.appconfig.api.BuildFlavor.Companion.supportTelemetryGrowth
 import proton.android.pass.common.api.safeRunCatching
 import proton.android.pass.data.api.errors.UserIdNotAvailableError
+import proton.android.pass.data.api.experiments.ExploreTabExperiment
 import proton.android.pass.data.api.repositories.TelemetryRepository
 import proton.android.pass.data.api.usecases.GetPrimaryUserId
 import proton.android.pass.data.api.usecases.GetUserPlan
@@ -80,6 +81,13 @@ class TelemetryRepositoryImpl @Inject constructor(
 
             else -> {
                 val userId = getPrimaryUserId() ?: throw UserIdNotAvailableError()
+                if (event.eventName == ExploreTabExperiment.ENROLLED_EVENT &&
+                    localDataSource.getAllByUserId(userId).any {
+                        it.event == event.eventName && it.dimensions == dimensionsAsString
+                    }
+                ) {
+                    return
+                }
                 val entity = TelemetryEntity(
                     id = 0,
                     userId = userId.id,

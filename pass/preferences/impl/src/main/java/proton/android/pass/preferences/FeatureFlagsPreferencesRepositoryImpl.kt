@@ -151,8 +151,7 @@ class FeatureFlagsPreferencesRepositoryImpl @Inject constructor(
                     if (hasFetchedOnce[userId] != true) {
                         fetchMutexes.computeIfAbsent(userId) { Mutex() }.withLock {
                             if (hasFetchedOnce[userId] != true) {
-                                val result = safeRunCatching { refreshRemote(userId) }
-                                if (result.isSuccess) hasFetchedOnce[userId] = true
+                                safeRunCatching { refreshRemote(userId) }
                             }
                         }
                     }
@@ -162,9 +161,14 @@ class FeatureFlagsPreferencesRepositoryImpl @Inject constructor(
         return remoteValue ?: featureFlag.isEnabledDefault
     }
 
-    override suspend fun getCached(featureFlag: FeatureFlag, userId: UserId): Boolean = readOverride(featureFlag)
-        ?: featureFlag.key?.let { key -> featureFlagManager.getValue(userId = userId, featureId = FeatureId(id = key)) }
-        ?: featureFlag.isEnabledDefault
+    override suspend fun getCached(featureFlag: FeatureFlag, userId: UserId): Boolean =
+        getCachedOrNull(featureFlag, userId) ?: featureFlag.isEnabledDefault
+
+    override suspend fun getCachedOrNull(featureFlag: FeatureFlag, userId: UserId): Boolean? = readOverride(featureFlag)
+        ?: featureFlag.key?.let { key ->
+            featureFlagManager.getValue(userId = userId, featureId = FeatureId(id = key))
+                ?: featureFlag.isEnabledDefault.takeIf { hasFetchedOnce[userId] == true }
+        }
 
     private suspend fun readOverride(featureFlag: FeatureFlag): Boolean? = dataStore.data
         .catch { exception -> handleExceptions(exception) }
@@ -173,6 +177,7 @@ class FeatureFlagsPreferencesRepositoryImpl @Inject constructor(
 
     override suspend fun refreshRemote(userId: UserId) {
         featureFlagManager.getAll(userId = userId)
+        hasFetchedOnce[userId] = true
     }
 
     override fun <T> set(featureFlag: FeatureFlag, value: T?): Result<Unit> = when (featureFlag) {

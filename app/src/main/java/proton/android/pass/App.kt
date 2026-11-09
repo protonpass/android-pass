@@ -29,9 +29,11 @@ import kotlinx.coroutines.launch
 import proton.android.pass.common.api.AppDispatchers
 import proton.android.pass.inappreview.api.InAppReviewTriggerMetrics
 import proton.android.pass.initializer.MainInitializer
+import proton.android.pass.initializer.startup.StartupTelemetryReporter
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.preferences.HasAuthenticated
 import proton.android.pass.preferences.UserPreferencesRepository
+import proton.android.pass.ui.MainActivity
 import javax.inject.Inject
 import javax.inject.Provider
 
@@ -49,6 +51,9 @@ class App : Application(), ImageLoaderFactory {
     @Inject
     lateinit var appDispatchers: AppDispatchers
 
+    @Inject
+    lateinit var startupTelemetryReporter: dagger.Lazy<StartupTelemetryReporter>
+
     override fun newImageLoader(): ImageLoader = imageLoader.get()
 
     override fun onCreate() {
@@ -62,6 +67,11 @@ class App : Application(), ImageLoaderFactory {
         registerActivityLifecycleCallbacks(
             activityLifecycleCallbacks(
                 onActivityCreated = { activity, _ ->
+                    // Lazy so the graph is not built before the initializers have run. Only the app
+                    // UI counts as a start, and start() is idempotent for the rest of the process.
+                    if (activity is MainActivity) {
+                        startupTelemetryReporter.get().start()
+                    }
                     CoroutineScope(appDispatchers.io).launch {
                         inAppReviewTriggerMetrics.incrementAppLaunchStreakCount()
                     }

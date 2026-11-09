@@ -78,6 +78,11 @@ class FakeFeatureFlagsPreferenceRepository @Inject constructor() :
         return state.value[featureFlag] as? Boolean ?: featureFlag.isEnabledDefault
     }
 
+    override suspend fun getCachedOrNull(featureFlag: FeatureFlag, userId: UserId): Boolean? {
+        getCachedInvocations.add(featureFlag)
+        return state.value[featureFlag] as? Boolean
+    }
+
     override suspend fun refreshRemote(userId: UserId) {
         refreshRemoteInvocations.add(userId)
     }

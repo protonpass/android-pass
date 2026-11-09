@@ -240,6 +240,29 @@ internal class BaseLoginViewModelTest {
     }
 
     @Test
+    fun `GIVEN password field is not focused WHEN password is generated THEN password is concealed`() {
+        val generated = StringTestFactory.randomString()
+        val encrypted = FakeEncryptionContext.encrypt(generated)
+
+        draftRepository.save(DRAFT_PASSWORD_KEY, encrypted)
+
+        assertThat(baseLoginViewModel.loginItemFormState.password)
+            .isEqualTo(UIHiddenState.Concealed(encrypted))
+    }
+
+    @Test
+    fun `GIVEN password field is focused WHEN password is generated THEN password is revealed`() {
+        val generated = StringTestFactory.randomString()
+        val encrypted = FakeEncryptionContext.encrypt(generated)
+        baseLoginViewModel.onFocusChange(LoginField.Password, isFocused = true)
+
+        draftRepository.save(DRAFT_PASSWORD_KEY, encrypted)
+
+        assertThat(baseLoginViewModel.loginItemFormState.password)
+            .isEqualTo(UIHiddenState.Revealed(encrypted, generated))
+    }
+
+    @Test
     fun `when the note has changed the state should hold it`() = runTest {
         val noteInput = "Note Changed"
         baseLoginViewModel.onNoteChange(noteInput)

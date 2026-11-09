@@ -625,11 +625,16 @@ abstract class BaseLoginViewModel(
                                 decrypt(encryptedPassword)
                             }
                             val evaluation = passwordScorer.evaluate(password)
+                            val isPasswordFocused = focusedFieldFlow.value.value() == LoginField.Password
                             loginItemFormMutableState = loginItemFormState.copy(
-                                password = UIHiddenState.Revealed(
-                                    encrypted = encryptedPassword,
-                                    clearText = password
-                                ),
+                                password = if (isPasswordFocused) {
+                                    UIHiddenState.Revealed(
+                                        encrypted = encryptedPassword,
+                                        clearText = password
+                                    )
+                                } else {
+                                    UIHiddenState.Concealed(encryptedPassword)
+                                },
                                 passwordStrength = evaluation.strength,
                                 passwordChecks = evaluation.penalties.toPasswordChecksUiState()
                             )

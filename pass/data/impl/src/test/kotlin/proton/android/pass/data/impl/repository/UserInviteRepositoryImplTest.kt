@@ -22,11 +22,15 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import me.proton.core.crypto.common.keystore.EncryptedByteArray
 import org.junit.Before
 import org.junit.Test
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Option
+import proton.android.pass.common.api.some
 import proton.android.pass.crypto.fakes.context.FakeEncryptionContextProvider
+import proton.android.pass.data.api.errors.ErrorCodes
+import proton.android.pass.data.api.errors.InviteNoLongerValidError
 import proton.android.pass.data.fakes.repositories.FakeGroupRepository
 import proton.android.pass.data.fakes.usecases.FakeObserveConfirmedInviteToken
 import proton.android.pass.data.impl.crypto.EncryptUserInviteKeys
@@ -40,6 +44,8 @@ import proton.android.pass.data.impl.fakes.FakeShareKeyRepository
 import proton.android.pass.data.impl.fakes.FakeShareRepository
 import proton.android.pass.data.impl.local.LocalUserInviteDataSource
 import proton.android.pass.data.impl.local.UserInviteAndKeysEntity
+import proton.android.pass.data.impl.network.RemoteApiException
+import proton.android.pass.data.impl.network.RemoteResult
 import proton.android.pass.data.impl.repositories.UserInviteRepositoryImpl
 import proton.android.pass.data.impl.requests.invites.InviteKeyRotation
 import proton.android.pass.data.impl.responses.PendingUserInviteResponse
@@ -56,16 +62,18 @@ class UserInviteRepositoryImplTest {
     private lateinit var repository: UserInviteRepositoryImpl
     private lateinit var groupRepository: FakeGroupRepository
     private lateinit var remoteDataSource: FakeRemoteUserInviteDataSource
+    private lateinit var localDataSource: RecordingLocalUserInviteDataSource
 
     @Before
     fun setup() {
         groupRepository = FakeGroupRepository()
         remoteDataSource = FakeRemoteUserInviteDataSource()
+        localDataSource = RecordingLocalUserInviteDataSource()
 
         repository = UserInviteRepositoryImpl(
             itemContentSerializer = proton.android.pass.commonrust.fakes.FakeItemContentSerializer(),
             remoteDataSource = remoteDataSource,
-            localDatasource = StubLocalUserInviteDataSource,
+            localDatasource = localDataSource,
             encryptionContextProvider = FakeEncryptionContextProvider(),
             reencryptUserInviteContents = StubReencryptUserInviteContents,
             encryptUserInviteKeys = StubEncryptUserInviteKeys,
@@ -165,7 +173,60 @@ class UserInviteRepositoryImplTest {
         assertThat(groups).isEmpty()
     }
 
+    @Test
+    fun `acceptInvite removes local invite and throws specific error when item does not exist`() = runTest {
+        assertInviteRemovedOnCode(ErrorCodes.ITEM_DOES_NOT_EXIST)
+    }
+
+    @Test
+    fun `acceptInvite removes local invite and throws specific error when invite token is invalid`() = runTest {
+        assertInviteRemovedOnCode(ErrorCodes.INVALID_INVITE_TOKEN)
+    }
+
+    @Test
+    fun `acceptInvite keeps local invite and rethrows other api errors`() = runTest {
+        remoteDataSource.setAcceptInviteResult(Result.failure(apiException(code = 300_007)))
+
+        val error = runCatching { repository.acceptInvite(UserId(USER_ID), InviteToken(TOKEN)) }
+            .exceptionOrNull()
+
+        assertThat(error).isInstanceOf(RemoteApiException::class.java)
+        assertThat(localDataSource.removedInvites).isEmpty()
+    }
+
+    @Test
+    fun `acceptInvite still throws specific error when removing the local invite fails`() = runTest {
+        remoteDataSource.setAcceptInviteResult(Result.failure(apiException(ErrorCodes.ITEM_DOES_NOT_EXIST)))
+        localDataSource.removeError = IllegalStateException("db failure")
+
+        val error = runCatching { repository.acceptInvite(UserId(USER_ID), InviteToken(TOKEN)) }
+            .exceptionOrNull()
+
+        assertThat(error).isInstanceOf(InviteNoLongerValidError::class.java)
+    }
+
+    @Test
+    fun `acceptInvite removes local invite when accepted`() = runTest {
+        repository.acceptInvite(UserId(USER_ID), InviteToken(TOKEN))
+
+        assertThat(localDataSource.removedInvites).containsExactly(InviteToken(TOKEN))
+    }
+
     // region helpers
+
+    private suspend fun assertInviteRemovedOnCode(code: Int) {
+        remoteDataSource.setAcceptInviteResult(Result.failure(apiException(code)))
+
+        val error = runCatching { repository.acceptInvite(UserId(USER_ID), InviteToken(TOKEN)) }
+            .exceptionOrNull()
+
+        assertThat(error).isInstanceOf(InviteNoLongerValidError::class.java)
+        assertThat(localDataSource.removedInvites).containsExactly(InviteToken(TOKEN))
+    }
+
+    private fun apiException(code: Int) = RemoteApiException(
+        RemoteResult.Error.Http(status = 422, protonCode = code, message = "message")
+    )
 
     private fun group(
         id: String,
@@ -183,16 +244,42 @@ class UserInviteRepositoryImplTest {
         description = null
     )
 
-    private object StubLocalUserInviteDataSource : LocalUserInviteDataSource {
+    private class RecordingLocalUserInviteDataSource : LocalUserInviteDataSource {
+        val removedInvites = mutableListOf<InviteToken>()
+        var removeError: Throwable? = null
+
         override suspend fun storeInvites(invites: List<UserInviteAndKeysEntity>) = error("not used")
         override suspend fun removeInvites(invites: List<UserInviteEntity>) = error("not used")
-        override suspend fun removeInvite(userId: UserId, invite: InviteToken) = error("not used")
+        override suspend fun removeInvite(userId: UserId, invite: InviteToken) {
+            removeError?.let { throw it }
+            removedInvites.add(invite)
+        }
+
         override suspend fun getInvite(userId: UserId, inviteToken: InviteToken): Option<UserInviteEntity> = None
         override fun observeAllInvites(userId: UserId): Flow<List<UserInviteEntity>> = error("not used")
         override suspend fun getInviteWithKeys(
             userId: UserId,
             inviteToken: InviteToken
-        ): Option<UserInviteAndKeysEntity> = None
+        ): Option<UserInviteAndKeysEntity> = UserInviteAndKeysEntity(
+            userInviteEntity = UserInviteEntity(
+                token = TOKEN,
+                userId = USER_ID,
+                inviterEmail = "inviter@example.com",
+                memberCount = 1,
+                itemCount = 1,
+                reminderCount = 0,
+                shareContent = "",
+                shareContentKeyRotation = 1,
+                shareContentFormatVersion = 1,
+                createTime = 0,
+                encryptedContent = EncryptedByteArray(byteArrayOf()),
+                invitedEmail = "invited@example.com",
+                invitedAddressId = "address",
+                fromNewUser = false,
+                shareType = 1
+            ),
+            inviteKeys = emptyList()
+        ).some()
     }
 
     private object StubReencryptUserInviteContents : ReencryptUserInviteContents {
@@ -201,7 +288,7 @@ class UserInviteRepositoryImplTest {
 
     private object StubEncryptUserInviteKeys : EncryptUserInviteKeys {
         override suspend fun invoke(userId: UserId, invite: UserInviteAndKeysEntity): List<InviteKeyRotation> =
-            error("not used")
+            emptyList()
     }
 
     // endregion
@@ -209,5 +296,6 @@ class UserInviteRepositoryImplTest {
     companion object {
         private const val USER_ID = "UserInviteRepositoryImplTest-UserId"
         private const val SHARE_ID = "UserInviteRepositoryImplTest-ShareId"
+        private const val TOKEN = "UserInviteRepositoryImplTest-Token"
     }
 }

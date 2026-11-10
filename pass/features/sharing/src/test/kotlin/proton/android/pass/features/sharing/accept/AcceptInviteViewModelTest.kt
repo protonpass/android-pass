@@ -28,6 +28,7 @@ import org.junit.Test
 import proton.android.pass.common.api.toOption
 import proton.android.pass.commonui.fakes.FakeSavedStateHandleProvider
 import proton.android.pass.data.api.errors.CannotCreateMoreVaultsError
+import proton.android.pass.data.api.errors.InviteNoLongerValidError
 import proton.android.pass.data.api.usecases.AcceptInviteStatus
 import proton.android.pass.data.fakes.usecases.FakeAcceptInvite
 import proton.android.pass.data.fakes.usecases.FakeObserveCurrentUser
@@ -43,6 +44,7 @@ import proton.android.pass.domain.ShareType
 import proton.android.pass.domain.UserId
 import proton.android.pass.features.sharing.SharingSnackbarMessage
 import proton.android.pass.navigation.api.CommonNavArgId
+import proton.android.pass.navigation.api.CommonOptionalNavArgId
 import proton.android.pass.notifications.fakes.FakeSnackbarDispatcher
 import proton.android.pass.telemetry.fakes.FakeTelemetryManager
 import proton.android.pass.test.MainDispatcherRule
@@ -306,6 +308,45 @@ internal class AcceptInviteViewModelTest {
     }
 
     @Test
+    fun `GIVEN vault pending invite WHEN invite is no longer valid THEN shows specific error message`() = runTest {
+        val pendingVaultInvite = PendingInviteTestFactory.Vault.create()
+        val acceptationResult: Result<AcceptInviteStatus> = Result.failure(InviteNoLongerValidError())
+        val expectedMessage = SharingSnackbarMessage.InviteAcceptErrorInviteNoLongerValid
+        observeInvite.emit(pendingVaultInvite.toOption())
+        acceptInvite.emitValue(acceptationResult)
+
+        viewModel.onAcceptInvite(shareType = ShareType.Vault)
+
+        val message = snackbarDispatcher.snackbarMessage.first().value()
+        assertThat(message).isEqualTo(expectedMessage)
+    }
+
+    @Test
+    fun `GIVEN group pending invite WHEN invite is no longer valid THEN shows specific error message`() = runTest {
+        val pendingGroupInvite = PendingInviteTestFactory.GroupVault.create()
+        val groupViewModel = AcceptInviteViewModel(
+            savedStateHandleProvider = FakeSavedStateHandleProvider().apply {
+                get()[CommonOptionalNavArgId.InviteId.key] = INVITE_ID
+            },
+            observeInvite = observeInvite,
+            observeCurrentUser = observeCurrentUser,
+            groupRepository = groupRepository,
+            acceptInvite = acceptInvite,
+            rejectInvite = rejectInvite,
+            getItemById = getItemById,
+            snackbarDispatcher = snackbarDispatcher,
+            telemetryManager = telemetryManager
+        )
+        observeInvite.emit(pendingGroupInvite.toOption())
+        acceptInvite.emitGroupValue(Result.failure(InviteNoLongerValidError()))
+
+        groupViewModel.onAcceptInvite(shareType = ShareType.Vault)
+
+        val message = snackbarDispatcher.snackbarMessage.first().value()
+        assertThat(message).isEqualTo(SharingSnackbarMessage.InviteAcceptErrorInviteNoLongerValid)
+    }
+
+    @Test
     fun `GIVEN vault pending invite WHEN invite accept is done THEN shows success message`() = runTest {
         val pendingVaultInvite = PendingInviteTestFactory.Vault.create()
         val acceptInviteStatus = AcceptInviteStatus.UserInviteDone(
@@ -412,6 +453,7 @@ internal class AcceptInviteViewModelTest {
     private companion object {
 
         private const val INVITE_TOKEN = "AcceptInviteViewModelTest.INVITE_TOKEN"
+        private const val INVITE_ID = "AcceptInviteViewModelTest.INVITE_ID"
         private val USER_ID = UserId("user-id")
 
     }

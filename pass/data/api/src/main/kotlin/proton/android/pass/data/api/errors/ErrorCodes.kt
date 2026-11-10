@@ -20,6 +20,12 @@ package proton.android.pass.data.api.errors
 
 object ErrorCodes {
 
+    const val ITEM_DOES_NOT_EXIST = 2501
+
+    const val INVALID_INVITE_TOKEN = 2001
+
+    val INVITE_NO_LONGER_VALID_CODES = setOf(ITEM_DOES_NOT_EXIST, INVALID_INVITE_TOKEN)
+
     const val FREE_USER_INVITED = 2011
 
     const val INVALID_VERIFICATION_CODE = 2001

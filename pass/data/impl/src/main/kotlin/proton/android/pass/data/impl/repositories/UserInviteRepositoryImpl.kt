@@ -31,10 +31,13 @@ import me.proton.core.user.domain.entity.UserAddress
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Option
 import proton.android.pass.common.api.Some
+import proton.android.pass.common.api.safeRunCatching
 import proton.android.pass.common.api.some
 import proton.android.pass.common.api.transpose
 import proton.android.pass.crypto.api.context.EncryptionContext
 import proton.android.pass.crypto.api.context.EncryptionContextProvider
+import proton.android.pass.data.api.errors.ErrorCodes
+import proton.android.pass.data.api.errors.InviteNoLongerValidError
 import proton.android.pass.data.api.repositories.GroupRepository
 import proton.android.pass.data.api.repositories.InviteTarget
 import proton.android.pass.data.api.repositories.ShareRepository
@@ -49,6 +52,7 @@ import proton.android.pass.data.impl.db.entities.UserInviteEntity
 import proton.android.pass.data.impl.db.entities.UserInviteKeyEntity
 import proton.android.pass.data.impl.local.LocalUserInviteDataSource
 import proton.android.pass.data.impl.local.UserInviteAndKeysEntity
+import proton.android.pass.data.impl.network.RemoteApiException
 import proton.android.pass.data.impl.remote.RemoteUserInviteDataSource
 import proton.android.pass.data.impl.requests.CreateInviteKey
 import proton.android.pass.data.impl.requests.CreateInviteRequest
@@ -220,7 +224,20 @@ class UserInviteRepositoryImpl @Inject constructor(
             invite = invite
         )
         val request = AcceptInviteRequest(keys)
-        val responseShare = remoteDataSource.acceptInvite(userId, inviteToken, request)
+        val responseShare = try {
+            remoteDataSource.acceptInvite(userId, inviteToken, request)
+        } catch (e: RemoteApiException) {
+            if (e.protonCode in ErrorCodes.INVITE_NO_LONGER_VALID_CODES) {
+                PassLogger.w(TAG, "Invite is no longer valid, removing it locally")
+                safeRunCatching { localDatasource.removeInvite(userId, inviteToken) }
+                    .onFailure {
+                        PassLogger.w(TAG, "Failed to remove no longer valid invite locally")
+                        PassLogger.w(TAG, it)
+                    }
+                throw InviteNoLongerValidError()
+            }
+            throw e
+        }
         localDatasource.removeInvite(userId, inviteToken)
 
         return ShareInvite(

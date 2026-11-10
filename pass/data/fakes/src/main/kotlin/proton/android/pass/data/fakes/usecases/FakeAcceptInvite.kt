@@ -20,7 +20,6 @@ package proton.android.pass.data.fakes.usecases
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import proton.android.pass.data.api.usecases.AcceptInvite
@@ -45,9 +44,15 @@ class FakeAcceptInvite @Inject constructor() : AcceptInvite {
                 )
             )
         )
+    private val groupResult: MutableStateFlow<Result<AcceptInviteStatus>> =
+        MutableStateFlow(Result.success(AcceptInviteStatus.GroupInviteDone))
     private val memory: MutableList<InviteToken> = mutableListOf()
 
     fun getMemory(): List<InviteToken> = memory
+
+    fun emitGroupValue(value: Result<AcceptInviteStatus>) {
+        groupResult.update { value }
+    }
 
     fun emitValue(value: Result<AcceptInviteStatus>) {
         result.update { value }
@@ -58,7 +63,7 @@ class FakeAcceptInvite @Inject constructor() : AcceptInvite {
         return result.map { it.getOrThrow() }
     }
 
-    override fun invoke(inviteId: InviteId): Flow<AcceptInviteStatus> = flowOf(AcceptInviteStatus.GroupInviteDone)
+    override fun invoke(inviteId: InviteId): Flow<AcceptInviteStatus> = groupResult.map { it.getOrThrow() }
 
     companion object {
 

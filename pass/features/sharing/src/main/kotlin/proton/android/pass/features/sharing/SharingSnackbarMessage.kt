@@ -33,6 +33,10 @@ enum class SharingSnackbarMessage(
         id = R.string.sharing_snackbar_invite_accept_error_cannot_create_more_vaults,
         type = SnackbarType.ERROR
     ),
+    InviteAcceptErrorInviteNoLongerValid(
+        id = R.string.sharing_snackbar_invite_accept_error_no_longer_valid,
+        type = SnackbarType.ERROR
+    ),
     InviteRejected(R.string.sharing_snackbar_invite_rejected, SnackbarType.SUCCESS),
     InviteRejectError(R.string.sharing_snackbar_invite_reject_error, SnackbarType.ERROR),
     InviteSentSuccess(R.string.sharing_snackbar_invite_sent_success, SnackbarType.SUCCESS),

@@ -39,6 +39,7 @@ import proton.android.pass.common.api.Option
 import proton.android.pass.common.api.Some
 import proton.android.pass.commonui.api.SavedStateHandleProvider
 import proton.android.pass.data.api.errors.CannotCreateMoreVaultsError
+import proton.android.pass.data.api.errors.InviteNoLongerValidError
 import proton.android.pass.data.api.repositories.GroupRepository
 import proton.android.pass.data.api.usecases.AcceptInvite
 import proton.android.pass.data.api.usecases.AcceptInviteStatus
@@ -163,10 +164,14 @@ class AcceptInviteViewModel @Inject constructor(
                     PassLogger.w(TAG, error)
                     eventFlow.update { AcceptInviteEvent.Close }
 
-                    if (error is CannotCreateMoreVaultsError) {
-                        SharingSnackbarMessage.InviteAcceptErrorCannotCreateMoreVaults
-                    } else {
-                        SharingSnackbarMessage.InviteAcceptError
+                    when (error) {
+                        is CannotCreateMoreVaultsError ->
+                            SharingSnackbarMessage.InviteAcceptErrorCannotCreateMoreVaults
+
+                        is InviteNoLongerValidError ->
+                            SharingSnackbarMessage.InviteAcceptErrorInviteNoLongerValid
+
+                        else -> SharingSnackbarMessage.InviteAcceptError
                     }.also { errorMessage -> snackbarDispatcher(errorMessage) }
                 }
                 .distinctUntilChanged()

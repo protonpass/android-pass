@@ -29,6 +29,8 @@ import me.proton.core.crypto.common.keystore.EncryptedByteArray
 import proton.android.pass.crypto.api.context.EncryptionContext
 import proton.android.pass.crypto.api.context.EncryptionContextProvider
 import proton.android.pass.common.api.safeRunCatching
+import proton.android.pass.data.api.errors.ErrorCodes
+import proton.android.pass.data.api.errors.InviteNoLongerValidError
 import proton.android.pass.data.api.repositories.GroupInviteRepository
 import proton.android.pass.data.impl.crypto.EncryptGroupInviteKeys
 import proton.android.pass.data.impl.crypto.ReencryptGroupInviteContents
@@ -36,6 +38,7 @@ import proton.android.pass.data.impl.db.entities.GroupInviteEntity
 import proton.android.pass.data.impl.db.entities.GroupInviteKeyEntity
 import proton.android.pass.data.impl.local.GroupInviteAndKeysEntity
 import proton.android.pass.data.impl.local.LocalGroupInviteDataSource
+import proton.android.pass.data.impl.network.RemoteApiException
 import proton.android.pass.data.impl.remote.groups.RemoteGroupInviteDataSource
 import proton.android.pass.data.impl.requests.invites.InviteKeyRotation
 import proton.android.pass.data.impl.responses.invites.GroupInviteApiModel
@@ -97,7 +100,20 @@ class GroupInviteRepositoryImpl @Inject constructor(
             userId = userId,
             invite = inviteWithKeys
         )
-        remoteGroupInviteDataSource.acceptGroupInvite(userId, inviteToken, keys)
+        try {
+            remoteGroupInviteDataSource.acceptGroupInvite(userId, inviteToken, keys)
+        } catch (e: RemoteApiException) {
+            if (e.protonCode in ErrorCodes.INVITE_NO_LONGER_VALID_CODES) {
+                PassLogger.w(TAG, "Group invite is no longer valid, removing it locally")
+                safeRunCatching { localGroupInviteDataSource.removeInvite(userId, inviteId) }
+                    .onFailure {
+                        PassLogger.w(TAG, "Failed to remove no longer valid group invite locally")
+                        PassLogger.w(TAG, it)
+                    }
+                throw InviteNoLongerValidError()
+            }
+            throw e
+        }
         localGroupInviteDataSource.removeInvite(userId, inviteId)
     }
 

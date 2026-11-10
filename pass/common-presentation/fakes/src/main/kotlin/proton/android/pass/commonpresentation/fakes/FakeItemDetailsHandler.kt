@@ -42,15 +42,22 @@ class FakeItemDetailsHandler : ItemDetailsHandler {
 
     private var itemDetailState: ItemDetailState? = null
 
+    private val observedItems: MutableList<Item> = mutableListOf()
+
     fun setItemDetailState(state: ItemDetailState) {
         itemDetailState = state
     }
+
+    fun getObservedItems(): List<Item> = observedItems
 
     override fun observeItemDetails(
         item: Item,
         source: ItemDetailsSource,
         savedStateEntries: Map<String, Any?>
-    ): Flow<ItemDetailState> = itemDetailState?.let(::flowOf) ?: emptyFlow()
+    ): Flow<ItemDetailState> {
+        observedItems.add(item)
+        return itemDetailState?.let(::flowOf) ?: emptyFlow()
+    }
 
     override suspend fun onAttachmentOpen(contextHolder: ClassHolder<Context>, attachment: Attachment) = Unit
 

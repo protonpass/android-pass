@@ -22,7 +22,9 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,11 +33,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import proton.android.pass.common.api.FlowUtils.oneShot
+import proton.android.pass.common.api.safeRunCatching
 import proton.android.pass.commonpresentation.api.items.details.domain.ItemDetailsFieldType
 import proton.android.pass.commonpresentation.api.items.details.handlers.ItemDetailsHandler
 import proton.android.pass.commonpresentation.api.items.details.handlers.ItemDetailsSource
@@ -51,6 +55,8 @@ import proton.android.pass.data.api.usecases.GetItemActions
 import proton.android.pass.data.api.usecases.GetItemById
 import proton.android.pass.data.api.usecases.GetUserPlan
 import proton.android.pass.data.api.usecases.shares.ObserveShare
+import proton.android.pass.domain.Item
+import proton.android.pass.domain.ItemFlags
 import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ItemSection
 import proton.android.pass.domain.ShareId
@@ -66,7 +72,7 @@ import javax.inject.Inject
 class ItemDetailsViewModel @Inject constructor(
     savedStateHandleProvider: SavedStateHandleProvider,
     getItemActions: GetItemActions,
-    getItemById: GetItemById,
+    private val getItemById: GetItemById,
     getUserPlan: GetUserPlan,
     observeShare: ObserveShare,
     telemetryManager: TelemetryManager,
@@ -91,12 +97,23 @@ class ItemDetailsViewModel @Inject constructor(
         ?.let { it as? ItemDetailNavScope }
         ?: ItemDetailNavScope.Default
 
-    private val itemFlow = oneShot { getItemById(shareId = shareId, itemId = itemId) }
-        .onEach { item ->
-            val eventItemType: EventItemType = EventItemType.from(item.itemType)
-            telemetryManager.sendEvent(ItemRead(eventItemType))
-            telemetryManager.sendEvent(ItemViewed(shareId, itemId))
-        }
+    private val refreshedItemFlow = MutableSharedFlow<Item>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
+    private var lastKnownSnapshot: DetailItemSnapshot? = null
+
+    private val itemFlow = merge(
+        oneShot { getItemById(shareId = shareId, itemId = itemId) }
+            .onEach { item ->
+                lastKnownSnapshot = item.toDetailSnapshot()
+                val eventItemType: EventItemType = EventItemType.from(item.itemType)
+                telemetryManager.sendEvent(ItemRead(eventItemType))
+                telemetryManager.sendEvent(ItemViewed(shareId, itemId))
+            },
+        refreshedItemFlow
+    )
         .catch { error ->
             PassLogger.w(TAG, "There was an error getting item")
             PassLogger.w(TAG, error)
@@ -156,6 +173,25 @@ class ItemDetailsViewModel @Inject constructor(
 
     internal fun onRefresh() {
         itemDetailsHandler.onRefreshMonitorState()
+        refreshItemIfChanged()
+    }
+
+    private fun refreshItemIfChanged() {
+        if (lastKnownSnapshot == null) return
+        viewModelScope.launch {
+            safeRunCatching { getItemById(shareId = shareId, itemId = itemId) }
+                .onSuccess { item ->
+                    val snapshot = item.toDetailSnapshot()
+                    if (snapshot != lastKnownSnapshot) {
+                        lastKnownSnapshot = snapshot
+                        refreshedItemFlow.tryEmit(item)
+                    }
+                }
+                .onFailure { error ->
+                    PassLogger.w(TAG, "There was an error refreshing item state")
+                    PassLogger.w(TAG, error)
+                }
+        }
     }
 
     internal fun onConsumeEvent(event: ItemDetailsEvent) {
@@ -169,6 +205,9 @@ class ItemDetailsViewModel @Inject constructor(
     internal fun onItemFieldClicked(fieldType: ItemDetailsFieldType) {
         viewModelScope.launch {
             itemDetailsHandler.onItemDetailsFieldClicked(fieldType)
+            if (fieldType is ItemDetailsFieldType.AliasItemAction.ToggleAlias) {
+                refreshItemIfChanged()
+            }
         }
     }
 
@@ -233,3 +272,15 @@ class ItemDetailsViewModel @Inject constructor(
     }
 
 }
+
+private data class DetailItemSnapshot(
+    val isPinned: Boolean,
+    val itemFlags: ItemFlags,
+    val revision: Long
+)
+
+private fun Item.toDetailSnapshot() = DetailItemSnapshot(
+    isPinned = isPinned,
+    itemFlags = itemFlags,
+    revision = revision
+)

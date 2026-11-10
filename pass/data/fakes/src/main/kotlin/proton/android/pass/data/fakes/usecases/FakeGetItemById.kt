@@ -33,6 +33,9 @@ class FakeGetItemById @Inject constructor() : GetItemById {
         Result.failure(IllegalStateException("Result not set"))
     private var storedResults: MutableMap<Pair<ShareId, ItemId>, Result<Item>> = mutableMapOf()
 
+    var invocationCount: Int = 0
+        private set
+
     fun emit(result: Result<Item>) {
         this.fallbackResult = result
     }
@@ -49,6 +52,9 @@ class FakeGetItemById @Inject constructor() : GetItemById {
         userId: UserId?,
         shareId: ShareId,
         itemId: ItemId
-    ): Item = storedResults[shareId to itemId]?.getOrThrow() ?: fallbackResult.getOrThrow()
+    ): Item {
+        invocationCount++
+        return storedResults[shareId to itemId]?.getOrThrow() ?: fallbackResult.getOrThrow()
+    }
 
 }

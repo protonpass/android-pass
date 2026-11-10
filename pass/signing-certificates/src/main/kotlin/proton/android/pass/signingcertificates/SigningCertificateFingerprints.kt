@@ -22,9 +22,12 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.SigningInfo
 import android.os.Build
+import proton.android.pass.log.api.PassLogger
 import java.security.MessageDigest
 
 object SigningCertificateFingerprints {
+
+    private const val TAG = "SigningCertificateFingerprints"
 
     fun of(context: Context, packageName: String): Set<String> = runCatching {
         val certificateBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -42,7 +45,13 @@ object SigningCertificateFingerprints {
                 .orEmpty()
         }
 
-        fingerprintsOf(certificateBytes)
+        fingerprintsOf(certificateBytes).also { fingerprints ->
+            if (fingerprints.isEmpty()) {
+                PassLogger.w(TAG, "No signing certificates found for the package")
+            }
+        }
+    }.onFailure { error ->
+        PassLogger.w(TAG, "Failed to read signing certificates: ${error::class.java.simpleName}")
     }.getOrDefault(emptySet())
 
     fun of(signingInfo: SigningInfo): Set<String> = fingerprintsOf(certificateBytesOf(signingInfo))

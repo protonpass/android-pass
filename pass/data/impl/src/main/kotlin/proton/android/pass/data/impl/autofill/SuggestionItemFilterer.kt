@@ -24,6 +24,7 @@ import proton.android.pass.data.api.usecases.Suggestion
 import proton.android.pass.domain.AutofillUrlMode
 import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemType
+import proton.android.pass.log.api.PassLogger
 import javax.inject.Inject
 
 interface SuggestionItemFilterer {
@@ -56,7 +57,16 @@ class SuggestionItemFiltererImpl @Inject constructor(
 
     private fun isPackageNameMatch(suggestion: Suggestion.PackageName, item: Item): Boolean =
         item.packageInfoSet.any { stored ->
-            stored.packageName.value == suggestion.value && stored.hashes.any { it in suggestion.hashes }
+            if (stored.packageName.value != suggestion.value) return@any false
+            val hashMatches = stored.hashes.any { it in suggestion.hashes }
+            if (!hashMatches) {
+                PassLogger.i(
+                    TAG,
+                    "Package matched but no hash did: " +
+                        "storedHashes=${stored.hashes.size}, liveHashes=${suggestion.hashes.size}"
+                )
+            }
+            hashMatches
         }
 
     private fun isUrlMatch(url: String, login: ItemType.Login): Boolean {
@@ -104,4 +114,8 @@ class SuggestionItemFiltererImpl @Inject constructor(
 
     private fun isLegacyMatch(requestUrl: HostInfo, items: List<HostInfo>): Boolean =
         items.any { hostMatches(requestUrl, it, exactSubdomain = false) }
+
+    private companion object {
+        private const val TAG = "SuggestionItemFilterer"
+    }
 }

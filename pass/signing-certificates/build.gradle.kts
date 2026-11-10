@@ -31,6 +31,9 @@ android {
 }
 
 dependencies {
+    implementation(projects.pass.log.api)
+    implementation(libs.core.utilKotlin)
+
     testImplementation(libs.junit)
     testImplementation(libs.truth)
 }

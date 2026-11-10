@@ -58,7 +58,7 @@ object AppCertificate {
             .distinct()
     } catch (e: PackageManager.NameNotFoundException) {
         PassLogger.w(TAG, "Package not found during fingerprint lookup, DAL matching skipped")
-        PassLogger.w(TAG, e)
+        PassLogger.w(TAG, "Fingerprint lookup failed: ${e::class.java.simpleName}")
         emptyList()
     }
 

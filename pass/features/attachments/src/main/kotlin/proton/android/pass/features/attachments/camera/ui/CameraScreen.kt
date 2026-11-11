@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +69,7 @@ fun CameraScreen(
     viewmodel: CameraViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
-    var openCameraLauncher by remember { mutableStateOf(false) }
+    var openCameraLauncher by rememberSaveable { mutableStateOf(false) }
     var showRationale by remember { mutableStateOf(false) }
     val cameraPermissionState: PermissionState = rememberPermissionState(Manifest.permission.CAMERA)
     val requestPermissionLauncher = rememberLauncherForActivityResult(
@@ -99,7 +100,7 @@ fun CameraScreen(
     }
 
     if (openCameraLauncher) {
-        var imageUri by remember { mutableStateOf<Uri?>(null) }
+        var imageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
         val cameraLauncher = rememberLauncherForActivityResult(TakePicture()) { hasImage ->
             if (hasImage) {
                 val safeUri = imageUri ?: return@rememberLauncherForActivityResult run {

@@ -32,17 +32,25 @@ class ExtendAuthTimeImpl @Inject constructor(
     private val authOverrideState: AuthOverrideState
 ) : ExtendAuthTime {
     override suspend fun invoke() {
-        val isAuthenticated = userPreferencesRepository.getHasAuthenticated()
-            .first() is HasAuthenticated.Authenticated
-        val isAuthOverrideActive = authOverrideState.consumeAuthOverride()
-        if (isAuthenticated && !isAuthOverrideActive) {
-            userPreferencesRepository.setHasAuthenticated(HasAuthenticated.NotAuthenticated)
-            biometryAuthTimeHolder.storeBiometryAuthData(
-                AuthData(
-                    authTime = elapsedTimeProvider.getElapsedTime().some(),
-                    bootCount = bootCountRetriever.get().some()
-                )
+        if (!isAuthenticated() || authOverrideState.isAuthOverrideActive()) return
+        lock(authOverrideState.consumeExpiredAuthOverride() ?: elapsedTimeProvider.getElapsedTime())
+    }
+
+    override suspend fun applyExpiredAuthOverride() {
+        val expiredAt = authOverrideState.consumeExpiredAuthOverride() ?: return
+        if (isAuthenticated()) lock(expiredAt)
+    }
+
+    private suspend fun isAuthenticated() = userPreferencesRepository.getHasAuthenticated()
+        .first() is HasAuthenticated.Authenticated
+
+    private suspend fun lock(authTime: Long) {
+        userPreferencesRepository.setHasAuthenticated(HasAuthenticated.NotAuthenticated)
+        biometryAuthTimeHolder.storeBiometryAuthData(
+            AuthData(
+                authTime = authTime.some(),
+                bootCount = bootCountRetriever.get().some()
             )
-        }
+        )
     }
 }

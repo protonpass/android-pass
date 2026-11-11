@@ -22,4 +22,5 @@ import javax.inject.Inject
 
 class FakeExtendAuthTime @Inject constructor() : ExtendAuthTime {
     override suspend fun invoke() {}
+    override suspend fun applyExpiredAuthOverride() {}
 }

@@ -58,8 +58,9 @@ fun MediaPickerScreen(
     }
     LaunchedEffect(Unit) {
         runCatching {
-            viewmodel.onOpenMediaPicker()
-            pickMedia.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
+            if (viewmodel.onOpenMediaPicker()) {
+                pickMedia.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
+            }
         }.onFailure {
             PassLogger.w(TAG, it)
             PassLogger.w(TAG, "Error launching picker")

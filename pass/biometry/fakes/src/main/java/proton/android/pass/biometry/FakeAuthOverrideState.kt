@@ -24,14 +24,13 @@ import javax.inject.Singleton
 @Singleton
 class FakeAuthOverrideState @Inject constructor() : AuthOverrideState {
     private var isEnabled = false
+    var expiredAtMillis: Long? = null
 
     override fun setAuthOverride(enabled: Boolean) {
         isEnabled = enabled
     }
 
-    override fun consumeAuthOverride(): Boolean {
-        val wasEnabled = isEnabled
-        isEnabled = false
-        return wasEnabled
-    }
+    override fun isAuthOverrideActive(): Boolean = isEnabled
+
+    override fun consumeExpiredAuthOverride(): Long? = expiredAtMillis.also { expiredAtMillis = null }
 }

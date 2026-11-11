@@ -21,10 +21,6 @@ package proton.android.pass.biometry
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
-private class FakeElapsedTimeProvider(var currentMillis: Long = 0L) : ElapsedTimeProvider {
-    override fun getElapsedTime(): Long = currentMillis
-}
-
 class AuthOverrideStateImplTest {
 
     private val elapsedTimeProvider = FakeElapsedTimeProvider()
@@ -32,14 +28,23 @@ class AuthOverrideStateImplTest {
 
     @Test
     fun `override is inactive by default`() {
-        assertThat(authOverrideState.consumeAuthOverride()).isFalse()
+        assertThat(authOverrideState.isAuthOverrideActive()).isFalse()
+        assertThat(authOverrideState.consumeExpiredAuthOverride()).isNull()
     }
 
     @Test
     fun `override is active immediately after being armed`() {
         authOverrideState.setAuthOverride(enabled = true)
 
-        assertThat(authOverrideState.consumeAuthOverride()).isTrue()
+        assertThat(authOverrideState.isAuthOverrideActive()).isTrue()
+    }
+
+    @Test
+    fun `checking the override does not consume it`() {
+        authOverrideState.setAuthOverride(enabled = true)
+
+        assertThat(authOverrideState.isAuthOverrideActive()).isTrue()
+        assertThat(authOverrideState.isAuthOverrideActive()).isTrue()
     }
 
     @Test
@@ -48,32 +53,47 @@ class AuthOverrideStateImplTest {
 
         elapsedTimeProvider.currentMillis += 59_000L
 
-        assertThat(authOverrideState.consumeAuthOverride()).isTrue()
+        assertThat(authOverrideState.isAuthOverrideActive()).isTrue()
+        assertThat(authOverrideState.consumeExpiredAuthOverride()).isNull()
     }
 
     @Test
-    fun `override expires once the TTL elapses even though it was never explicitly cleared`() {
+    fun `override is inactive once the TTL elapses and reports when it was armed`() {
+        elapsedTimeProvider.currentMillis = 1_000L
         authOverrideState.setAuthOverride(enabled = true)
 
         elapsedTimeProvider.currentMillis += 60_001L
 
-        assertThat(authOverrideState.consumeAuthOverride()).isFalse()
+        assertThat(authOverrideState.isAuthOverrideActive()).isFalse()
+        assertThat(authOverrideState.consumeExpiredAuthOverride()).isEqualTo(1_000L)
     }
 
     @Test
-    fun `override becomes inactive once explicitly disabled`() {
+    fun `expired override is reported only once`() {
+        authOverrideState.setAuthOverride(enabled = true)
+        elapsedTimeProvider.currentMillis += 60_001L
+
+        assertThat(authOverrideState.consumeExpiredAuthOverride()).isEqualTo(0L)
+        assertThat(authOverrideState.consumeExpiredAuthOverride()).isNull()
+    }
+
+    @Test
+    fun `disabling an expired override keeps it reported as expired`() {
+        authOverrideState.setAuthOverride(enabled = true)
+        elapsedTimeProvider.currentMillis += 120_000L
+
+        authOverrideState.setAuthOverride(enabled = false)
+
+        assertThat(authOverrideState.isAuthOverrideActive()).isFalse()
+        assertThat(authOverrideState.consumeExpiredAuthOverride()).isEqualTo(0L)
+    }
+
+    @Test
+    fun `override becomes inactive once explicitly disabled within the TTL`() {
         authOverrideState.setAuthOverride(enabled = true)
         authOverrideState.setAuthOverride(enabled = false)
 
-        assertThat(authOverrideState.consumeAuthOverride()).isFalse()
+        assertThat(authOverrideState.isAuthOverrideActive()).isFalse()
+        assertThat(authOverrideState.consumeExpiredAuthOverride()).isNull()
     }
-
-    @Test
-    fun `override is single-use, a second consume within the TTL returns false`() {
-        authOverrideState.setAuthOverride(enabled = true)
-
-        assertThat(authOverrideState.consumeAuthOverride()).isTrue()
-        assertThat(authOverrideState.consumeAuthOverride()).isFalse()
-    }
-
 }

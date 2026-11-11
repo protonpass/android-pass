@@ -20,4 +20,5 @@ package proton.android.pass.biometry
 
 interface ExtendAuthTime {
     suspend operator fun invoke()
+    suspend fun applyExpiredAuthOverride()
 }

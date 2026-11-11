@@ -20,5 +20,6 @@ package proton.android.pass.biometry
 
 interface AuthOverrideState {
     fun setAuthOverride(enabled: Boolean)
-    fun consumeAuthOverride(): Boolean
+    fun isAuthOverrideActive(): Boolean
+    fun consumeExpiredAuthOverride(): Long?
 }

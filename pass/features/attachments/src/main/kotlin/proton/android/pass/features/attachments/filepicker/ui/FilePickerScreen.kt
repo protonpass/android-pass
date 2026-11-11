@@ -59,8 +59,7 @@ fun FilePickerScreen(
 
     LaunchedEffect(Unit) {
         runCatching {
-            viewmodel.onOpenFilePicker()
-            pickFile.launch("*/*")
+            if (viewmodel.onOpenFilePicker()) pickFile.launch("*/*")
         }.onFailure {
             PassLogger.w(TAG, it)
             PassLogger.w(TAG, "Error launching picker")

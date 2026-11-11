@@ -30,8 +30,12 @@ import javax.inject.Inject
 
 class FakeDraftAttachmentRepository @Inject constructor() : DraftAttachmentRepository {
 
+    private val addedStates = mutableListOf<DraftAttachment>()
+
+    val added: List<DraftAttachment> get() = addedStates.toList()
+
     override fun add(state: DraftAttachment) {
-        // Do nothing
+        addedStates.add(state)
     }
 
     override fun update(state: DraftAttachment) {

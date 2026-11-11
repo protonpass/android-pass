@@ -27,18 +27,32 @@ class AuthOverrideStateImpl @Inject constructor(
 ) : AuthOverrideState {
 
     private var armedAtMillis: Long? = null
+    private var expiredAtMillis: Long? = null
 
     @Synchronized
     override fun setAuthOverride(enabled: Boolean) {
+        retireIfExpired()
         armedAtMillis = if (enabled) elapsedTimeProvider.getElapsedTime() else null
     }
 
     @Synchronized
-    override fun consumeAuthOverride(): Boolean {
+    override fun isAuthOverrideActive(): Boolean {
         val armedAt = armedAtMillis ?: return false
-        armedAtMillis = null
-
         return elapsedTimeProvider.getElapsedTime() - armedAt <= OVERRIDE_TTL_MILLIS
+    }
+
+    @Synchronized
+    override fun consumeExpiredAuthOverride(): Long? {
+        retireIfExpired()
+        return expiredAtMillis.also { expiredAtMillis = null }
+    }
+
+    private fun retireIfExpired() {
+        val armedAt = armedAtMillis ?: return
+        if (elapsedTimeProvider.getElapsedTime() - armedAt > OVERRIDE_TTL_MILLIS) {
+            expiredAtMillis = expiredAtMillis ?: armedAt
+            armedAtMillis = null
+        }
     }
 
     private companion object {

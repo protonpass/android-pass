@@ -99,7 +99,7 @@ fun PhotoPickerTotpScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.onOpenPhotoPicker()
+        if (!viewModel.onOpenPhotoPicker()) return@LaunchedEffect
 
         runCatching {
             pickMedia.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))

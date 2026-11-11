@@ -18,6 +18,7 @@
 
 package proton.android.pass.features.itemcreate.totp.photopicker
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import proton.android.pass.biometry.AuthOverrideState
@@ -27,15 +28,22 @@ import javax.inject.Inject
 @HiltViewModel
 class PhotoPickerTotpViewModel @Inject constructor(
     val appDispatchers: AppDispatchers,
-    private val authOverrideState: AuthOverrideState
+    private val authOverrideState: AuthOverrideState,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    fun onOpenPhotoPicker() {
+    fun onOpenPhotoPicker(): Boolean {
+        if (savedStateHandle.get<Boolean>(KEY_LAUNCHED) == true) return false
+        savedStateHandle[KEY_LAUNCHED] = true
         authOverrideState.setAuthOverride(enabled = true)
+        return true
     }
 
     fun onClosePhotoPicker() {
         authOverrideState.setAuthOverride(enabled = false)
     }
 
+    private companion object {
+        private const val KEY_LAUNCHED = "photo_picker_launched"
+    }
 }

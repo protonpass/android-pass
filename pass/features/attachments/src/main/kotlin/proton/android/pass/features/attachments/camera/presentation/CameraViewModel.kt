@@ -19,6 +19,7 @@
 package proton.android.pass.features.attachments.camera.presentation
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,7 +45,8 @@ class CameraViewModel @Inject constructor(
     private val metadataResolver: MetadataResolver,
     private val draftAttachmentRepository: DraftAttachmentRepository,
     private val snackbarDispatcher: SnackbarDispatcher,
-    private val authOverrideState: AuthOverrideState
+    private val authOverrideState: AuthOverrideState,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val eventFlow = MutableStateFlow<CameraEvent>(CameraEvent.Idle)
@@ -55,6 +57,8 @@ class CameraViewModel @Inject constructor(
     )
 
     fun createTempUri(onUriGenerated: (Uri) -> Unit) {
+        if (savedStateHandle.get<Boolean>(KEY_LAUNCHED) == true) return
+        savedStateHandle[KEY_LAUNCHED] = true
         authOverrideState.setAuthOverride(true)
         viewModelScope.launch {
             val uri = fileUriGenerator.generate(FileType.CameraCache)
@@ -83,5 +87,9 @@ class CameraViewModel @Inject constructor(
 
     fun onConsumeEvent(event: CameraEvent) {
         eventFlow.compareAndSet(event, CameraEvent.Idle)
+    }
+
+    private companion object {
+        private const val KEY_LAUNCHED = "camera_launched"
     }
 }

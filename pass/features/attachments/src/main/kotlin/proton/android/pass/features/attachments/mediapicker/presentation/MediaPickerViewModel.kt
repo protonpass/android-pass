@@ -19,6 +19,7 @@
 package proton.android.pass.features.attachments.mediapicker.presentation
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,7 +42,8 @@ class MediaPickerViewModel @Inject constructor(
     private val draftAttachmentRepository: DraftAttachmentRepository,
     private val metadataResolver: MetadataResolver,
     private val snackbarDispatcher: SnackbarDispatcher,
-    private val authOverrideState: AuthOverrideState
+    private val authOverrideState: AuthOverrideState,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val eventFlow = MutableStateFlow<MediaPickerEvent>(MediaPickerEvent.Idle)
@@ -74,7 +76,14 @@ class MediaPickerViewModel @Inject constructor(
         eventFlow.compareAndSet(event, MediaPickerEvent.Idle)
     }
 
-    fun onOpenMediaPicker() {
+    fun onOpenMediaPicker(): Boolean {
+        if (savedStateHandle.get<Boolean>(KEY_LAUNCHED) == true) return false
+        savedStateHandle[KEY_LAUNCHED] = true
         authOverrideState.setAuthOverride(true)
+        return true
+    }
+
+    private companion object {
+        private const val KEY_LAUNCHED = "picker_launched"
     }
 }

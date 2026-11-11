@@ -53,9 +53,12 @@ class AppLockListenerInitializer : Initializer<Unit> {
         lifecycleProvider.state
             .map {
                 when (it) {
-                    State.Foreground -> if (!needsBiometricAuth().first()) {
-                        userPreferencesRepository.setHasAuthenticated(HasAuthenticated.Authenticated)
-                        entryPoint.authOverrideState().setAuthOverride(false)
+                    State.Foreground -> {
+                        extendAuthTime.applyExpiredAuthOverride()
+                        if (!needsBiometricAuth().first()) {
+                            userPreferencesRepository.setHasAuthenticated(HasAuthenticated.Authenticated)
+                            entryPoint.authOverrideState().setAuthOverride(false)
+                        }
                     }
                     State.Background -> extendAuthTime()
                 }

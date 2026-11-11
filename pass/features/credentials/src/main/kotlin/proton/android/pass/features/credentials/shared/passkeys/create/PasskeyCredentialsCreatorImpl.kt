@@ -27,6 +27,7 @@ import androidx.credentials.provider.CreateEntry
 import proton.android.pass.data.api.usecases.GetPrimaryAccount
 import proton.android.pass.features.credentials.passkeys.creation.ui.PasskeyCredentialCreationActivity
 import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyCredentialsTelemetryEvent
+import proton.android.pass.log.api.PassLogger
 import proton.android.pass.telemetry.api.TelemetryManager
 import javax.inject.Inject
 
@@ -37,6 +38,11 @@ internal class PasskeyCredentialsCreatorImpl @Inject constructor(
 ) : PasskeyCredentialsCreator {
 
     override suspend fun create(context: Context): List<CreateEntry> = getPrimaryAccount()
+        .also { account ->
+            if (account == null) {
+                PassLogger.w(TAG, "No primary account available, no passkey create entry will be offered")
+            }
+        }
         ?.let { account ->
             CreateEntry(
                 accountName = account.username.orEmpty(),
@@ -45,6 +51,7 @@ internal class PasskeyCredentialsCreatorImpl @Inject constructor(
         }
         ?.let(::listOf)
         ?.also {
+            PassLogger.i(TAG, "Passkey create entry built for primary account")
             telemetryManager.sendEvent(PasskeyCredentialsTelemetryEvent.CreatePromptDisplay)
         }
         ?: emptyList()
@@ -64,6 +71,8 @@ internal class PasskeyCredentialsCreatorImpl @Inject constructor(
     }
 
     private companion object {
+
+        private const val TAG = "PasskeyCredentialsCreatorImpl"
 
         private const val PENDING_INTENT_REQUEST_CODE = 1
 

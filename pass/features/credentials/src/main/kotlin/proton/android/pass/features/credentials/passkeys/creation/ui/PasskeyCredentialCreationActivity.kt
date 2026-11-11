@@ -90,6 +90,8 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        PassLogger.i(TAG, "onCreate invoked")
+
         viewModel.onOperationStarted(
             packageName = providerRequest?.callingAppInfo?.packageName,
             originPopulated = providerRequest?.callingAppInfo?.isOriginPopulated()
@@ -98,6 +100,7 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
         lifecycleScope.launch {
             val request = getPasskeyCredentialCreationRequest()
             if (request == null) {
+                PassLogger.w(TAG, "Passkey creation request could not be resolved, closing")
                 // No-op when the origin failure already recorded its own outcome.
                 viewModel.onOperationFinished(
                     outcome = PasskeyOperationOutcome.InvalidRequest,
@@ -264,6 +267,7 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
         return runCatching { parseCreatePasskeyRequest(request = requestJson) }
             .fold(
                 onSuccess = { createPasskeyRequestData ->
+                    PassLogger.i(TAG, "Passkey creation request parsed, showing item selection")
                     PasskeyCredentialCreationRequest(
                         data = createPasskeyRequestData,
                         requestJson = requestJson,
@@ -272,7 +276,7 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
                 },
                 onFailure = { error ->
                     PassLogger.w(TAG, "Error parsing Passkey credential creation request")
-                    PassLogger.w(TAG, error)
+                    PassLogger.w(TAG, "Parse failure type=${error::class.java.simpleName}")
                     null
                 }
             )
@@ -281,6 +285,7 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
     private data class CreationCallerContext(val callingAppInfo: CallingAppInfo, val requestJson: String)
 
     private fun onCancelCreationRequest() {
+        PassLogger.i(TAG, "Passkey creation cancelled or closed")
         viewModel.onUserCancelled()
 
         setResult(RESULT_CANCELED)
@@ -289,6 +294,7 @@ internal class PasskeyCredentialCreationActivity : FragmentActivity() {
     }
 
     private fun onProceedCreationRequest(registrationResponseJson: String) {
+        PassLogger.i(TAG, "Sending passkey creation response to the system")
         CreatePublicKeyCredentialResponse(registrationResponseJson = registrationResponseJson)
             .also {
                 viewModel.onResponseSent()

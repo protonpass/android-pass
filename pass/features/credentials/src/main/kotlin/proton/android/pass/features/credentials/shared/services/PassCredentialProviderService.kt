@@ -90,9 +90,11 @@ class PassCredentialProviderService : CredentialProviderService() {
         cancellationSignal: CancellationSignal,
         callback: OutcomeReceiver<BeginCreateCredentialResponse, CreateCredentialException>
     ) {
+        PassLogger.i(TAG, "onBeginCreateCredentialRequest invoked")
+
         val handler = CoroutineExceptionHandler { _, exception ->
             PassLogger.w(TAG, "Error handling creating credential request")
-            PassLogger.w(TAG, exception)
+            PassLogger.w(TAG, "Create request failed type=${exception::class.java.simpleName}")
 
             (exception as? CreateCredentialException ?: CreateCredentialUnknownException())
                 .also(callback::onError)
@@ -124,6 +126,7 @@ class PassCredentialProviderService : CredentialProviderService() {
                     }
                 }
 
+                PassLogger.i(TAG, "Returning ${createEntries.size} create entries")
                 metrics.reachedStage(CredentialStage.Response)
                 metrics.finish(
                     if (createEntries.isEmpty()) CredentialOutcome.Empty else CredentialOutcome.CreateOptionsReturned
@@ -166,6 +169,8 @@ class PassCredentialProviderService : CredentialProviderService() {
         cancellationSignal: CancellationSignal,
         callback: OutcomeReceiver<BeginGetCredentialResponse, GetCredentialException>
     ) {
+        PassLogger.i(TAG, "onBeginGetCredentialRequest invoked")
+
         val handler = CoroutineExceptionHandler { _, exception ->
             PassLogger.w(TAG, "Error handling getting credential request")
             PassLogger.w(TAG, exception)

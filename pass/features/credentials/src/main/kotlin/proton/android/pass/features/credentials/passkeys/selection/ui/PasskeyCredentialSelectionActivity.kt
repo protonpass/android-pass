@@ -95,6 +95,7 @@ internal class PasskeyCredentialSelectionActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PassLogger.i(TAG, "onCreate invoked")
 
         startPasskeyOperationMetrics()
 

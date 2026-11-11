@@ -163,6 +163,7 @@ internal class PasskeyCredentialCreationViewModel @Inject constructor(
 
         viewModelScope.launch {
             var lastStage = PasskeyLastStage.Generation
+            PassLogger.i(TAG, "Item selection confirmed, generating passkey")
             runCatching {
                 generatePasskey(
                     origin = when (val origin = request.requestOrigin) {
@@ -171,6 +172,7 @@ internal class PasskeyCredentialCreationViewModel @Inject constructor(
                     },
                     request = request.requestJson
                 ).also { generatedPasskey ->
+                    PassLogger.i(TAG, "Passkey generated, storing it in the item")
                     lastStage = PasskeyLastStage.Storage
                     operationMetrics?.recordStorage(PasskeyStorageState.Unknown)
                     storePasskey(
@@ -179,12 +181,13 @@ internal class PasskeyCredentialCreationViewModel @Inject constructor(
                         itemId = itemUiModel.id,
                         passkey = generatedPasskey.passkey
                     )
+                    PassLogger.i(TAG, "Passkey stored")
                     operationMetrics?.recordStorage(PasskeyStorageState.Stored)
                     pendingFailure = null
                 }
             }.onFailure { error ->
                 PassLogger.w(TAG, "Error generating passkey from Passkey creation credential")
-                PassLogger.w(TAG, error)
+                PassLogger.w(TAG, "Failed at stage=$lastStage type=${error::class.java.simpleName}")
 
                 onPasskeyFailed(lastStage)
 

@@ -37,8 +37,8 @@ import proton.android.pass.files.api.FileUriGenerator.Companion.ATTACHMENT_PIPE_
 import proton.android.pass.files.api.FileUriGenerator.Companion.ATTACHMENT_PIPE_PATH
 import proton.android.pass.files.api.FilesDirectories
 import java.io.File
-import java.io.IOException
 import java.net.URI
+import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
@@ -126,9 +126,7 @@ class FileUriGeneratorImpl @Inject constructor(
     }
 
     private suspend fun ensureDirectoryExists(directory: File) = withContext(appDispatchers.io) {
-        if (!directory.exists() && !directory.mkdirs()) {
-            throw IOException("Failed to create directory: ${directory.absolutePath}")
-        }
+        Files.createDirectories(directory.toPath())
     }
 
     private companion object {

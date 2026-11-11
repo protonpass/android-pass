@@ -63,6 +63,7 @@ import proton.android.pass.domain.PlanType
 import proton.android.pass.preferences.FeatureFlag
 import proton.android.pass.preferences.FeatureFlagsPreferencesRepository
 import proton.android.pass.preferences.UseFaviconsPreference
+import proton.android.pass.preferences.InternalSettingsRepository
 import proton.android.pass.preferences.UserPreferencesRepository
 import proton.android.pass.preferences.settings.AutosavePreference
 import proton.android.pass.preferences.settings.SettingsDisplayAutofillPinningPreference
@@ -80,6 +81,7 @@ import javax.inject.Inject
 @Suppress("LongParameterList")
 class SettingsViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
+    private val internalSettingsRepository: InternalSettingsRepository,
     private val snackbarDispatcher: SnackbarDispatcher,
     private val performSync: PerformSync,
     private val observePrimaryUserId: ObservePrimaryUserId,
@@ -268,6 +270,14 @@ class SettingsViewModel @Inject constructor(
         initialValue = SettingsUiState.Initial
     )
 
+    internal val hasDismissedNotificationRationale: StateFlow<Boolean> = internalSettingsRepository
+        .hasDismissedNotificationRationale()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
+            initialValue = false
+        )
+
     internal fun onUseFaviconsChange(useFavicons: Boolean) = viewModelScope.launch {
         preferencesRepository.setUseFaviconsPreference(UseFaviconsPreference.from(useFavicons))
 
@@ -355,6 +365,10 @@ class SettingsViewModel @Inject constructor(
     internal fun onAutosaveChange(isEnabled: Boolean) {
         AutosavePreference.from(isEnabled)
             .also(preferencesRepository::setAutosavePreference)
+    }
+
+    internal fun onNotificationRationaleDismissedForever() {
+        internalSettingsRepository.setHasDismissedNotificationRationale(true)
     }
 
     internal fun onDownloadAllAttachmentsToggled(isEnabled: Boolean) {

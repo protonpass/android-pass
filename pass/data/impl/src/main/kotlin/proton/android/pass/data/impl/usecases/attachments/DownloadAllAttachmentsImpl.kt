@@ -34,6 +34,7 @@ import proton.android.pass.domain.ItemFlag
 import proton.android.pass.domain.ItemState
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
+import proton.android.pass.domain.attachments.Attachment
 import proton.android.pass.domain.attachments.AttachmentDownloadStatus
 import proton.android.pass.log.api.PassLogger
 import javax.inject.Inject
@@ -51,17 +52,26 @@ class DownloadAllAttachmentsImpl @Inject constructor(
         shareIds: List<ShareId>,
         includeFailed: Boolean
     ): DownloadAllResult {
-        refreshAttachmentMetadata(userId, shareIds)
         attachmentRepository.resetDownloadingToPending(userId, shareIds)
-        attachmentRepository.resetIdleToPending(userId, shareIds)
         attachmentRepository.resetPausedToPending(userId, shareIds)
 
-        val pendingAttachments = attachmentRepository
-            .observePendingDownloads(userId, shareIds, includeFailed)
-            .first()
+        var result: DownloadAllResult = DownloadAllResult.Success
+        var pass = 0
+        while (pass < MAX_PASSES) {
+            refreshAttachmentMetadata(userId, shareIds)
+            attachmentRepository.resetIdleToPending(userId, shareIds)
+            val pendingAttachments = attachmentRepository
+                .observePendingDownloads(userId, shareIds, includeFailed && pass == 0)
+                .first()
+            if (pendingAttachments.isEmpty()) break
+            result = downloadPending(pendingAttachments)
+            if (result == DownloadAllResult.PausedDueToStorage) break
+            pass++
+        }
+        return result
+    }
 
-        if (pendingAttachments.isEmpty()) return DownloadAllResult.Success
-
+    private suspend fun downloadPending(pendingAttachments: List<Attachment>): DownloadAllResult {
         // Note: in-flight downloads that already passed the storageFullDetected check
         // will continue and fail with IOException. With the semaphore limiting concurrency
         // to cores/2 (~2-4), the wasted requests are minimal and fail fast.
@@ -142,5 +152,6 @@ class DownloadAllAttachmentsImpl @Inject constructor(
 
         private const val TAG = "DownloadAllAttachmentsImpl"
         private const val MAX_CAUSE_DEPTH = 10
+        private const val MAX_PASSES = 5
     }
 }

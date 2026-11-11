@@ -51,6 +51,7 @@ class FakeInternalSettingsRepository @Inject constructor() : InternalSettingsRep
     private val appUsageFlow =
         MutableStateFlow(AppUsageConfig(timesUsed = 0, lastDateUsed = Clock.System.now()))
     private val inAppReviewTriggeredFlow = MutableStateFlow(false)
+    private val hasDismissedNotificationRationaleFlow = MutableStateFlow(false)
     private val homeFilterOptionFlow = MutableStateFlow(FilterOptionPreference.All)
     private val autofillFilterOptionFlow = MutableStateFlow(FilterOptionPreference.All)
     private val isDarkWebAliasMessageFlow =
@@ -152,6 +153,13 @@ class FakeInternalSettingsRepository @Inject constructor() : InternalSettingsRep
     }
 
     override fun getItemCreateCount(): Flow<Int> = itemCreateCountFlow
+
+    override fun setHasDismissedNotificationRationale(value: Boolean): Result<Unit> {
+        hasDismissedNotificationRationaleFlow.update { value }
+        return Result.success(Unit)
+    }
+
+    override fun hasDismissedNotificationRationale(): Flow<Boolean> = hasDismissedNotificationRationaleFlow
 
     override fun setInAppReviewTriggered(value: Boolean): Result<Unit> {
         inAppReviewTriggeredFlow.update { value }

@@ -77,6 +77,7 @@
     <string name="notification_permission_dialog_message">To show download progress notifications, you need to enable notifications for this app in system settings.</string>
     <string name="notification_permission_dialog_open_settings">Open settings</string>
     <string name="notification_permission_dialog_cancel">Cancel</string>
+    <string name="notification_permission_dialog_dont_ask_again">Don\'t ask again</string>
 
     <string name="attachment_config_dialog_title">Download options</string>
     <string name="attachment_config_dialog_all_vaults">All vaults</string>

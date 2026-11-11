@@ -26,5 +26,13 @@ import javax.inject.Singleton
 
 @Singleton
 class FakeDownloadAttachment @Inject constructor() : DownloadAttachment {
-    override suspend fun invoke(attachment: Attachment): URI = URI.create("https://proton.me")
+
+    private val downloaded = mutableListOf<Attachment>()
+
+    fun getDownloaded(): List<Attachment> = downloaded.toList()
+
+    override suspend fun invoke(attachment: Attachment): URI {
+        downloaded.add(attachment)
+        return URI.create("https://proton.me")
+    }
 }

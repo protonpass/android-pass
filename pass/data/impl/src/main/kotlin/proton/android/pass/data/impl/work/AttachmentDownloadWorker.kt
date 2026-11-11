@@ -240,8 +240,8 @@ class AttachmentDownloadWorker @AssistedInject constructor(
         private const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = "AttachmentDownloadChannel"
         private const val PROGRESS_UPDATE_INTERVAL_MS = 1_000L
 
-        const val UNIQUE_WORK_PREFIX = "attachment_download_"
-        const val SHARED_ITEMS_WORK_PREFIX = "attachment_download_shared_items_"
+        const val USER_WORK_PREFIX = "attachment_download_user_"
+        const val SINGLE_WORK_PREFIX = "attachment_download_single_"
 
         fun getRequestFor(
             userId: UserId,
@@ -294,13 +294,21 @@ class AttachmentDownloadWorker @AssistedInject constructor(
                 .setConstraints(constraints)
                 .addTag(TAG)
                 .addTag(userTag(userId))
+                .addTag(shareTag(userId, shareId))
                 .build()
         }
 
-        fun uniqueWorkName(shareId: ShareId) = "$UNIQUE_WORK_PREFIX${shareId.id}"
+        fun userWorkName(userId: UserId): String = "$USER_WORK_PREFIX${userId.id}"
 
-        fun sharedItemsWorkName(userId: UserId): String = "$SHARED_ITEMS_WORK_PREFIX${userId.id}"
+        fun singleWorkName(
+            userId: UserId,
+            shareId: ShareId,
+            itemId: ItemId,
+            attachmentId: AttachmentId
+        ): String = "$SINGLE_WORK_PREFIX${userId.id}_${shareId.id}_${itemId.id}_${attachmentId.id}"
 
         fun userTag(userId: UserId): String = "${TAG}_${userId.id}"
+
+        fun shareTag(userId: UserId, shareId: ShareId): String = "${TAG}_${userId.id}_${shareId.id}"
     }
 }

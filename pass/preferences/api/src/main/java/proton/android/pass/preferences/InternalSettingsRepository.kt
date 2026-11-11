@@ -60,6 +60,9 @@ interface InternalSettingsRepository {
     fun setItemCreateCount(count: Int): Result<Unit>
     fun getItemCreateCount(): Flow<Int>
 
+    fun setHasDismissedNotificationRationale(value: Boolean): Result<Unit>
+    fun hasDismissedNotificationRationale(): Flow<Boolean>
+
     fun setInAppReviewTriggered(value: Boolean): Result<Unit>
     fun getInAppReviewTriggered(): Flow<Boolean>
 

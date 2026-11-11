@@ -37,7 +37,19 @@ import java.util.UUID
 
 class FakeWorkManager : WorkManager() {
 
+    data class EnqueuedUniqueWork(
+        val name: String,
+        val policy: ExistingWorkPolicy,
+        val requests: List<OneTimeWorkRequest>
+    )
+
     val enqueuedUniqueWorkNames = mutableListOf<String>()
+    val enqueuedUniqueWork = mutableListOf<EnqueuedUniqueWork>()
+    val cancelledUniqueWorkNames = mutableListOf<String>()
+    val cancelledTags = mutableListOf<String>()
+
+    /** Ordered "enqueue:<name>" / "cancel:<name>" log, to assert cancel happens before enqueue. */
+    val events = mutableListOf<String>()
 
     override fun getConfiguration(): Configuration = unused()
     override fun enqueue(requests: MutableList<out WorkRequest>): Operation = unused()
@@ -53,19 +65,31 @@ class FakeWorkManager : WorkManager() {
         work: MutableList<OneTimeWorkRequest>
     ): Operation {
         enqueuedUniqueWorkNames.add(uniqueWorkName)
-        return object : Operation {
-            override fun getState(): LiveData<Operation.State> = unused()
-            override fun getResult(): ListenableFuture<Operation.State.SUCCESS> = unused()
-        }
+        enqueuedUniqueWork.add(EnqueuedUniqueWork(uniqueWorkName, existingWorkPolicy, work.toList()))
+        events.add("enqueue:$uniqueWorkName")
+        return fakeOperation()
     }
+
+    private fun fakeOperation(): Operation = object : Operation {
+        override fun getState(): LiveData<Operation.State> = unused()
+        override fun getResult(): ListenableFuture<Operation.State.SUCCESS> = unused()
+    }
+
     override fun enqueueUniquePeriodicWork(
         uniqueWorkName: String,
         existingPeriodicWorkPolicy: ExistingPeriodicWorkPolicy,
         periodicWork: PeriodicWorkRequest
     ): Operation = unused()
     override fun cancelWorkById(id: UUID): Operation = unused()
-    override fun cancelAllWorkByTag(tag: String): Operation = unused()
-    override fun cancelUniqueWork(uniqueWorkName: String): Operation = unused()
+    override fun cancelAllWorkByTag(tag: String): Operation {
+        cancelledTags.add(tag)
+        return fakeOperation()
+    }
+    override fun cancelUniqueWork(uniqueWorkName: String): Operation {
+        cancelledUniqueWorkNames.add(uniqueWorkName)
+        events.add("cancel:$uniqueWorkName")
+        return fakeOperation()
+    }
     override fun cancelAllWork(): Operation = unused()
     override fun createCancelPendingIntent(id: UUID): PendingIntent = unused()
     override fun pruneWork(): Operation = unused()

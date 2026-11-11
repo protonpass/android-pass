@@ -20,6 +20,7 @@ package proton.android.pass.features.settings
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -44,6 +45,7 @@ import proton.android.pass.domain.UserId
 import proton.android.pass.image.fakes.FakeClearIconCache
 import proton.android.pass.notifications.fakes.FakeSnackbarDispatcher
 import proton.android.pass.preferences.FakeFeatureFlagsPreferenceRepository
+import proton.android.pass.preferences.FakeInternalSettingsRepository
 import proton.android.pass.preferences.FakePreferenceRepository
 import proton.android.pass.telemetry.api.TelemetryGrowthOptOutEvent
 import proton.android.pass.telemetry.fakes.FakeCanConfigureTelemetry
@@ -60,17 +62,20 @@ class SettingsViewModelTest {
     private lateinit var observePrimaryUserId: FakeObservePrimaryUserId
     private lateinit var deviceSettingsRepository: FakeDeviceSettingsRepository
     private lateinit var telemetryManager: FakeTelemetryManager
+    private lateinit var internalSettingsRepository: FakeInternalSettingsRepository
     private lateinit var instance: SettingsViewModel
 
     @Before
     fun setUp() {
         performSync = FakePerformSync()
+        internalSettingsRepository = FakeInternalSettingsRepository()
         snackbarDispatcher = FakeSnackbarDispatcher()
         observePrimaryUserId = FakeObservePrimaryUserId().apply { emitUserId(UserId("user-id")) }
         deviceSettingsRepository = FakeDeviceSettingsRepository()
         telemetryManager = FakeTelemetryManager()
         instance = SettingsViewModel(
             preferencesRepository = FakePreferenceRepository(),
+            internalSettingsRepository = internalSettingsRepository,
             snackbarDispatcher = snackbarDispatcher,
             performSync = performSync,
             observePrimaryUserId = observePrimaryUserId,
@@ -147,6 +152,18 @@ class SettingsViewModelTest {
 
         assertThat(performSync.invocations).hasSize(1)
         assertThat(snackbarDispatcher.invocationCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `dismissing the notification rationale forever is persisted`() = runTest {
+        instance.hasDismissedNotificationRationale.launchIn(backgroundScope)
+        assertThat(instance.hasDismissedNotificationRationale.value).isFalse()
+
+        instance.onNotificationRationaleDismissedForever()
+        advanceUntilIdle()
+
+        assertThat(instance.hasDismissedNotificationRationale.value).isTrue()
+        assertThat(internalSettingsRepository.hasDismissedNotificationRationale().first()).isTrue()
     }
 
     @Test

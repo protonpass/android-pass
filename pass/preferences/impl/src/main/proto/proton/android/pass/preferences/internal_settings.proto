@@ -38,4 +38,5 @@ message InternalSettings {
   map<string, int64> search_index_rebuild_time = 27;
   map<string, string> trusted_autofill_package_fingerprints = 28;
   map<string, ForceSyncFolderState> force_sync_folder_state = 29;
+  bool has_dismissed_notification_rationale = 30;
 }

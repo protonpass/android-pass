@@ -28,9 +28,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,17 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.proton.core.compose.component.ProtonDialogTitle
 import proton.android.pass.commonui.api.BrowserUtils.openWebsite
-import proton.android.pass.commonui.api.Spacing
-import proton.android.pass.composecomponents.impl.dialogs.DialogCancelConfirmSection
 import proton.android.pass.composecomponents.impl.dialogs.NoPaddingDialog
-import proton.android.pass.composecomponents.impl.text.Text
 
 @Suppress("ComplexMethod")
 @Composable
@@ -62,6 +54,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     var showAttachmentConfigDialog by remember { mutableStateOf(false) }
     var showNotificationSettingsDialog by remember { mutableStateOf(false) }
+    val hasDismissedNotificationRationale by viewModel.hasDismissedNotificationRationale.collectAsStateWithLifecycle()
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -70,43 +63,25 @@ fun SettingsScreen(
     }
 
     if (showNotificationSettingsDialog) {
-        NoPaddingDialog(
-            onDismissRequest = {
-                showNotificationSettingsDialog = false
-                onNavigate(SettingsNavigation.AttachmentSyncDialog)
-            }
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = Spacing.mediumLarge,
-                    vertical = Spacing.medium
-                ),
-                verticalArrangement = Arrangement.spacedBy(Spacing.mediumSmall)
-            ) {
-                ProtonDialogTitle(
-                    title = stringResource(R.string.notification_permission_dialog_title)
-                )
-
-                Text.Body1Regular(
-                    text = stringResource(R.string.notification_permission_dialog_message)
-                )
-
-                DialogCancelConfirmSection(
-                    cancelText = stringResource(R.string.notification_permission_dialog_cancel),
-                    confirmText = stringResource(R.string.notification_permission_dialog_open_settings),
-                    onDismiss = {
-                        showNotificationSettingsDialog = false
-                        onNavigate(SettingsNavigation.AttachmentSyncDialog)
-                    },
-                    onConfirm = {
-                        showNotificationSettingsDialog = false
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        }.also(context::startActivity)
-                        onNavigate(SettingsNavigation.AttachmentSyncDialog)
-                    }
-                )
-            }
+        var dontAskAgain by remember { mutableStateOf(false) }
+        val onDiscard = {
+            if (dontAskAgain) viewModel.onNotificationRationaleDismissedForever()
+            showNotificationSettingsDialog = false
+            onNavigate(SettingsNavigation.AttachmentSyncDialog)
+        }
+        NoPaddingDialog(onDismissRequest = onDiscard) {
+            NotificationPermissionDialogContent(
+                dontAskAgain = dontAskAgain,
+                onDontAskAgainChange = { dontAskAgain = it },
+                onDiscard = onDiscard,
+                onOpenSettings = {
+                    showNotificationSettingsDialog = false
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    }.also(context::startActivity)
+                    onNavigate(SettingsNavigation.AttachmentSyncDialog)
+                }
+            )
         }
     }
 
@@ -123,7 +98,7 @@ fun SettingsScreen(
                         context,
                         Manifest.permission.POST_NOTIFICATIONS
                     ) == PackageManager.PERMISSION_GRANTED
-                    if (isGranted) {
+                    if (isGranted || hasDismissedNotificationRationale) {
                         onNavigate(SettingsNavigation.AttachmentSyncDialog)
                     } else {
                         val activity = context.findActivity()

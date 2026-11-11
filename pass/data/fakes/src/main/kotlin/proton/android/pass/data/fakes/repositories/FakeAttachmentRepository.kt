@@ -39,6 +39,19 @@ class FakeAttachmentRepository @Inject constructor() : AttachmentRepository {
 
     var getAttachmentByIdResult: Result<Attachment> = Result.failure(IllegalStateException("Not set"))
 
+    private val clearedAttachments = mutableListOf<Pair<UserId, List<ShareId>>>()
+    private val clearedAllAttachments = mutableListOf<UserId>()
+    private val pendingDownloadResponses = ArrayDeque<List<Attachment>>()
+    private val pendingDownloadIncludeFailedCalls = mutableListOf<Boolean>()
+    var resetIdleToPendingCalls = 0
+        private set
+
+    fun enqueuePendingDownloads(vararg responses: List<Attachment>) {
+        pendingDownloadResponses.addAll(responses)
+    }
+
+    fun getPendingDownloadIncludeFailedCalls(): List<Boolean> = pendingDownloadIncludeFailedCalls.toList()
+
     override suspend fun createPendingAttachment(userId: UserId, metadata: FileMetadata): PendingAttachmentId =
         PendingAttachmentId("")
 
@@ -103,13 +116,23 @@ class FakeAttachmentRepository @Inject constructor() : AttachmentRepository {
 
     override suspend fun resetDownloadingToPending(userId: UserId, shareIds: List<ShareId>) = Unit
 
-    override suspend fun resetIdleToPending(userId: UserId, shareIds: List<ShareId>) = Unit
+    override suspend fun resetIdleToPending(userId: UserId, shareIds: List<ShareId>) {
+        resetIdleToPendingCalls++
+    }
 
     override suspend fun resetPausedToPending(userId: UserId, shareIds: List<ShareId>) = Unit
 
-    override suspend fun clearDownloadedAttachments(userId: UserId, shareIds: List<ShareId>) = Unit
+    fun getClearedAttachments(): List<Pair<UserId, List<ShareId>>> = clearedAttachments.toList()
 
-    override suspend fun clearAllDownloadedAttachments(userId: UserId) = Unit
+    fun getClearedAllAttachments(): List<UserId> = clearedAllAttachments.toList()
+
+    override suspend fun clearDownloadedAttachments(userId: UserId, shareIds: List<ShareId>) {
+        clearedAttachments.add(userId to shareIds)
+    }
+
+    override suspend fun clearAllDownloadedAttachments(userId: UserId) {
+        clearedAllAttachments.add(userId)
+    }
 
     override fun observeAllActiveAttachments(userId: UserId, shareIds: List<ShareId>): Flow<List<Attachment>> =
         flowOf(emptyList())
@@ -118,7 +141,10 @@ class FakeAttachmentRepository @Inject constructor() : AttachmentRepository {
         userId: UserId,
         shareIds: List<ShareId>,
         includeFailed: Boolean
-    ): Flow<List<Attachment>> = flowOf(emptyList())
+    ): Flow<List<Attachment>> {
+        pendingDownloadIncludeFailedCalls.add(includeFailed)
+        return flowOf(pendingDownloadResponses.removeFirstOrNull() ?: emptyList())
+    }
 
     override fun observeDownloadProgress(userId: UserId, shareIds: List<ShareId>): Flow<Pair<Int, Int>> = flowOf(0 to 0)
 

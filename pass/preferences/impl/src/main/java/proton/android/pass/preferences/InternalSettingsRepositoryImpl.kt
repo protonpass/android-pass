@@ -154,6 +154,14 @@ class InternalSettingsRepositoryImpl @Inject constructor(
 
     override fun getItemCreateCount(): Flow<Int> = getPreference { it.itemCreateCount }
 
+    override fun setHasDismissedNotificationRationale(value: Boolean): Result<Unit> = setPreference {
+        it.setHasDismissedNotificationRationale(value)
+    }
+
+    override fun hasDismissedNotificationRationale(): Flow<Boolean> = getPreference {
+        it.hasDismissedNotificationRationale
+    }
+
     override fun setInAppReviewTriggered(value: Boolean): Result<Unit> = setPreference {
         it.setInAppReviewTriggered(value)
     }

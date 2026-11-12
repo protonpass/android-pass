@@ -34,14 +34,22 @@ import proton.android.pass.domain.attachments.AttachmentId
 @Suppress("TooManyFunctions")
 class FakeLocalAttachmentsDataSource : LocalAttachmentsDataSource {
 
+    var activeAttachmentIds: List<AttachmentId> = emptyList()
+    val removedAttachmentIds: MutableList<AttachmentId> = mutableListOf()
+
     override suspend fun removeAttachmentsForItem(shareId: ShareId, itemId: ItemId) = Unit
+
+    override suspend fun getActiveAttachmentIds(shareId: ShareId, itemId: ItemId) = activeAttachmentIds
 
     override suspend fun removeAttachmentsById(
         userId: UserId,
         shareId: ShareId,
         itemId: ItemId,
         attachmentIdList: List<AttachmentId>
-    ): List<String> = emptyList()
+    ): List<String> {
+        removedAttachmentIds.addAll(attachmentIdList)
+        return emptyList()
+    }
 
     override fun observeActiveAttachmentsWithChunksForItem(
         shareId: ShareId,

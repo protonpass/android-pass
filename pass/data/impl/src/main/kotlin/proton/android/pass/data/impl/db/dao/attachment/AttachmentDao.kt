@@ -71,6 +71,16 @@ abstract class AttachmentDao : BaseDao<AttachmentEntity>() {
 
     @Query(
         """
+        SELECT ${AttachmentEntity.Columns.ID} FROM ${AttachmentEntity.TABLE}
+        WHERE ${AttachmentEntity.Columns.SHARE_ID} = :shareId 
+          AND ${AttachmentEntity.Columns.ITEM_ID} = :itemId
+          AND ${AttachmentEntity.Columns.REVISION_REMOVED} IS NULL
+        """
+    )
+    abstract suspend fun getActiveItemAttachmentIds(shareId: String, itemId: String): List<String>
+
+    @Query(
+        """
         SELECT * FROM ${AttachmentEntity.TABLE}
         WHERE ${AttachmentEntity.Columns.SHARE_ID} = :shareId 
           AND ${AttachmentEntity.Columns.ITEM_ID} = :itemId

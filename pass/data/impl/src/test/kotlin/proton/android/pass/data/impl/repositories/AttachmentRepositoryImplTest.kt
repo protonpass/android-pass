@@ -41,6 +41,8 @@ import proton.android.pass.data.impl.fakes.FakeLegacyAttachmentsDirProvider
 import proton.android.pass.data.impl.fakes.FakeLocalAttachmentsDataSource
 import proton.android.pass.data.impl.fakes.FakeReencryptAttachment
 import proton.android.pass.data.impl.fakes.FakeRemoteAttachmentsDataSource
+import proton.android.pass.data.impl.responses.attachments.FileApiModel
+import proton.android.pass.data.impl.responses.attachments.FilesApiModel
 import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
@@ -70,6 +72,7 @@ internal class AttachmentRepositoryImplTest {
     private lateinit var filesDir: File
     private lateinit var cacheDir: File
     private lateinit var instance: AttachmentRepositoryImpl
+    private lateinit var fakeLocal: FakeLocalAttachmentsDataSource
     private lateinit var fakeRemote: FakeRemoteAttachmentsDataSource
     private lateinit var fakeEncryptionContextProvider: FakeEncryptionContextProvider
     private lateinit var fakeFileUriGenerator: FakeFileUriGenerator
@@ -86,6 +89,7 @@ internal class AttachmentRepositoryImplTest {
         filesDir = tmpFolder.newFolder("files")
         cacheDir = tmpFolder.newFolder("cache")
 
+        fakeLocal = FakeLocalAttachmentsDataSource()
         fakeRemote = FakeRemoteAttachmentsDataSource()
         fakeEncryptionContextProvider = FakeEncryptionContextProvider()
         fakeFileUriGenerator = FakeFileUriGenerator(filesDir, cacheDir)
@@ -98,7 +102,7 @@ internal class AttachmentRepositoryImplTest {
             ),
             appDispatchers = FakeAppDispatchers(),
             remote = fakeRemote,
-            local = FakeLocalAttachmentsDataSource(),
+            local = fakeLocal,
             encryptionContextProvider = fakeEncryptionContextProvider,
             pendingAttachmentLinkRepository = FakePendingAttachmentLinkRepository(),
             fileTypeDetector = FakeFileTypeDetector(),
@@ -110,6 +114,58 @@ internal class AttachmentRepositoryImplTest {
             encryptFileAttachmentChunk = FakeEncryptFileAttachmentChunk(),
             decryptFileAttachmentChunk = DecryptFileAttachmentChunkImpl()
         )
+    }
+
+    @Test
+    fun `refresh removes local active attachments missing from the server list`() = runTest {
+        fakeLocal.activeAttachmentIds = listOf(attachmentId, AttachmentId("other-attachment-id"))
+        fakeRemote.retrieveActiveFilesResult = FilesApiModel(files = emptyList(), total = 0, lastId = null)
+
+        val failed = instance.refreshAttachmentsForItems(userId, listOf(shareId to itemId))
+
+        assertThat(failed).isEmpty()
+        assertThat(fakeLocal.removedAttachmentIds)
+            .containsExactly(attachmentId, AttachmentId("other-attachment-id"))
+    }
+
+    @Test
+    fun `refresh removes only the local attachments the server no longer lists`() = runTest {
+        val staleId = AttachmentId("stale-attachment-id")
+        fakeLocal.activeAttachmentIds = listOf(attachmentId, staleId)
+        fakeRemote.retrieveActiveFilesResult = FilesApiModel(
+            files = listOf(
+                FileApiModel(
+                    fileId = attachmentId.id,
+                    persistentFileId = persistentId.id,
+                    size = 1L,
+                    metadata = "metadata",
+                    fileKey = "key",
+                    itemKeyRotation = "1",
+                    chunks = emptyList(),
+                    revisionAdded = 1,
+                    revisionRemoved = null,
+                    createTime = 0L,
+                    modifyTime = 0L
+                )
+            ),
+            total = 1,
+            lastId = null
+        )
+
+        val failed = instance.refreshAttachmentsForItems(userId, listOf(shareId to itemId))
+
+        assertThat(failed).isEmpty()
+        assertThat(fakeLocal.removedAttachmentIds).containsExactly(staleId)
+    }
+
+    @Test
+    fun `refresh keeps local attachments when the server list fails`() = runTest {
+        fakeLocal.activeAttachmentIds = listOf(attachmentId)
+        fakeRemote.shouldThrowOnRetrieveActiveFiles = IllegalStateException("boom")
+
+        instance.refreshAttachmentsForItems(userId, listOf(shareId to itemId))
+
+        assertThat(fakeLocal.removedAttachmentIds).isEmpty()
     }
 
     @Test

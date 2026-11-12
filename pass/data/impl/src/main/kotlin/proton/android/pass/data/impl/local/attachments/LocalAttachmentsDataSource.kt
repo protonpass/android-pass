@@ -33,6 +33,8 @@ interface LocalAttachmentsDataSource {
 
     suspend fun removeAttachmentsForItem(shareId: ShareId, itemId: ItemId)
 
+    suspend fun getActiveAttachmentIds(shareId: ShareId, itemId: ItemId): List<AttachmentId>
+
     suspend fun removeAttachmentsById(
         userId: UserId,
         shareId: ShareId,

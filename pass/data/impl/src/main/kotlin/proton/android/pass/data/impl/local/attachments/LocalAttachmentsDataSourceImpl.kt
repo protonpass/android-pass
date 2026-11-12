@@ -137,6 +137,9 @@ class LocalAttachmentsDataSourceImpl @Inject constructor(
         )
     }
 
+    override suspend fun getActiveAttachmentIds(shareId: ShareId, itemId: ItemId): List<AttachmentId> =
+        database.attachmentDao().getActiveItemAttachmentIds(shareId.id, itemId.id).map(::AttachmentId)
+
     override suspend fun removeAttachmentsById(
         userId: UserId,
         shareId: ShareId,

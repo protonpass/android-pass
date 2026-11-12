@@ -253,23 +253,12 @@ class AttachmentRepositoryImpl @Inject constructor(
                 filesToRemove = batchedToUnlink.getOrNull(i)?.toSet() ?: emptySet()
             )
             withContext(appDispatchers.io) {
-                val persistentIds = local.removeAttachmentsById(
+                deleteLocalAttachments(
                     userId = userId,
                     shareId = shareId,
                     itemId = itemId,
-                    attachmentIdList = batchedToUnlink.getOrNull(i) ?: emptyList()
+                    attachmentIds = batchedToUnlink.getOrNull(i) ?: emptyList()
                 )
-                persistentIds.forEach { persistentId ->
-                    val file = File(
-                        filesDirProvider.getFilesDir(),
-                        FilesDirectories.AttachmentsEnc.buildPath(
-                            userId.id, shareId.id, itemId.id, persistentId
-                        )
-                    )
-                    if (file.exists()) {
-                        file.delete()
-                    }
-                }
             }
         }
     }
@@ -478,8 +467,45 @@ class AttachmentRepositoryImpl @Inject constructor(
                     itemId = itemId,
                     fileDetails = attachments
                 )
+                removeStaleActiveAttachments(
+                    userId = userId,
+                    shareId = shareId,
+                    itemId = itemId,
+                    serverActiveIds = attachments.map { AttachmentId(it.fileId) }.toSet()
+                )
             }
         )
+    }
+
+    private suspend fun removeStaleActiveAttachments(
+        userId: UserId,
+        shareId: ShareId,
+        itemId: ItemId,
+        serverActiveIds: Set<AttachmentId>
+    ) {
+        val staleIds = local.getActiveAttachmentIds(shareId, itemId).filterNot { it in serverActiveIds }
+        if (staleIds.isEmpty()) return
+
+        withContext(appDispatchers.io) {
+            deleteLocalAttachments(userId, shareId, itemId, staleIds)
+        }
+    }
+
+    private suspend fun deleteLocalAttachments(
+        userId: UserId,
+        shareId: ShareId,
+        itemId: ItemId,
+        attachmentIds: List<AttachmentId>
+    ) {
+        local.removeAttachmentsById(userId, shareId, itemId, attachmentIds).forEach { persistentId ->
+            val file = File(
+                filesDirProvider.getFilesDir(),
+                FilesDirectories.AttachmentsEnc.buildPath(userId.id, shareId.id, itemId.id, persistentId)
+            )
+            if (file.exists()) {
+                file.delete()
+            }
+        }
     }
 
     private suspend fun refreshAttachmentsForAllRevisions(

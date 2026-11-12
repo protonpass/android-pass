@@ -31,6 +31,7 @@ import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemState
 import proton.android.pass.domain.ItemType
 import proton.android.pass.domain.ShareSelection
+import proton.android.pass.domain.iconWebsites
 import javax.inject.Inject
 
 class ObserveLoginTotpEntriesImpl @Inject constructor(
@@ -64,7 +65,7 @@ class ObserveLoginTotpEntriesImpl @Inject constructor(
                     itemId = id,
                     itemTitle = itemTitle,
                     subtitle = primarySubtitle,
-                    websites = login.websites,
+                    websites = login.iconWebsites,
                     packageName = packageName,
                     totpUri = uri,
                     source = LoginTotpEntry.Source.Primary
@@ -80,7 +81,7 @@ class ObserveLoginTotpEntriesImpl @Inject constructor(
                         itemId = id,
                         itemTitle = itemTitle,
                         subtitle = field.label,
-                        websites = login.websites,
+                        websites = login.iconWebsites,
                         packageName = packageName,
                         totpUri = uri,
                         source = LoginTotpEntry.Source.CustomField

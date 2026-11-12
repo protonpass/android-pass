@@ -47,6 +47,7 @@ import proton.android.pass.composecomponents.impl.item.icon.IdentityIcon
 import proton.android.pass.composecomponents.impl.item.icon.LoginIcon
 import proton.android.pass.composecomponents.impl.item.icon.NoteIcon
 import proton.android.pass.domain.ItemContents
+import proton.android.pass.domain.iconWebsites
 
 private const val ICON_SIZE = 24
 private const val TEXT_MAX_LENGTH_BEFORE_ELLIPSE = 20
@@ -94,7 +95,7 @@ fun PinItem(
                 canLoadExternalImages = canLoadExternalImages,
                 size = ICON_SIZE,
                 favIconPadding = 2.dp,
-                websites = contents.urls,
+                websites = contents.iconWebsites,
                 packageName = contents.packageInfoSet.firstOrNull()?.packageName?.value,
                 backgroundColor = PassTheme.colors.loginInteractionNormMinor2
             )

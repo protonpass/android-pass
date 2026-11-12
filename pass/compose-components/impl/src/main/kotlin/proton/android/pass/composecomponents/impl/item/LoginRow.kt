@@ -41,6 +41,7 @@ import proton.android.pass.composecomponents.impl.badge.OverlayBadge
 import proton.android.pass.composecomponents.impl.item.icon.LoginIcon
 import proton.android.pass.domain.ItemContents
 import proton.android.pass.domain.highlightableBodyFields
+import proton.android.pass.domain.iconWebsites
 
 private const val MAX_PREVIEW_LENGTH = 128
 
@@ -110,7 +111,7 @@ fun LoginRow(
                         LoginIcon(
                             text = fields.title.text,
                             canLoadExternalImages = canLoadExternalImages,
-                            websites = content.urls,
+                            websites = content.iconWebsites,
                             packageName = packageName,
                             enabled = enabled
                         )

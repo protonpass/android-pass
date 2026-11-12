@@ -56,6 +56,7 @@ import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.ShareType
 import proton.android.pass.domain.UserId
+import proton.android.pass.domain.iconWebsites
 
 private const val REUSED_LOGIN_ITEM_ICON_SIZE = 16
 private const val REUSED_LOGIN_ITEM_TITLE_MAX_LENGTH = 20
@@ -184,7 +185,7 @@ private fun ReusedPasswordCarouselItem(
             canLoadExternalImages = canLoadExternalImages,
             size = REUSED_LOGIN_ITEM_ICON_SIZE,
             favIconPadding = 2.dp,
-            websites = urls,
+            websites = iconWebsites,
             packageName = packageInfoSet.firstOrNull()?.packageName?.value,
             backgroundColor = PassTheme.colors.loginInteractionNormMinor2
         )

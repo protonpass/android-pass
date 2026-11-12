@@ -61,6 +61,7 @@ import proton.android.pass.composecomponents.impl.item.icon.IdentityIcon
 import proton.android.pass.composecomponents.impl.item.icon.LoginIcon
 import proton.android.pass.composecomponents.impl.item.icon.NoteIcon
 import proton.android.pass.domain.ItemContents
+import proton.android.pass.domain.iconWebsites
 import proton.android.pass.features.home.HomeBottomSheetType.AliasOptions
 import proton.android.pass.features.home.HomeBottomSheetType.CreditCardOptions
 import proton.android.pass.features.home.HomeBottomSheetType.CustomOptions
@@ -324,29 +325,34 @@ fun HomeScreen(
                             }
                         },
                         onPinned = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 homeViewModel.pinItem(shareId, itemId)
                             }
                         },
                         onUnpinned = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 homeViewModel.unpinItem(shareId, itemId)
                             }
                         },
                         onViewHistory = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 homeViewModel.viewItemHistory(shareId, itemId)
                             }
                         },
                         onEdit = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 onNavigateEvent(HomeNavigation.EditLogin(shareId, itemId))
                             }
                         },
                         onClone = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 onNavigateEvent(HomeNavigation.CloneLogin(shareId, itemId))
                             }
@@ -358,7 +364,8 @@ fun HomeScreen(
                             }
                         },
                         onRemoveFromRecentSearch = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch {
                                     bottomSheetState.hide()
                                     homeViewModel.onClearRecentSearch(shareId, itemId)
@@ -384,29 +391,34 @@ fun HomeScreen(
                             }
                         },
                         onPinned = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 homeViewModel.pinItem(shareId, itemId)
                             }
                         },
                         onUnpinned = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 homeViewModel.unpinItem(shareId, itemId)
                             }
                         },
                         onViewHistory = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 homeViewModel.viewItemHistory(shareId, itemId)
                             }
                         },
                         onEdit = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 onNavigateEvent(HomeNavigation.EditAlias(shareId, itemId))
                             }
                         },
                         onMoveToTrash = remember {
-                            { itemUiModel ->
+                            {
+                                    itemUiModel ->
                                 when {
                                     homeUiState.shouldDisplayTrashAliasDialog(itemUiModel) -> {
                                         scope.launch { bottomSheetState.hide() }
@@ -424,7 +436,8 @@ fun HomeScreen(
                             }
                         },
                         onRemoveFromRecentSearch = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch {
                                     bottomSheetState.hide()
                                     homeViewModel.onClearRecentSearch(shareId, itemId)
@@ -451,29 +464,34 @@ fun HomeScreen(
                             }
                         },
                         onPinned = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 homeViewModel.pinItem(shareId, itemId)
                             }
                         },
                         onUnpinned = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 homeViewModel.unpinItem(shareId, itemId)
                             }
                         },
                         onViewHistory = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 homeViewModel.viewItemHistory(shareId, itemId)
                             }
                         },
                         onEdit = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 onNavigateEvent(HomeNavigation.EditNote(shareId, itemId))
                             }
                         },
                         onClone = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 onNavigateEvent(HomeNavigation.DuplicateNote(shareId, itemId))
                             }
@@ -486,7 +504,8 @@ fun HomeScreen(
                             }
                         },
                         onRemoveFromRecentSearch = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch {
                                     bottomSheetState.hide()
                                     homeViewModel.onClearRecentSearch(shareId, itemId)
@@ -522,29 +541,34 @@ fun HomeScreen(
                             }
                         },
                         onPinned = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 homeViewModel.pinItem(shareId, itemId)
                             }
                         },
                         onUnpinned = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 homeViewModel.unpinItem(shareId, itemId)
                             }
                         },
                         onViewHistory = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 homeViewModel.viewItemHistory(shareId, itemId)
                             }
                         },
                         onEdit = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 onNavigateEvent(HomeNavigation.EditCreditCard(shareId, itemId))
                             }
                         },
                         onClone = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch { bottomSheetState.hide() }
                                 onNavigateEvent(HomeNavigation.DuplicateCreditCard(shareId, itemId))
                             }
@@ -557,7 +581,8 @@ fun HomeScreen(
                             }
                         },
                         onRemoveFromRecentSearch = remember {
-                            { shareId, itemId ->
+                            {
+                                    shareId, itemId ->
                                 scope.launch {
                                     bottomSheetState.hide()
                                     homeViewModel.onClearRecentSearch(shareId, itemId)
@@ -703,7 +728,7 @@ fun HomeScreen(
                                     LoginIcon(
                                         text = item.contents.title,
                                         canLoadExternalImages = homeUiState.homeListUiState.canLoadExternalImages,
-                                        websites = contents.urls,
+                                        websites = contents.iconWebsites,
                                         packageName = packageName
                                     )
                                 }

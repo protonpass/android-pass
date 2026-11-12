@@ -45,6 +45,7 @@ import proton.android.pass.composecomponents.impl.utils.PassItemColors
 import proton.android.pass.domain.ItemDiffType
 import proton.android.pass.domain.Share
 import proton.android.pass.domain.ShareId
+import proton.android.pass.domain.iconWebsites
 
 @Composable
 internal fun PassItemDetailTitleRow(
@@ -136,7 +137,7 @@ internal fun PassItemDetailTitleRow(
                     size = 60,
                     shape = PassTheme.shapes.squircleMediumLargeShape,
                     text = itemContents.title,
-                    websites = itemContents.urls,
+                    websites = itemContents.iconWebsites,
                     packageName = itemContents.packageName,
                     canLoadExternalImages = canLoadExternalImages
                 )

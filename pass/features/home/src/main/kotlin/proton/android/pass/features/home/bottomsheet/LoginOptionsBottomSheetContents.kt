@@ -53,6 +53,7 @@ import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.ShareType
 import proton.android.pass.domain.UserId
+import proton.android.pass.domain.iconWebsites
 import proton.android.pass.features.home.R
 
 @ExperimentalMaterialApi
@@ -93,7 +94,7 @@ internal fun LoginOptionsBottomSheetContents(
                 LoginIcon(
                     text = contents.title,
                     canLoadExternalImages = canLoadExternalImages,
-                    websites = contents.urls,
+                    websites = contents.iconWebsites,
                     packageName = packageName
                 )
             }

@@ -20,6 +20,10 @@ package proton.android.pass.features.home.drawer.ui
 
 import proton.android.pass.domain.FolderId
 import proton.android.pass.domain.ShareId
+import proton.android.pass.domain.SharePermissionFlag
+import proton.android.pass.domain.Vault
+import proton.android.pass.domain.hasFlag
+import proton.android.pass.domain.toPermissions
 
 sealed interface HomeDrawerUiEvent {
 
@@ -61,4 +65,13 @@ sealed interface HomeDrawerUiEvent {
 
     @JvmInline
     value class OnCreateFolderClick(internal val shareId: ShareId) : HomeDrawerUiEvent
+}
+
+internal fun Vault.shareClickEvent(): HomeDrawerUiEvent {
+    val canInvite = role.toPermissions().hasFlag(SharePermissionFlag.Admin)
+    return if (shared || !canInvite) {
+        HomeDrawerUiEvent.OnManageVaultClick(shareId = shareId)
+    } else {
+        HomeDrawerUiEvent.OnShareVaultClick(shareId = shareId)
+    }
 }

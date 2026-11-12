@@ -161,11 +161,7 @@ internal fun HomeDrawerList(
                             .also(onUiEvent)
                     },
                     onShareClick = {
-                        if (vaultShare.vault.shared) {
-                            HomeDrawerUiEvent.OnManageVaultClick(shareId = vaultShare.vault.shareId)
-                        } else {
-                            HomeDrawerUiEvent.OnShareVaultClick(shareId = vaultShare.vault.shareId)
-                        }.also(onUiEvent)
+                        vaultShare.vault.shareClickEvent().also(onUiEvent)
                     },
                     onMenuOptionsClick = {
                         HomeDrawerUiEvent.OnVaultOptionsClick(shareId = vaultShare.vault.shareId)

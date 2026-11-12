@@ -87,6 +87,12 @@ class CanShareShareImpl @Inject constructor(
     }
 
     private fun getVaultCanShareStatus(vaultShare: Share.Vault, userPlan: Plan) = when {
+        !(vaultShare.isOwner || vaultShare.isAdmin) -> {
+            CanShareShareStatus.CannotShare(
+                reason = CanShareShareStatus.CannotShareReason.NotEnoughPermissions
+            )
+        }
+
         userPlan.isBusinessPlan -> {
             CanShareShareStatus.CanShare(invitesRemaining = vaultShare.remainingInvites)
         }
@@ -97,18 +103,8 @@ class CanShareShareImpl @Inject constructor(
             )
         }
 
-        vaultShare.isOwner -> {
-            CanShareShareStatus.CanShare(invitesRemaining = vaultShare.remainingInvites)
-        }
-
-        vaultShare.isAdmin -> {
-            CanShareShareStatus.CanShare(invitesRemaining = vaultShare.remainingInvites)
-        }
-
         else -> {
-            CanShareShareStatus.CannotShare(
-                reason = CanShareShareStatus.CannotShareReason.NotEnoughPermissions
-            )
+            CanShareShareStatus.CanShare(invitesRemaining = vaultShare.remainingInvites)
         }
     }
 

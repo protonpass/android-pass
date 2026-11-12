@@ -62,12 +62,13 @@ develocity {
 
 buildCache {
     local {
-        val cacheDir = if (isCI) {
-            File(rootDir, ".gradle/build-cache")
-        } else {
-            File(rootDir.parentFile, "protonpass-build-cache")
+        val customCacheDir = providers.gradleProperty("protonpass.buildCacheDir").orNull
+            ?: System.getenv("PROTONPASS_BUILD_CACHE_DIR")
+        directory = when {
+            isCI -> File(rootDir, ".gradle/build-cache")
+            !customCacheDir.isNullOrBlank() -> File(customCacheDir)
+            else -> File(rootDir.parentFile, "protonpass-build-cache")
         }
-        directory = cacheDir
     }
 }
 

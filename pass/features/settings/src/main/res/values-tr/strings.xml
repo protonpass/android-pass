@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">İndirme ilerleme bildirimlerinin görüntülenmesi için sistem ayarlarından bu uygulama için bildirimleri açmanız gerekir.</string>
   <string name="notification_permission_dialog_open_settings">Ayarları aç</string>
   <string name="notification_permission_dialog_cancel">İptal</string>
+  <string name="notification_permission_dialog_dont_ask_again">Bir daha sorma</string>
   <string name="attachment_config_dialog_title">İndirme seçenekleri</string>
   <string name="attachment_config_dialog_all_vaults">Tüm kasalar</string>
   <string name="attachment_config_dialog_select_vaults">İndirilecek kasaları seçin</string>

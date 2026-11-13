@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">გადმოწერის მიმდინარეობის გაფრთხილებების საცვენებლად სისტემის მორგები ფანჯარაში ამ აპლიკაციისთვის გაფრთხილებები უნდა ჩართოთ.</string>
   <string name="notification_permission_dialog_open_settings">მორგების ფანჯრის გახსნა</string>
   <string name="notification_permission_dialog_cancel">გაუქმება</string>
+  <string name="notification_permission_dialog_dont_ask_again">Don\'t ask again</string>
   <string name="attachment_config_dialog_title">გადმოწერის მორგება</string>
   <string name="attachment_config_dialog_all_vaults">ყველა საცავი</string>
   <string name="attachment_config_dialog_select_vaults">აირჩიეთ გადმოსაწერი საცავები</string>

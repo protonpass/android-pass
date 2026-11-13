@@ -45,6 +45,7 @@
   <string name="share_with_email_error">Ungültige E-Mail-Adresse</string>
   <string name="share_with_email_cannot_invite_outside_org">Du kannst keine Personen außerhalb deiner Organisation einladen, kontaktiere den Administrator für weitere Informationen</string>
   <string name="share_with_email_email_already_added">Du hast diese E-Mail-Adresse bereits hinzugefügt.</string>
+  <string name="share_with_email_email_already_invited">Diese Person hat bereits Zugriff oder eine ausstehende Einladung</string>
   <string name="share_permissions_title">Zugriffsstufe festlegen</string>
   <string name="sharing_reject_invitation">Einladung ablehnen</string>
   <string name="sharing_vault_invitation_title">Geteilte Tresoreinladung</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Weitere einladen…</string>
   <string name="sharing_snackbar_invite_accepted">Einladung angenommen</string>
   <string name="sharing_snackbar_invite_accept_error">Fehler beim Annehmen der Einladung.</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Diese Einladung ist nicht mehr gültig</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Die Einladung konnte nicht angenommen werden, da du bereits die zulässige Anzahl an Tresoren erreicht hast.</string>
   <string name="sharing_snackbar_invite_rejected">Einladung abgelehnt</string>
   <string name="sharing_snackbar_invite_reject_error">Fehler beim Ablehnen der Einladung.</string>

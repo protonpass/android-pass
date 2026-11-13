@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Για να εμφανίσετε ειδοποιήσεις προόδου λήψης, πρέπει να ενεργοποιήσετε τις ειδοποιήσεις για αυτήν την εφαρμογή στις ρυθμίσεις συστήματος.</string>
   <string name="notification_permission_dialog_open_settings">Άνοιγμα ρυθμίσεων</string>
   <string name="notification_permission_dialog_cancel">Ακύρωση</string>
+  <string name="notification_permission_dialog_dont_ask_again">Να μην ερωτηθώ ξανά</string>
   <string name="attachment_config_dialog_title">Επιλογές λήψης</string>
   <string name="attachment_config_dialog_all_vaults">Όλες οι κρύπτες</string>
   <string name="attachment_config_dialog_select_vaults">Επιλέξτε κρύπτες για λήψη</string>

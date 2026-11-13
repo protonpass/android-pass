@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">为了在通知中显示下载进度，您需要在系统设置中开启当前应用的通知权限。</string>
   <string name="notification_permission_dialog_open_settings">打开设置</string>
   <string name="notification_permission_dialog_cancel">取消</string>
+  <string name="notification_permission_dialog_dont_ask_again">Don\'t ask again</string>
   <string name="attachment_config_dialog_title">下载选项</string>
   <string name="attachment_config_dialog_all_vaults">所有保险库</string>
   <string name="attachment_config_dialog_select_vaults">Select vaults to download</string>

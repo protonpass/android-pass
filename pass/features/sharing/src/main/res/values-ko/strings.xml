@@ -42,6 +42,7 @@
   <string name="share_with_email_error">유효하지 않은 이메일 주소입니다.</string>
   <string name="share_with_email_cannot_invite_outside_org">조직으로 사용자를 초대할 수 없습니다. 더 자세한 내용은 관리자에게 문의하십시오.</string>
   <string name="share_with_email_email_already_added">이미 이 이메일 주소를 추가했습니다.</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">접근 수준 설정</string>
   <string name="sharing_reject_invitation">초대 거절</string>
   <string name="sharing_vault_invitation_title">공유된 금고 초대</string>
@@ -56,6 +57,7 @@
   <string name="sharing_invite_more">더 초대하기…</string>
   <string name="sharing_snackbar_invite_accepted">초대가 수락됨</string>
   <string name="sharing_snackbar_invite_accept_error">초대 수락 중 오류</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">금고 제한에 도달하여 초대를 수락할 수 없습니다.</string>
   <string name="sharing_snackbar_invite_rejected">초대가 거부됨</string>
   <string name="sharing_snackbar_invite_reject_error">초대 거부 중 오류</string>

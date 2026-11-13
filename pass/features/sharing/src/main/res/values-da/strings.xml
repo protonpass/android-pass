@@ -45,6 +45,7 @@
   <string name="share_with_email_error">Ugyldig e-mailadresse</string>
   <string name="share_with_email_cannot_invite_outside_org">Du kan ikke invitere folk uden for din organisation, kontakt administrator for mere info.</string>
   <string name="share_with_email_email_already_added">Du har allerede tilføjet denne e-mailadresse</string>
+  <string name="share_with_email_email_already_invited">Denne person har allerede adgang eller har en ventende invitation</string>
   <string name="share_permissions_title">Angiv adgangsniveau</string>
   <string name="sharing_reject_invitation">Afvis invitation</string>
   <string name="sharing_vault_invitation_title">Delte boks-invitation</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Inviter flere…</string>
   <string name="sharing_snackbar_invite_accepted">Invitation accepteret</string>
   <string name="sharing_snackbar_invite_accept_error">Fejl ved accept af invitationen</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Kunne ikke acceptere invitationen, da du har nået boksens grænse</string>
   <string name="sharing_snackbar_invite_rejected">Invitation afvist</string>
   <string name="sharing_snackbar_invite_reject_error">Fejl ved afvisning af invitationen</string>

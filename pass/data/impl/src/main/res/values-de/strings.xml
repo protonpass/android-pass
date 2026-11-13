@@ -20,6 +20,7 @@
   <string name="sync_channel">Synchronisieren</string>
   <string name="sync_channel_description">Benachrichtigungskanal für das Synchronisieren von Einträgen</string>
   <string name="syncing_vaults">Tresore und Einträge werden synchronisiert</string>
+  <string name="sync_remaining_data_refresh_error">Deine Einträge wurden synchronisiert, aber einige Daten konnten nicht aktualisiert werden</string>
   <string name="logging_out_free_users">Zusätzliche kostenlose Benutzer werden abgemeldet</string>
   <string name="attachment_download_channel">Anhang heruntergeladen</string>
   <string name="attachment_download_channel_description">Benachrichtigungskanal für das Herunterladen von Anhängen</string>

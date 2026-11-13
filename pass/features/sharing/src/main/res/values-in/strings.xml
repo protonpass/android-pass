@@ -42,6 +42,7 @@
   <string name="share_with_email_error">Alamat email tidak valid</string>
   <string name="share_with_email_cannot_invite_outside_org">Anda tidak dapat mengundang pengguna yang berada di luar organisasi Anda. Hubungi admin untuk informasi lebih lanjut</string>
   <string name="share_with_email_email_already_added">Anda telah menambahkan alamat email ini</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">Tentukan tingkat akses</string>
   <string name="sharing_reject_invitation">Tolak undangan</string>
   <string name="sharing_vault_invitation_title">Undangan brankas yang dibagikan</string>
@@ -56,6 +57,7 @@
   <string name="sharing_invite_more">Undang…</string>
   <string name="sharing_snackbar_invite_accepted">Undangan diterima</string>
   <string name="sharing_snackbar_invite_accept_error">Terjadi kesalahan menerima undangan</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Undangan tidak dapat diterima karena Anda telah mencapai batas jumlah brankas</string>
   <string name="sharing_snackbar_invite_rejected">Undangan ditolak</string>
   <string name="sharing_snackbar_invite_reject_error">Terjadi kesalahan menolak undangan</string>

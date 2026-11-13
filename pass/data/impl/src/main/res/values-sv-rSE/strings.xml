@@ -20,6 +20,7 @@
   <string name="sync_channel">Synkronisera</string>
   <string name="sync_channel_description">Aviseringskanal för objektsynkronisering</string>
   <string name="syncing_vaults">Synkroniserar valv och objekt</string>
+  <string name="sync_remaining_data_refresh_error">Dina objekt synkroniserades, men viss data kunde inte uppdateras</string>
   <string name="logging_out_free_users">Loggar ut extra gratisanvändare</string>
   <string name="attachment_download_channel">Attachment downloads</string>
   <string name="attachment_download_channel_description">Notifications channel for attachment downloads</string>

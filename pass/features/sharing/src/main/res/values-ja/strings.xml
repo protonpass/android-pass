@@ -42,6 +42,7 @@
   <string name="share_with_email_error">無効なメールアドレスです</string>
   <string name="share_with_email_cannot_invite_outside_org">組織外の人を招待することはできません。詳細については管理者にお問い合わせください。</string>
   <string name="share_with_email_email_already_added">このメールアドレスはすでに追加されています</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">アクセスレベルの設定</string>
   <string name="sharing_reject_invitation">招待を拒否する</string>
   <string name="sharing_vault_invitation_title">共有済み保管庫の招待</string>
@@ -56,6 +57,7 @@
   <string name="sharing_invite_more">もっと招待…</string>
   <string name="sharing_snackbar_invite_accepted">招待を受ける</string>
   <string name="sharing_snackbar_invite_accept_error">招待の受け入れエラー</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">保管庫の制限に達したため、招待を受け入れることができませんでした</string>
   <string name="sharing_snackbar_invite_rejected">招待を拒否</string>
   <string name="sharing_snackbar_invite_reject_error">招待の拒否エラー</string>

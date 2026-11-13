@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Per visualizzare le notifiche relative all\'avanzamento del download, è necessario abilitare le notifiche per questa app nelle impostazioni di sistema.</string>
   <string name="notification_permission_dialog_open_settings">Apri le impostazioni</string>
   <string name="notification_permission_dialog_cancel">Annulla</string>
+  <string name="notification_permission_dialog_dont_ask_again">Non chiederlo più</string>
   <string name="attachment_config_dialog_title">Opzioni di download</string>
   <string name="attachment_config_dialog_all_vaults">Tutte le casseforti</string>
   <string name="attachment_config_dialog_select_vaults">Seleziona la cassaforte da scaricare</string>

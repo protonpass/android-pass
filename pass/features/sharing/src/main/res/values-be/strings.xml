@@ -51,6 +51,7 @@
   <string name="share_with_email_error">Памылковы адрас электроннай пошты</string>
   <string name="share_with_email_cannot_invite_outside_org">У вас няма магчымасці запрашаць карыстальнікаў па-за межамі вашай арганізацыі. Звяжыцеся з адміністратарам, каб атрымаць дадатковыя звесткі</string>
   <string name="share_with_email_email_already_added">Вы ўжо дадавалі гэты адрас электроннай пошты</string>
+  <string name="share_with_email_email_already_invited">Гэта асоба ўжо мае доступ або чакае запрашэння</string>
   <string name="share_permissions_title">Задаць узровень доступу</string>
   <string name="sharing_reject_invitation">Адхіліць запрашэнне</string>
   <string name="sharing_vault_invitation_title">Запрашэнне да абагуленага сховішча</string>
@@ -65,6 +66,7 @@
   <string name="sharing_invite_more">Запрасіць больш…</string>
   <string name="sharing_snackbar_invite_accepted">Запрашэнне прынята</string>
   <string name="sharing_snackbar_invite_accept_error">Памылка прымання запрашэння</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Гэта запрашэнне больш не з\'яўляецца сапраўдным</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Немагчыма прыняць запрашэнне па той прычыне, што вы дасягнулі абмежавання ў сховішчы</string>
   <string name="sharing_snackbar_invite_rejected">Запрашэнне адхілена</string>
   <string name="sharing_snackbar_invite_reject_error">Памылка адхілення запрашэння</string>

@@ -20,6 +20,7 @@
   <string name="sync_channel">Eşitle</string>
   <string name="sync_channel_description">Ögelerin eşitlenmesi için bildirim kanalı</string>
   <string name="syncing_vaults">Kasalar ve ögeler eşitleniyor</string>
+  <string name="sync_remaining_data_refresh_error">Ögeleriniz eşitlendi ancak bazı veriler yenilenemedi.</string>
   <string name="logging_out_free_users">Ek ücretsiz kullanıcıların oturumu kapatılıyor</string>
   <string name="attachment_download_channel">Ek dosya indirmeleri</string>
   <string name="attachment_download_channel_description">Ek dosya indirmeleri için bildirim kanalı</string>

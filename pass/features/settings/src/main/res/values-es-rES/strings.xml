@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Para mostrar las notificaciones del progreso de la descarga, debes activar las notificaciones de esta app en los ajustes del sistema.</string>
   <string name="notification_permission_dialog_open_settings">Abrir ajustes</string>
   <string name="notification_permission_dialog_cancel">Cancelar</string>
+  <string name="notification_permission_dialog_dont_ask_again">No volver a preguntar</string>
   <string name="attachment_config_dialog_title">Opciones de descarga</string>
   <string name="attachment_config_dialog_all_vaults">Todas las cajas fuertes</string>
   <string name="attachment_config_dialog_select_vaults">Selecciona las cajas fuertes para descargar</string>

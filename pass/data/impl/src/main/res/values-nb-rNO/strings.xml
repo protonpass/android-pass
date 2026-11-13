@@ -20,6 +20,7 @@
   <string name="sync_channel">Synkroniser</string>
   <string name="sync_channel_description">Varslingskanal for elementsynkronisering</string>
   <string name="syncing_vaults">Synkroniserer hvelv og elementer</string>
+  <string name="sync_remaining_data_refresh_error">Elementene dine ble synkronisert, men enkelte data kunne ikke oppdateres</string>
   <string name="logging_out_free_users">Logger av ekstra gratis brukere</string>
   <string name="attachment_download_channel">Nedlasting av vedlegg</string>
   <string name="attachment_download_channel_description">Varslingskanal for nedlasting av vedlegg</string>

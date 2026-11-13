@@ -51,6 +51,7 @@
   <string name="share_with_email_error">Недійсна адреса електронної пошти</string>
   <string name="share_with_email_cannot_invite_outside_org">Ви не можете запрошувати людей поза вашою організацією, зв\'яжіться з адміністратором для отримання додаткової інформації</string>
   <string name="share_with_email_email_already_added">Ви вже додали цю поштову адресу</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">Задати рівень доступу</string>
   <string name="sharing_reject_invitation">Відхилити запрошення</string>
   <string name="sharing_vault_invitation_title">Запрошення до спільного сховища</string>
@@ -65,6 +66,7 @@
   <string name="sharing_invite_more">Запросити більше…</string>
   <string name="sharing_snackbar_invite_accepted">Запрошення прийнято</string>
   <string name="sharing_snackbar_invite_accept_error">Помилка приймання запрошення</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Не вдалося прийняти запрошення, оскільки ви досягли ліміту сховища</string>
   <string name="sharing_snackbar_invite_rejected">Запрошення відхилено</string>
   <string name="sharing_snackbar_invite_reject_error">Помилка відхилення запрошення</string>

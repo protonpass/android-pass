@@ -20,6 +20,7 @@
   <string name="sync_channel">Synkronoi</string>
   <string name="sync_channel_description">Ilmoituskanava kohteiden synkronointia varten</string>
   <string name="syncing_vaults">Holveja ja kohteita synkronoidaan</string>
+  <string name="sync_remaining_data_refresh_error">Your items were synced, but some data could not be refreshed</string>
   <string name="logging_out_free_users">Ylimääräisiä ilmaiskäyttäjiä kirjataan ulos</string>
   <string name="attachment_download_channel">Liitelataukset</string>
   <string name="attachment_download_channel_description">Notifications channel for attachment downloads</string>

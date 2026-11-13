@@ -45,6 +45,7 @@
   <string name="share_with_email_error">Ongeldig e-mailadres</string>
   <string name="share_with_email_cannot_invite_outside_org">U kunt geen mensen buiten uw organisatie uitnodigen, neem contact op met de beheerder voor meer informatie</string>
   <string name="share_with_email_email_already_added">U hebt dit e-mailadres al toegevoegd</string>
+  <string name="share_with_email_email_already_invited">Deze persoon heeft al toegang, of er is al een lopende uitnodiging</string>
   <string name="share_permissions_title">Stel toegangsniveau in</string>
   <string name="sharing_reject_invitation">Uitnodiging afwijzen</string>
   <string name="sharing_vault_invitation_title">Gedeelde kluis uitnodiging</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Meer uitnodigen…</string>
   <string name="sharing_snackbar_invite_accepted">Uitnodiging geaccepteerd</string>
   <string name="sharing_snackbar_invite_accept_error">Fout bij het accepteren van de uitnodiging</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Deze uitnodiging is niet langer geldig</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Kan de uitnodiging niet accepteren omdat u uw kluislimiet heeft bereikt</string>
   <string name="sharing_snackbar_invite_rejected">Uitnodiging afgewezen</string>
   <string name="sharing_snackbar_invite_reject_error">Fout bij het weigeren van de uitnodiging</string>

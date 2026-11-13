@@ -51,6 +51,7 @@
   <string name="share_with_email_error">Adres e-mail jest nieprawidłowy</string>
   <string name="share_with_email_cannot_invite_outside_org">Nie możesz zapraszać użytkowników spoza swojej organizacji. Skontaktuj się z administratorem, aby uzyskać więcej informacji</string>
   <string name="share_with_email_email_already_added">Ten adres e-mail został już dodany</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">Ustaw uprawnienia</string>
   <string name="sharing_reject_invitation">Odrzuć zaproszenie</string>
   <string name="sharing_vault_invitation_title">Zaproszenie do udostępnionego sejfu</string>
@@ -65,6 +66,7 @@
   <string name="sharing_invite_more">Zaproś więcej…</string>
   <string name="sharing_snackbar_invite_accepted">Zaproszenie zostało zaakceptowane</string>
   <string name="sharing_snackbar_invite_accept_error">Wystąpił błąd podczas akceptowania zaproszenia</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Nie można zaakceptować zaproszenia z powodu osiągnięcia limitu maksymalnej liczby sejfów</string>
   <string name="sharing_snackbar_invite_rejected">Zaproszenie zostało odrzucone</string>
   <string name="sharing_snackbar_invite_reject_error">Wystąpił błąd podczas odrzucania zaproszenia</string>

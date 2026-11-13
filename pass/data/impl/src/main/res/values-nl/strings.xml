@@ -20,6 +20,7 @@
   <string name="sync_channel">Synchroniseren</string>
   <string name="sync_channel_description">Notificatie kanaal voor item synchronisatie</string>
   <string name="syncing_vaults">Synchroniseer kluizen en items</string>
+  <string name="sync_remaining_data_refresh_error">Je items werden gesynchroniseerd, maar sommige data konden niet worden vernieuwd</string>
   <string name="logging_out_free_users">Extra gratis gebruikers uitloggen</string>
   <string name="attachment_download_channel">Bijlagen downloaden</string>
   <string name="attachment_download_channel_description">Meldingskanaal voor het downloaden van bijlagen</string>

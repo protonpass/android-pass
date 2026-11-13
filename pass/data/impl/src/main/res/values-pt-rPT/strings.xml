@@ -20,10 +20,11 @@
   <string name="sync_channel">Sincronizar</string>
   <string name="sync_channel_description">Canal de notificações para a sincronização de itens</string>
   <string name="syncing_vaults">A sincronizar de cofres e itens</string>
+  <string name="sync_remaining_data_refresh_error">Os seus itens foram sincronizados, mas não foi possível atualizar alguns dados</string>
   <string name="logging_out_free_users">A terminar a sessão dos utilizadores gratuitos adicionais</string>
   <string name="attachment_download_channel">Attachment downloads</string>
   <string name="attachment_download_channel_description">Notifications channel for attachment downloads</string>
-  <string name="downloading_attachments">Downloading attachments</string>
+  <string name="downloading_attachments">A transferir os anexos</string>
   <string name="downloading_attachments_progress" comment="%1$s is the download progress counter, e.g. 3 / 10">%1$s ficheiros</string>
   <string name="plan_subscription_auto_renews_monthly">Renovação automática da subscrição a %1$s/mês</string>
   <string name="plan_subscription_auto_renews_annual">Renovação automática da subscrição a %1$s/ano</string>

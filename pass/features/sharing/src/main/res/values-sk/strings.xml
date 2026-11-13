@@ -51,6 +51,7 @@
   <string name="share_with_email_error">Neplatná emailová adresa</string>
   <string name="share_with_email_cannot_invite_outside_org">Nemôžete pozvať ľudí mimo vašej organizácie, ďalšie informácie získate od správcu</string>
   <string name="share_with_email_email_already_added">Túto emailovú adresu už ste pridali</string>
+  <string name="share_with_email_email_already_invited">Táto osoba už má prístup alebo má nevybavenú pozvánku</string>
   <string name="share_permissions_title">Nastavte úroveň prístupu</string>
   <string name="sharing_reject_invitation">Odmietnuť pozvánku</string>
   <string name="sharing_vault_invitation_title">Pozvánka do zdieľaného trezora</string>
@@ -65,6 +66,7 @@
   <string name="sharing_invite_more">Pozvať ďalších…</string>
   <string name="sharing_snackbar_invite_accepted">Pozvánka prijatá</string>
   <string name="sharing_snackbar_invite_accept_error">Chyba pri prijatí pozvánky</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Táto pozvánka už nie je platná</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Pozvánku nebolo možné prijať, keďže ste dosiahli limit trezoru</string>
   <string name="sharing_snackbar_invite_rejected">Pozvánka odmietnutá</string>
   <string name="sharing_snackbar_invite_reject_error">Chyba pri odmietnutí pozvánky</string>

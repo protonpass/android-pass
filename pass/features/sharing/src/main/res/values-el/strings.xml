@@ -45,6 +45,7 @@
   <string name="share_with_email_error">Μη έγκυρη διεύθυνση email</string>
   <string name="share_with_email_cannot_invite_outside_org">Δεν μπορείτε να προσκαλέσετε άτομα εκτός του οργανισμού σας, επικοινωνήστε με το διαχειριστή για περισσότερες πληροφορίες</string>
   <string name="share_with_email_email_already_added">Έχετε ήδη προσθέσει αυτήν τη διεύθυνση ηλεκτρονικού ταχυδρομείου</string>
+  <string name="share_with_email_email_already_invited">Αυτό το άτομο έχει ήδη πρόσβαση ή εκκρεμή πρόσκληση</string>
   <string name="share_permissions_title">Ορισμός επιπέδου πρόσβασης</string>
   <string name="sharing_reject_invitation">Απόρριψη πρόσκλησης</string>
   <string name="sharing_vault_invitation_title">Πρόσκληση για κοινόχρηστη κρύπτη</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Προσκαλέστε περισσότερα…</string>
   <string name="sharing_snackbar_invite_accepted">Η πρόσκληση έγινε αποδεκτή</string>
   <string name="sharing_snackbar_invite_accept_error">Σφάλμα κατά την αποδοχή της πρόσκλησης</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Αυτή η πρόσκληση δεν είναι πλέον έγκυρη</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Δεν ήταν δυνατή η αποδοχή της πρόσκλησης καθώς έχετε συμπληρώσει το όριο κρυπτών</string>
   <string name="sharing_snackbar_invite_rejected">Η πρόσκληση απορρίφθηκε</string>
   <string name="sharing_snackbar_invite_reject_error">Σφάλμα κατά την απόρριψη της πρόσκλησης</string>

@@ -45,6 +45,7 @@
   <string name="share_with_email_error">Virheellinen sähköpostiosoite</string>
   <string name="share_with_email_cannot_invite_outside_org">Et voi kutsua henkilöitä organisaatiosi ulkopuolelta. Saat lisätietoja organisaatiosi ylläpidolta.</string>
   <string name="share_with_email_email_already_added">Olet jo lisännyt tämän sähköpostiosoitteen</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">Aseta käyttöoikeustaso</string>
   <string name="sharing_reject_invitation">Kieltäydy kutsusta</string>
   <string name="sharing_vault_invitation_title">Kutsu jaettuun holviin</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Kutsu lisää…</string>
   <string name="sharing_snackbar_invite_accepted">Kutsu hyväksytty</string>
   <string name="sharing_snackbar_invite_accept_error">Virhe hyväksyttäessä kutsua</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Kutsua ei voitu hyväksyä, koska olet saavuttanut holvien enimmäismäärän</string>
   <string name="sharing_snackbar_invite_rejected">Kieltäydytty</string>
   <string name="sharing_snackbar_invite_reject_error">Virhe kieltäydyttäessä</string>

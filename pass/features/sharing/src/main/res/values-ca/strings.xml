@@ -45,6 +45,7 @@
   <string name="share_with_email_error">L\'adreça de correu electrònic no és vàlida.</string>
   <string name="share_with_email_cannot_invite_outside_org">No podeu convidar persones de fora de la vostra organització. Contacteu amb l\'administrador per a obtenir més informació</string>
   <string name="share_with_email_email_already_added">Ja heu afegit aquesta adreça de correu electrònic</string>
+  <string name="share_with_email_email_already_invited">Aquesta persona ja té accés o una invitació pendent</string>
   <string name="share_permissions_title">Estableix el nivell d`accés</string>
   <string name="sharing_reject_invitation">Rebutja la invitació</string>
   <string name="sharing_vault_invitation_title">Invitació a una caixa forta compartida</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Convideu més persones...</string>
   <string name="sharing_snackbar_invite_accepted">Invitació acceptada</string>
   <string name="sharing_snackbar_invite_accept_error">S\'ha produït un error en acceptar la invitació</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Aquesta invitació ja no és vàlida</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">No s\'ha pogut acceptar la invitació perquè heu arribat al límit de caixes fortes</string>
   <string name="sharing_snackbar_invite_rejected">Invitació rebutjada</string>
   <string name="sharing_snackbar_invite_reject_error">S\'ha produït un error en rebutjar la invitació.</string>

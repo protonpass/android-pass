@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">To show download progress notifications, you need to enable notifications for this app in system settings.</string>
   <string name="notification_permission_dialog_open_settings">Mở cài đặt</string>
   <string name="notification_permission_dialog_cancel">Hủy bỏ</string>
+  <string name="notification_permission_dialog_dont_ask_again">Don\'t ask again</string>
   <string name="attachment_config_dialog_title">Download options</string>
   <string name="attachment_config_dialog_all_vaults">Tất cả két sắt</string>
   <string name="attachment_config_dialog_select_vaults">Select vaults to download</string>

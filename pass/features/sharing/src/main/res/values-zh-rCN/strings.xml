@@ -42,6 +42,7 @@
   <string name="share_with_email_error">邮箱地址无效</string>
   <string name="share_with_email_cannot_invite_outside_org">您不能邀请组织外的人员，请联系管理员获取更多信息</string>
   <string name="share_with_email_email_already_added">您已经添加了此邮箱地址</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">设置访问级别</string>
   <string name="sharing_reject_invitation">拒绝邀请</string>
   <string name="sharing_vault_invitation_title">共享保险库邀请</string>
@@ -56,6 +57,7 @@
   <string name="sharing_invite_more">邀请更多…</string>
   <string name="sharing_snackbar_invite_accepted">邀请已接受</string>
   <string name="sharing_snackbar_invite_accept_error">接受邀请时出错</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">由于您已达到保险库上限，因此无法接受邀请</string>
   <string name="sharing_snackbar_invite_rejected">邀请已拒绝</string>
   <string name="sharing_snackbar_invite_reject_error">拒绝邀请时出错</string>

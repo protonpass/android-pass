@@ -34,6 +34,6 @@
   </plurals>
   <string name="select_item_autosave_no_match">No matching items found.\nCreate a new one to save these credentials.</string>
   <string name="select_item_save_credential_title">Tallenna salasanakirjautumistieto</string>
-  <string name="select_item_save_credential_subtitle">Valitse tili, johon tallentaa kirjautumistiedot.</string>
+  <string name="select_item_save_credential_subtitle">Valitse tili, johon kirjautumistiedot tallennetaan.</string>
   <string name="select_item_save_credential_button">Valitse tili</string>
 </resources>

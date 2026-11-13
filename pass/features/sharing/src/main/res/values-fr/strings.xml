@@ -45,6 +45,7 @@
   <string name="share_with_email_error">L\'adresse e-mail n\'est pas valide.</string>
   <string name="share_with_email_cannot_invite_outside_org">Vous ne pouvez pas inviter des personnes extérieures à votre organisation. Contactez l\'administrateur pour plus d\'informations.</string>
   <string name="share_with_email_email_already_added">Vous avez déjà ajouté cette adresse e-mail.</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">Définir le niveau d\'accès</string>
   <string name="sharing_reject_invitation">Refuser l\'invitation</string>
   <string name="sharing_vault_invitation_title">Invitation à un coffre-fort partagé</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Invitez plus de personnes…</string>
   <string name="sharing_snackbar_invite_accepted">Invitation acceptée</string>
   <string name="sharing_snackbar_invite_accept_error">Une erreur s\'est produite lors de l\'acceptation de l\'invitation.</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Cette invitation n\'est plus valide.</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">L\'invitation n\'a pu être acceptée, vous avez atteint la limite du coffre-fort.</string>
   <string name="sharing_snackbar_invite_rejected">Invitation refusée</string>
   <string name="sharing_snackbar_invite_reject_error">Une erreur s\'est produite lors du refus de l\'invitation.</string>

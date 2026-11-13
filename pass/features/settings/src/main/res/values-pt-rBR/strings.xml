@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Para mostrar notificações de progresso de baixar, você precisa habilitar as notificações para este aplicativo nas configurações do sistema.</string>
   <string name="notification_permission_dialog_open_settings">Abrir configurações</string>
   <string name="notification_permission_dialog_cancel">Cancelar</string>
+  <string name="notification_permission_dialog_dont_ask_again">Não perguntar novamente</string>
   <string name="attachment_config_dialog_title">Opções de download</string>
   <string name="attachment_config_dialog_all_vaults">Todos os cofres</string>
   <string name="attachment_config_dialog_select_vaults">Selecionar cofres para baixar</string>

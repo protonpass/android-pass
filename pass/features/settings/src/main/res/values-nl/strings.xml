@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Om meldingen over de downloadvoortgang te tonen, moet u meldingen voor deze app inschakelen in de systeeminstellingen.</string>
   <string name="notification_permission_dialog_open_settings">Instellingen openen</string>
   <string name="notification_permission_dialog_cancel">Annuleer</string>
+  <string name="notification_permission_dialog_dont_ask_again">Niet opnieuw vragen</string>
   <string name="attachment_config_dialog_title">Downloadopties</string>
   <string name="attachment_config_dialog_all_vaults">Alle kluizen</string>
   <string name="attachment_config_dialog_select_vaults">Selecteer kluizen om te downloaden</string>

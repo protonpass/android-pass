@@ -45,6 +45,7 @@
   <string name="share_with_email_error">La dirección de correo electrónico no es válida.</string>
   <string name="share_with_email_cannot_invite_outside_org">No puedes invitar personas fuera de tu organización. Contacta con el administrador para más información.</string>
   <string name="share_with_email_email_already_added">Ya has añadido a esta dirección de correo electrónico.</string>
+  <string name="share_with_email_email_already_invited">Esta persona ya tiene acceso o una invitación pendiente</string>
   <string name="share_permissions_title">Configurar el nivel de acceso</string>
   <string name="sharing_reject_invitation">Rechazar la invitación</string>
   <string name="sharing_vault_invitation_title">Invitación a una caja fuerte compartida</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Invita más personas…</string>
   <string name="sharing_snackbar_invite_accepted">Invitación aceptada</string>
   <string name="sharing_snackbar_invite_accept_error">Error al aceptar la invitación</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Esta invitación ya no es válida</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">No se ha podido aceptar la invitación porque has alcanzado el límite de la bóveda.</string>
   <string name="sharing_snackbar_invite_rejected">Invitación rechazada</string>
   <string name="sharing_snackbar_invite_reject_error">Error al rechazar la invitación</string>

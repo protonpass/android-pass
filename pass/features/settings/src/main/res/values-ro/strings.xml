@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Pentru a afișa notificări privind progresul descărcării, trebuie să activați notificările pentru această aplicație în setările de sistem.</string>
   <string name="notification_permission_dialog_open_settings">Deschidere setări</string>
   <string name="notification_permission_dialog_cancel">Anulare</string>
+  <string name="notification_permission_dialog_dont_ask_again">Nu mai întreba</string>
   <string name="attachment_config_dialog_title">Opțiuni de descărcare</string>
   <string name="attachment_config_dialog_all_vaults">Toate seifurile</string>
   <string name="attachment_config_dialog_select_vaults">Selectați seifurile de descărcat</string>

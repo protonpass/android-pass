@@ -20,6 +20,7 @@
   <string name="sync_channel">Συγχρονισμός</string>
   <string name="sync_channel_description">Κανάλι ειδοποιήσεων για συγχρονισμό στοιχείων</string>
   <string name="syncing_vaults">Συγχρονισμός κρυπτών και στοιχείων</string>
+  <string name="sync_remaining_data_refresh_error">Τα στοιχεία σας συγχρονίστηκαν, αλλά ορισμένα δεδομένα δεν ήταν δυνατό να ανανεωθούν</string>
   <string name="logging_out_free_users">Αποσύνδεση επιπλέον δωρεάν χρηστών</string>
   <string name="attachment_download_channel">Λήψεις συνημμένων</string>
   <string name="attachment_download_channel_description">Κανάλι ειδοποιήσεων για λήψεις συνημμένων</string>

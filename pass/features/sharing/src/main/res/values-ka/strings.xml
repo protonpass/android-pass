@@ -45,6 +45,7 @@
   <string name="share_with_email_error">არასწორი ელფოსტის მისამართი</string>
   <string name="share_with_email_cannot_invite_outside_org">თქვენი ორგანიზაციის გარედან ხალხს ვერ მოიწვევთ. მეტი დეტალებისთვის დაუკავშირდით ადმინისტრატორს</string>
   <string name="share_with_email_email_already_added">ეს ელფოსტის მისამართი უკვე დაამატეთ</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">წვდომის დონის დაყენება</string>
   <string name="sharing_reject_invitation">მოსაწვევის უარყოფა</string>
   <string name="sharing_vault_invitation_title">გაზიარებული საცავის მოსაწვევი</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">მეტის მოწვევა…</string>
   <string name="sharing_snackbar_invite_accepted">მოწვევა მიღებულია</string>
   <string name="sharing_snackbar_invite_accept_error">მოსაწვევის დათანხმების შეცდომა</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">მოსაწვევს ვერ დავეთნახმე, რადგან საცავების ზღვარს მიაღწიეთ</string>
   <string name="sharing_snackbar_invite_rejected">მოწვევა უარყოფილია</string>
   <string name="sharing_snackbar_invite_reject_error">მოსაწვევის უარყოფის შეცდომა</string>

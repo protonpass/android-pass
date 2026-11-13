@@ -48,6 +48,7 @@
   <string name="share_with_email_error">Adresă de e-mail nevalidă.</string>
   <string name="share_with_email_cannot_invite_outside_org">Nu puteți invita persoane din afara organizației proprii. Contactați administratorul pentru mai multe informații.</string>
   <string name="share_with_email_email_already_added">Deja ați adăugat această adresă de e-mail.</string>
+  <string name="share_with_email_email_already_invited">Această persoană are deja acces sau o invitație în așteptare.</string>
   <string name="share_permissions_title">Setare nivel de acces</string>
   <string name="sharing_reject_invitation">Refuzare invitație</string>
   <string name="sharing_vault_invitation_title">Invitație seif partajat</string>
@@ -62,6 +63,7 @@
   <string name="sharing_invite_more">Invitare mai mulți...</string>
   <string name="sharing_snackbar_invite_accepted">Invitație acceptată</string>
   <string name="sharing_snackbar_invite_accept_error">Eroare la acceptarea invitației.</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Această invitație nu mai este validă.</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Nu s-a putut deschide invitația deoarece v-ați atins limita seifului.</string>
   <string name="sharing_snackbar_invite_rejected">Invitație refuzată</string>
   <string name="sharing_snackbar_invite_reject_error">Eroare la refuzarea invitației.</string>

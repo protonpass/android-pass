@@ -36,7 +36,7 @@
   <string name="settings_preference_display_autofill_pinning">Kiinnitetyt kohteet näkyvät aina automaattitäytön aikana</string>
   <string name="view_logs_title">Näytä lokitiedot</string>
   <string name="view_logs_clear_logs">Tyhjennä lokitiedot</string>
-  <string name="view_logs_clear_logs_confirmation_title">Tyhjennä lokitiedot?</string>
+  <string name="view_logs_clear_logs_confirmation_title">Tyhjennetäänkö lokitiedot?</string>
   <string name="view_logs_clear_logs_confirmation_message">This will permanently delete the logs currently shown on this device.</string>
   <string name="view_logs_share_logs">Jaa lokitiedot</string>
   <string name="view_logs_load_older_logs">Lataa vanhemmat lokitiedot</string>
@@ -60,11 +60,12 @@
   <string name="settings_offline_attachments_section_title">Offline attachments</string>
   <string name="settings_offline_attachments_download_all">Make attachments available offline</string>
   <string name="settings_offline_attachments_cellular">Download also on cellular data</string>
-  <string name="settings_offline_attachments_download_status">Download status</string>
+  <string name="settings_offline_attachments_download_status">Lataustila</string>
   <string name="notification_permission_dialog_title">Notification permission required</string>
   <string name="notification_permission_dialog_message">To show download progress notifications, you need to enable notifications for this app in system settings.</string>
   <string name="notification_permission_dialog_open_settings">Avaa asetukset</string>
   <string name="notification_permission_dialog_cancel">Peruuta</string>
+  <string name="notification_permission_dialog_dont_ask_again">Don\'t ask again</string>
   <string name="attachment_config_dialog_title">Latausvaihtoehdot</string>
   <string name="attachment_config_dialog_all_vaults">Kaikki holvit</string>
   <string name="attachment_config_dialog_select_vaults">Valitse ladattavat holvit</string>

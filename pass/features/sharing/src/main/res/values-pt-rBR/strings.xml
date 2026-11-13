@@ -45,6 +45,7 @@
   <string name="share_with_email_error">O endereço de e-mail não é válido.</string>
   <string name="share_with_email_cannot_invite_outside_org">Você não pode convidar pessoas fora da sua organização, entre em contato com o administrador para mais informações</string>
   <string name="share_with_email_email_already_added">Você já adicionou esse endereço de e-mail</string>
+  <string name="share_with_email_email_already_invited">Essa pessoa já tem acesso ou um convite pendente</string>
   <string name="share_permissions_title">Definir nível de acesso</string>
   <string name="sharing_reject_invitation">Recusar convite</string>
   <string name="sharing_vault_invitation_title">Convite de cofre compartilhado</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Convide mais…</string>
   <string name="sharing_snackbar_invite_accepted">Convite aceito</string>
   <string name="sharing_snackbar_invite_accept_error">Erro ao aceitar o convite.</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Este convite não é mais válido</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Não foi possível aceitar o convite porque você atingiu o limite do cofre</string>
   <string name="sharing_snackbar_invite_rejected">Convite rejeitado</string>
   <string name="sharing_snackbar_invite_reject_error">Erro ao rejeitar o convite.</string>

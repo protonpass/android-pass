@@ -18,7 +18,7 @@
   <string name="password_words_separator_icon">Salasanan sanojen erotin</string>
   <string name="password_history_title">Luodut salasanat</string>
   <string name="password_history_empty">Ei historiaa</string>
-  <string name="password_history_description">Luodut salasanat tallenetaan kahden viikon ajaksi.</string>
+  <string name="password_history_description">Luodut salasanat tallennetaan kahden viikon ajaksi.</string>
   <string name="password_history_today">Tänään, %s</string>
   <string name="password_history_yesterday">Eilen, %s</string>
   <string name="password_history_before_yesterday">%d päivää sitten, %s</string>

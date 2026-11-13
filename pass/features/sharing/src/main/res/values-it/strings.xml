@@ -45,6 +45,7 @@
   <string name="share_with_email_error">Indirizzo email non valido</string>
   <string name="share_with_email_cannot_invite_outside_org">Non puoi invitare persone esterne all\'organizzazione. Contatta l\'amministratore per maggiori informazioni.</string>
   <string name="share_with_email_email_already_added">Indirizzo email già aggiunto</string>
+  <string name="share_with_email_email_already_invited">Questa persona ha già effettuato l\'accesso o ha un invito in attesa di conferma</string>
   <string name="share_permissions_title">Imposta il livello di accesso</string>
   <string name="sharing_reject_invitation">Rifiuta l\'invito</string>
   <string name="sharing_vault_invitation_title">Invito alla cassaforte condivisa</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Invita altri...</string>
   <string name="sharing_snackbar_invite_accepted">Invito accettato</string>
   <string name="sharing_snackbar_invite_accept_error">Accettazione dell\'invito non riuscita</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Questo invito non è più valido</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Impossibile accettare l\'invito poiché hai raggiunto il limite di casseforti</string>
   <string name="sharing_snackbar_invite_rejected">Invito rifiutato</string>
   <string name="sharing_snackbar_invite_reject_error">Rifiuto dell\'invito non riuscito</string>

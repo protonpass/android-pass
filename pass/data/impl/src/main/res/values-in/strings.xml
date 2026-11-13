@@ -20,6 +20,7 @@
   <string name="sync_channel">Sinkronkan</string>
   <string name="sync_channel_description">Kanal notifikasi untuk proses sinkronisasi item</string>
   <string name="syncing_vaults">Menyinkronkan brankas dan item</string>
+  <string name="sync_remaining_data_refresh_error">Your items were synced, but some data could not be refreshed</string>
   <string name="logging_out_free_users">Mengeluarkan pengguna gratis tambahan</string>
   <string name="attachment_download_channel">Attachment downloads</string>
   <string name="attachment_download_channel_description">Notifications channel for attachment downloads</string>

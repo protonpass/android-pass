@@ -20,6 +20,7 @@
   <string name="sync_channel">Синхронизировать</string>
   <string name="sync_channel_description">Канал уведомлений для синхронизации элементов</string>
   <string name="syncing_vaults">Синхронизация хранилищ и элементов</string>
+  <string name="sync_remaining_data_refresh_error">Your items were synced, but some data could not be refreshed</string>
   <string name="logging_out_free_users">Выход дополнительных бесплатных пользователей</string>
   <string name="attachment_download_channel">Attachment downloads</string>
   <string name="attachment_download_channel_description">Notifications channel for attachment downloads</string>

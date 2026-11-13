@@ -20,6 +20,7 @@
   <string name="sync_channel">Synk</string>
   <string name="sync_channel_description">Notifikationskanal for elementsynkronisering</string>
   <string name="syncing_vaults">Synkroniserer bokse og elementer</string>
+  <string name="sync_remaining_data_refresh_error">Dine elementer blev synkroniseret, men nogle data kunne ikke opdateres</string>
   <string name="logging_out_free_users">Ekstra gratis brugere logges ud</string>
   <string name="attachment_download_channel">Downloads af vedhæftninger</string>
   <string name="attachment_download_channel_description">Notifikationskanal til download af vedhæftninger</string>

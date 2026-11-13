@@ -35,8 +35,8 @@
   <string name="bottomsheet_create_folder">Criar uma pasta</string>
   <string name="folder_tree_create_folder">Criar uma pasta</string>
   <string name="bottomsheet_rename_folder">Alterar o nome</string>
-  <string name="bottomsheet_create_sub_folder">Create sub-folder</string>
-  <string name="bottomsheet_move_folder">Move folder</string>
+  <string name="bottomsheet_create_sub_folder">Criar subpasta</string>
+  <string name="bottomsheet_move_folder">Mover pasta</string>
   <string name="bottomsheet_move_all_items_in_folder">Mover todos os itens</string>
   <string name="bottomsheet_copy_item_note">Copiar nota</string>
   <string name="bottomsheet_delete_permanently">Eliminar permanentemente</string>
@@ -87,7 +87,7 @@
   <string name="bottom_bar_add_item_icon_content_description">Adicionar um item</string>
   <string name="bottom_bar_profile_icon_content_description">Perfil</string>
   <string name="bottom_bar_security_center_icon_content_description">Centro de segurança</string>
-  <string name="bottom_bar_explore_icon_content_description">Explore</string>
+  <string name="bottom_bar_explore_icon_content_description">Explorar</string>
   <!-- List group by most recents -->
   <string name="most_recent_today">Hoje</string>
   <string name="most_recent_yesterday">Ontem</string>

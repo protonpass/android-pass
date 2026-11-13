@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Pour afficher les notifications indiquant la progression du téléchargement, vous devez activer les notifications pour cette application dans les paramètres système.</string>
   <string name="notification_permission_dialog_open_settings">Ouvrir les paramètres</string>
   <string name="notification_permission_dialog_cancel">Annuler</string>
+  <string name="notification_permission_dialog_dont_ask_again">Ne plus demander</string>
   <string name="attachment_config_dialog_title">Options de téléchargement</string>
   <string name="attachment_config_dialog_all_vaults">Tous les coffres-forts</string>
   <string name="attachment_config_dialog_select_vaults">Sélectionnez les coffres-forts à télécharger</string>

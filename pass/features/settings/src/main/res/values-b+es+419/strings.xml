@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Para mostrar notificaciones de progreso de la descarga, necesita activar las notificaciones de esta aplicación en los ajustes del sistema.</string>
   <string name="notification_permission_dialog_open_settings">Abrir los ajustes</string>
   <string name="notification_permission_dialog_cancel">Cancelar</string>
+  <string name="notification_permission_dialog_dont_ask_again">No volver a preguntar</string>
   <string name="attachment_config_dialog_title">Opciones de descarga</string>
   <string name="attachment_config_dialog_all_vaults">Todas las bóvedas</string>
   <string name="attachment_config_dialog_select_vaults">Seleccione las bóvedas a descargar</string>

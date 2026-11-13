@@ -20,6 +20,7 @@
   <string name="sync_channel">Sincronizar</string>
   <string name="sync_channel_description">Canal de notificaciones para sincronización de elementos</string>
   <string name="syncing_vaults">Sincronizando bóvedas y elementos</string>
+  <string name="sync_remaining_data_refresh_error">Sus elementos se sincronizaron, pero algunos datos no se pudieron actualizar</string>
   <string name="logging_out_free_users">Cerrando sesión de usuarios gratuitos adicionales</string>
   <string name="attachment_download_channel">Descargas de adjuntos</string>
   <string name="attachment_download_channel_description">Canal de notificaciones de descargas de adjuntos</string>

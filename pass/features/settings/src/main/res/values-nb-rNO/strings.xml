@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">For å vise nedlastingsprogresjonsvarsler, må du aktivere varsler for denne appen i systeminnstillingene.</string>
   <string name="notification_permission_dialog_open_settings">Åpne innstillinger</string>
   <string name="notification_permission_dialog_cancel">Avbryt</string>
+  <string name="notification_permission_dialog_dont_ask_again">Ikke spør igjen</string>
   <string name="attachment_config_dialog_title">Alternativer for nedlasting</string>
   <string name="attachment_config_dialog_all_vaults">Alle hvelv</string>
   <string name="attachment_config_dialog_select_vaults">Velg hvelv å laste ned</string>

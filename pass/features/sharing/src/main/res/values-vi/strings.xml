@@ -42,6 +42,7 @@
   <string name="share_with_email_error">Địa chỉ email không hợp lệ</string>
   <string name="share_with_email_cannot_invite_outside_org">Không thể mời người dùng bên ngoài tổ chức, liên hệ quản lí để tìm hiểu thêm</string>
   <string name="share_with_email_email_already_added">Bạn đã thêm email này rồi</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">Thiết lập cấp độ truy cập</string>
   <string name="sharing_reject_invitation">Từ chối lời mời</string>
   <string name="sharing_vault_invitation_title">Lời mời chia sẻ dùng két sắt</string>
@@ -56,6 +57,7 @@
   <string name="sharing_invite_more">Mời thêm...</string>
   <string name="sharing_snackbar_invite_accepted">Đã chấp nhận lời mời</string>
   <string name="sharing_snackbar_invite_accept_error">Lỗi khi chấp nhận lời mời</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Không thể chấp nhận lời mời vì bạn đã đạt đến số lượng két sắt tối đa</string>
   <string name="sharing_snackbar_invite_rejected">Đã từ chối lời mời</string>
   <string name="sharing_snackbar_invite_reject_error">Lỗi khi từ chối lời mời</string>

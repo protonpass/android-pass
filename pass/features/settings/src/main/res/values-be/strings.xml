@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Вам неабходна ўключыць апавяшчэнні для гэтай праграмы ў наладах сістэмы, каб адлюстраваць апавяшчэнні хода выканання спамповак.</string>
   <string name="notification_permission_dialog_open_settings">Адкрыць налады</string>
   <string name="notification_permission_dialog_cancel">Скасаваць</string>
+  <string name="notification_permission_dialog_dont_ask_again">Больш не пытаць</string>
   <string name="attachment_config_dialog_title">Параметры спампоўвання</string>
   <string name="attachment_config_dialog_all_vaults">Усе сховішчы</string>
   <string name="attachment_config_dialog_select_vaults">Выберыце сховішчы для спампоўвання</string>

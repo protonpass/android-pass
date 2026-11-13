@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">다운로드 진행 여부를 표시하기 위해 시스템 설정에서 이 앱의 알림을 허용해야 합니다.</string>
   <string name="notification_permission_dialog_open_settings">설정 열기</string>
   <string name="notification_permission_dialog_cancel">취소</string>
+  <string name="notification_permission_dialog_dont_ask_again">Don\'t ask again</string>
   <string name="attachment_config_dialog_title">다운로드 옵션</string>
   <string name="attachment_config_dialog_all_vaults">전체 금고</string>
   <string name="attachment_config_dialog_select_vaults">다운로드할 금고 선택</string>

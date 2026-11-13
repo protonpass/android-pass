@@ -45,6 +45,7 @@
   <string name="share_with_email_error">Érvénytelen e-mail cím</string>
   <string name="share_with_email_cannot_invite_outside_org">Nem hívhat meg embereket a szervezetén kívül, lépjen kapcsolatba a szervezet adminisztrátorával</string>
   <string name="share_with_email_email_already_added">Ezt az e-mail címet már hozzáadta</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">Elérési szint megadása</string>
   <string name="sharing_reject_invitation">Meghívó elutasítása</string>
   <string name="sharing_vault_invitation_title">Megosztott tároló értesítés</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Tőbb meghívása…</string>
   <string name="sharing_snackbar_invite_accepted">Meghívás elfogadva</string>
   <string name="sharing_snackbar_invite_accept_error">Hiba a meghívás elfogadásakor</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Nem sikerült a meghívás elfogadása, mert elérte a tárolók maximális számát</string>
   <string name="sharing_snackbar_invite_rejected">Meghívás elutasítva</string>
   <string name="sharing_snackbar_invite_reject_error">Hiba a meghívás elutasításakor</string>

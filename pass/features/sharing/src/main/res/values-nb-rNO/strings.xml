@@ -45,6 +45,7 @@
   <string name="share_with_email_error">Ugyldig e-postadresse</string>
   <string name="share_with_email_cannot_invite_outside_org">Du kan ikke invitere personer utenfor organisasjonen, kontakt administrator for mer informasjon.</string>
   <string name="share_with_email_email_already_added">Du har allerede lagt til denne e-postadressen</string>
+  <string name="share_with_email_email_already_invited">Denne personen har allerede tilgang eller en ventende invitasjon</string>
   <string name="share_permissions_title">Sett tilgangsnivå</string>
   <string name="sharing_reject_invitation">Avslå invitasjonen</string>
   <string name="sharing_vault_invitation_title">Delt hvelvinvitasjon</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Inviter flere...</string>
   <string name="sharing_snackbar_invite_accepted">Invitasjon godtatt</string>
   <string name="sharing_snackbar_invite_accept_error">Feil under godkjenning av invitasjonen</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Denne invitasjonen er ikke lenger gyldig</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Kunne ikke godta invitasjonen da du har nådd hvelvgrensen.</string>
   <string name="sharing_snackbar_invite_rejected">Invitasjon avslått</string>
   <string name="sharing_snackbar_invite_reject_error">Feil under avvisning av invitasjonen</string>

@@ -65,6 +65,7 @@
   <string name="notification_permission_dialog_message">Ak chcete, aby sa zobrazovali upozornenia o priebehu sťahovania, musíte v systémových nastaveniach povoliť notifikácie pre túto aplikáciu.</string>
   <string name="notification_permission_dialog_open_settings">Otvoriť nastavenia</string>
   <string name="notification_permission_dialog_cancel">Zrušiť</string>
+  <string name="notification_permission_dialog_dont_ask_again">Viac sa nepýtať</string>
   <string name="attachment_config_dialog_title">Možnosti sťahovania</string>
   <string name="attachment_config_dialog_all_vaults">Všetky trezory</string>
   <string name="attachment_config_dialog_select_vaults">Vyberte trezory na stiahnutie</string>

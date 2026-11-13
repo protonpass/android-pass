@@ -27,7 +27,7 @@
   <string name="migrate_dissolve_folder_dialog_confirm">Siirrä</string>
   <plurals name="migrate_disabled_folder_reason_same_folder">
     <item quantity="one">Kohde on jo tässä kansiossa</item>
-    <item quantity="other">%d items are already in this folder</item>
+    <item quantity="other">%d kohdetta on jo tässä kansiossa</item>
   </plurals>
   <string name="migrate_disabled_folder_reason_same_location">Tämä kansio on jo tässä sijainnissa</string>
   <string name="migrate_disabled_folder_reason_being_moved">Tätä kansiota siirretään</string>

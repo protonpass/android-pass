@@ -45,6 +45,7 @@
   <string name="share_with_email_error">Ogiltig e-postadress</string>
   <string name="share_with_email_cannot_invite_outside_org">Du kan inte bjuda in personer utanför din organisation, kontakta administratören för mer information</string>
   <string name="share_with_email_email_already_added">Du har redan lagt till denna e-postadress</string>
+  <string name="share_with_email_email_already_invited">Den här personen har redan åtkomst eller en utestående inbjudan</string>
   <string name="share_permissions_title">Ställ in åtkomstnivå</string>
   <string name="sharing_reject_invitation">Avböj inbjudan</string>
   <string name="sharing_vault_invitation_title">Delad valvinbjudan</string>
@@ -59,6 +60,7 @@
   <string name="sharing_invite_more">Bjud in fler…</string>
   <string name="sharing_snackbar_invite_accepted">Inbjudan accepterad</string>
   <string name="sharing_snackbar_invite_accept_error">Det gick inte acceptera inbjudan</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Den här inbjudan är inte längre giltig</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Kunde inte acceptera inbjudan eftersom du har nått valvgränsen</string>
   <string name="sharing_snackbar_invite_rejected">Inbjudan avvisad</string>
   <string name="sharing_snackbar_invite_reject_error">Det gick inte avvisa inbjudan</string>

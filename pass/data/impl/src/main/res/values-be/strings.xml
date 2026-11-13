@@ -20,6 +20,7 @@
   <string name="sync_channel">Сінхранізацыя</string>
   <string name="sync_channel_description">Канал апавяшчэнняў для сінхранізацыі элементаў</string>
   <string name="syncing_vaults">Сінхранізацыя сховішчаў і элементаў</string>
+  <string name="sync_remaining_data_refresh_error">Вашы элементы былі сінхранізаваны, але некаторыя даныя не ўдалося абнавіць</string>
   <string name="logging_out_free_users">Адбываецца выхад з сістэмы дадатковых бясплатных карыстальнікаў</string>
   <string name="attachment_download_channel">Укладанні для спампоўвання</string>
   <string name="attachment_download_channel_description">Канал апавяшчэнняў для спампоўвання далучэнняў</string>

@@ -51,6 +51,7 @@
   <string name="share_with_email_error">Neveljaven e-poštni naslov</string>
   <string name="share_with_email_cannot_invite_outside_org">Ne morete povabiti ljudi izven vaše organizacije, za več informacij se obrnite na skrbnika.</string>
   <string name="share_with_email_email_already_added">Ta e-poštni naslov ste že dodali</string>
+  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
   <string name="share_permissions_title">Nastavite raven dostopa</string>
   <string name="sharing_reject_invitation">Zavrni povabilo</string>
   <string name="sharing_vault_invitation_title">Vabilo v skupni trezor</string>
@@ -65,6 +66,7 @@
   <string name="sharing_invite_more">Povabite več …</string>
   <string name="sharing_snackbar_invite_accepted">Povabilo sprejeto</string>
   <string name="sharing_snackbar_invite_accept_error">Napaka pri sprejemanju povabila</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Povabila ni bilo mogoče sprejeti, ker ste dosegli omejitev trezorja</string>
   <string name="sharing_snackbar_invite_rejected">Povabilo zavrnjeno</string>
   <string name="sharing_snackbar_invite_reject_error">Napaka pri zavrnitvi povabila</string>

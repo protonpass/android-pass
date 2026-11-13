@@ -20,6 +20,7 @@
   <string name="sync_channel">同期</string>
   <string name="sync_channel_description">アイテム同期用の通知チャネル</string>
   <string name="syncing_vaults">保管庫とアイテムの同期</string>
+  <string name="sync_remaining_data_refresh_error">Your items were synced, but some data could not be refreshed</string>
   <string name="logging_out_free_users">余分な無料ユーザーをログアウト</string>
   <string name="attachment_download_channel">Attachment downloads</string>
   <string name="attachment_download_channel_description">Notifications channel for attachment downloads</string>

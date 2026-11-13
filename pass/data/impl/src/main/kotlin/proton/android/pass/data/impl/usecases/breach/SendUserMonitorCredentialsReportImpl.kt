@@ -68,7 +68,7 @@ class SendUserMonitorCredentialsReportImpl @Inject constructor(
             }
             .filter { (_, plan) -> plan.isBusinessPlan }
             .associate { (userId, _) ->
-                val shares = observeAllShares(userId, includeHidden = false)
+                val shares = observeAllShares(userId, includeHidden = true)
                     .map { it.filter(Share::isOwner).map(Share::id) }
                     .firstOrNull()
                     .orEmpty()
@@ -78,7 +78,7 @@ class SendUserMonitorCredentialsReportImpl @Inject constructor(
                     filter = ItemTypeFilter.Logins,
                     itemState = ItemState.Active,
                     itemFlags = mapOf(ItemFlag.SkipHealthCheck to false),
-                    includeHidden = false
+                    includeHidden = true
                 ).first()
                 val excludedItems = observeItems(
                     userId = userId,
@@ -86,7 +86,7 @@ class SendUserMonitorCredentialsReportImpl @Inject constructor(
                     filter = ItemTypeFilter.Logins,
                     itemState = ItemState.Active,
                     itemFlags = mapOf(ItemFlag.SkipHealthCheck to true),
-                    includeHidden = false
+                    includeHidden = true
                 ).first()
                 refreshCompromisedPasswords(userId, monitoredItems)
                 val compromisedPasswords = countCompromisedPasswords(userId, monitoredItems)

@@ -110,6 +110,12 @@ fun InternalDrawerContents(
         item {
             Button(
                 modifier = Modifier.fillMaxWidth(),
+                onClick = { viewModel.sendMonitorReport() }
+            ) { Text(text = "Send monitor report") }
+        }
+        item {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
                 onClick = { viewModel.setAccessKey() }
             ) { Text(text = "Set access key") }
         }

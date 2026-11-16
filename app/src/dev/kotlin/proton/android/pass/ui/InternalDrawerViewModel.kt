@@ -29,12 +29,10 @@ import proton.android.pass.common.api.AppDispatchers
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Some
 import proton.android.pass.common.api.flatMap
-import proton.android.pass.crypto.api.context.EncryptionContextProvider
+import proton.android.pass.common.api.safeRunCatching
 import proton.android.pass.data.api.repositories.InAppMessagesRepository
 import proton.android.pass.data.api.usecases.GetPrimaryUserId
-import proton.android.pass.data.api.usecases.extrapassword.AuthWithExtraPassword
-import proton.android.pass.data.api.usecases.extrapassword.RemoveExtraPassword
-import proton.android.pass.data.api.usecases.extrapassword.SetupExtraPassword
+import proton.android.pass.data.api.usecases.breach.SendUserMonitorCredentialsReport
 import proton.android.pass.domain.inappmessages.InAppMessage
 import proton.android.pass.domain.inappmessages.InAppMessageCTA
 import proton.android.pass.domain.inappmessages.InAppMessageCTAType
@@ -72,14 +70,28 @@ class InternalDrawerViewModel @Inject constructor(
     private val clearCache: ClearIconCache,
     private val observeSecurityAnalysis: ObserveSecurityAnalysis,
     private val tooltipPreferencesRepository: TooltipPreferencesRepository,
-    private val setupExtraPassword: SetupExtraPassword,
-    private val authWithExtraPassword: AuthWithExtraPassword,
-    private val removeExtraPassword: RemoveExtraPassword,
-    private val encryptionContextProvider: EncryptionContextProvider,
+    private val extraPasswordActions: InternalDrawerExtraPasswordActions,
     private val getPrimaryUserId: GetPrimaryUserId,
     private val toastManager: ToastManager,
-    private val inAppMessagesRepository: InAppMessagesRepository
+    private val inAppMessagesRepository: InAppMessagesRepository,
+    private val sendUserMonitorCredentialsReport: SendUserMonitorCredentialsReport
 ) : ViewModel() {
+
+    internal fun sendMonitorReport() {
+        viewModelScope.launch {
+            toastManager.showToast("Sending monitor report")
+            safeRunCatching {
+                sendUserMonitorCredentialsReport()
+            }.onSuccess {
+                PassLogger.i(TAG, "Monitor report sent")
+                toastManager.showToast("Monitor report sent")
+            }.onFailure {
+                PassLogger.w(TAG, "Failed to send monitor report")
+                PassLogger.w(TAG, it)
+                toastManager.showToast("Failed to send monitor report")
+            }
+        }
+    }
 
     internal fun clearPreferences() {
         viewModelScope.launch {
@@ -119,48 +131,15 @@ class InternalDrawerViewModel @Inject constructor(
     }
 
     internal fun setAccessKey() {
-        viewModelScope.launch {
-            val encrypted = encryptionContextProvider.withEncryptionContext { encrypt("MyPassword") }
-            runCatching {
-                setupExtraPassword(encrypted)
-            }.onSuccess {
-                PassLogger.i(TAG, "Access key set successfully")
-            }.onFailure {
-                PassLogger.w(TAG, "Error setting access key")
-                PassLogger.w(TAG, it)
-            }
-        }
+        viewModelScope.launch { extraPasswordActions.setAccessKey() }
     }
 
     internal fun performSrp() {
-        viewModelScope.launch {
-            val encrypted = encryptionContextProvider.withEncryptionContext { encrypt("MyPassword") }
-            val userId = getPrimaryUserId() ?: run {
-                PassLogger.w(TAG, "No primary user id")
-                return@launch
-            }
-            runCatching {
-                authWithExtraPassword(userId, encrypted)
-            }.onSuccess {
-                PassLogger.i(TAG, "SRP performed successfully. Result: $it")
-            }.onFailure {
-                PassLogger.w(TAG, "Error performing SRP key")
-                PassLogger.w(TAG, it)
-            }
-        }
+        viewModelScope.launch { extraPasswordActions.performSrp() }
     }
 
     internal fun removeAccessKey() {
-        viewModelScope.launch {
-            runCatching {
-                removeExtraPassword.invoke()
-            }.onSuccess {
-                PassLogger.i(TAG, "Access key removed successfully")
-            }.onFailure {
-                PassLogger.w(TAG, "Error removing access key")
-                PassLogger.w(TAG, it)
-            }
-        }
+        viewModelScope.launch { extraPasswordActions.removeAccessKey() }
     }
 
     internal fun clearAttachments() {

@@ -42,6 +42,6 @@ class BrowserListTest {
             "org.mozilla.fennec_aurora"
         )
         assertThat(BROWSERS.intersect(devBuilds)).isEmpty()
-        assertThat(BROWSERS).hasSize(80)
+        assertThat(BROWSERS).hasSize(81)
     }
 }

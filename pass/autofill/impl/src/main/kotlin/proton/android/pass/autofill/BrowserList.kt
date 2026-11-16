@@ -67,6 +67,7 @@ val BROWSERS = setOf(
     "com.vivaldi.browser.sopranos",
     "com.yandex.browser",
     "com.z28j.feel",
+    "dev.sk2andy.materialbrowser",
     "idm.internet.download.manager",
     "idm.internet.download.manager.adm.lite",
     "idm.internet.download.manager.plus",

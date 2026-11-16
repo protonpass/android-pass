@@ -22,8 +22,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -85,6 +88,7 @@ internal fun HomeDrawerList(
     val vaultShowFoldersMap = rememberSaveable(saver = booleanMapSaver()) { mutableStateMapOf() }
     val folderExpandedMap = rememberSaveable(saver = booleanMapSaver()) { mutableStateMapOf() }
     val knownFolderIdsMap = remember { mutableMapOf<String, Set<String>>() }
+    var pendingCreateShareId by remember { mutableStateOf<ShareId?>(null) }
 
     LazyColumn(modifier = modifier.testTag(HomeDrawerTestTag.LIST)) {
         item {
@@ -123,7 +127,9 @@ internal fun HomeDrawerList(
                     if (loadedFolders == null) return@LaunchedEffect
                     val previousIds = knownFolderIdsMap[shareIdStr]
                     val currentIds = allFolderIds(folders)
-                    if (previousIds != null && !previousIds.containsAll(currentIds)) {
+                    val hasNewFolders = previousIds != null && !previousIds.containsAll(currentIds)
+                    if (hasNewFolders && pendingCreateShareId == shareId) {
+                        pendingCreateShareId = null
                         vaultShowFoldersMap[shareIdStr] = true
                         foldersToExpand(previousIds, currentIds, folders)
                             .forEach { id -> vaultFolderExpandedMap[id] = true }
@@ -164,6 +170,7 @@ internal fun HomeDrawerList(
                         vaultShare.vault.shareClickEvent().also(onUiEvent)
                     },
                     onMenuOptionsClick = {
+                        pendingCreateShareId = shareId
                         HomeDrawerUiEvent.OnVaultOptionsClick(shareId = vaultShare.vault.shareId)
                             .also(onUiEvent)
                     },
@@ -189,7 +196,10 @@ internal fun HomeDrawerList(
                         .padding(start = 20.dp)
                         .padding(bottom = Spacing.medium),
                     onThreeDotsClick = if (canManageFolderShareIds.contains(shareId)) {
-                        { HomeDrawerUiEvent.OnFolderOptionsClick(shareId, it).also(onUiEvent) }
+                        {
+                            pendingCreateShareId = shareId
+                            HomeDrawerUiEvent.OnFolderOptionsClick(shareId, it).also(onUiEvent)
+                        }
                     } else null,
                     onFolderClick = {
                         HomeDrawerUiEvent.OnFolderClick(shareId, it).also(onUiEvent)
@@ -197,7 +207,10 @@ internal fun HomeDrawerList(
                     onCreateFolderClick = if (effectiveCanCreate || vaultNeedsUpgrade) {
                         {
                             if (vaultNeedsUpgrade) onUiEvent(HomeDrawerUiEvent.OnUpgradeClick)
-                            else HomeDrawerUiEvent.OnCreateFolderClick(shareId).also(onUiEvent)
+                            else {
+                                pendingCreateShareId = shareId
+                                HomeDrawerUiEvent.OnCreateFolderClick(shareId).also(onUiEvent)
+                            }
                         }
                     } else null
                 )

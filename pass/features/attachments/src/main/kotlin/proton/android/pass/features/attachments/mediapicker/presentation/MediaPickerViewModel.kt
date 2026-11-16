@@ -54,6 +54,7 @@ class MediaPickerViewModel @Inject constructor(
     )
 
     fun onMediaPicked(contentUri: Uri) {
+        savedStateHandle[KEY_RESULT_HANDLED] = true
         authOverrideState.setAuthOverride(false)
         viewModelScope.launch {
             val uri = URI.create(contentUri.toString())
@@ -65,6 +66,7 @@ class MediaPickerViewModel @Inject constructor(
     }
 
     fun onCloseMediaPicker(message: MediaPickerSnackbarMessage? = null) {
+        savedStateHandle[KEY_RESULT_HANDLED] = true
         authOverrideState.setAuthOverride(false)
         viewModelScope.launch {
             message?.let { snackbarDispatcher(it) }
@@ -83,7 +85,20 @@ class MediaPickerViewModel @Inject constructor(
         return true
     }
 
+    fun onScreenStopped() {
+        if (savedStateHandle.get<Boolean>(KEY_LAUNCHED) == true) savedStateHandle[KEY_STOPPED_AFTER_LAUNCH] = true
+    }
+
+    fun onScreenResumed() {
+        if (savedStateHandle.get<Boolean>(KEY_STOPPED_AFTER_LAUNCH) != true) return
+        if (savedStateHandle.get<Boolean>(KEY_RESULT_HANDLED) == true) return
+        if (eventFlow.value != MediaPickerEvent.Idle) return
+        onCloseMediaPicker()
+    }
+
     private companion object {
         private const val KEY_LAUNCHED = "picker_launched"
+        private const val KEY_STOPPED_AFTER_LAUNCH = "picker_stopped_after_launch"
+        private const val KEY_RESULT_HANDLED = "picker_result_handled"
     }
 }

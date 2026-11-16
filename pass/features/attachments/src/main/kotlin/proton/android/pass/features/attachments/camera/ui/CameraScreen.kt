@@ -50,6 +50,7 @@ import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
+import proton.android.pass.commonui.api.LifecycleEffect
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.composecomponents.impl.buttons.CircleButton
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -81,7 +82,21 @@ fun CameraScreen(
             viewmodel.onCloseCamera()
         }
     }
+    var imageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(TakePicture()) { hasImage ->
+        if (hasImage) {
+            val safeUri = imageUri ?: return@rememberLauncherForActivityResult run {
+                PassLogger.w(TAG, "Image uri is null")
+                viewmodel.onCloseCamera()
+            }
+            viewmodel.onPhotoTaken(safeUri)
+        } else {
+            viewmodel.onCloseCamera()
+        }
+    }
     val state by viewmodel.state.collectAsStateWithLifecycle()
+
+    LifecycleEffect(onStop = viewmodel::onScreenStopped, onResume = viewmodel::onScreenResumed)
 
     LaunchedEffect(state) {
         when (state) {
@@ -99,30 +114,17 @@ fun CameraScreen(
         }
     }
 
-    if (openCameraLauncher) {
-        var imageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-        val cameraLauncher = rememberLauncherForActivityResult(TakePicture()) { hasImage ->
-            if (hasImage) {
-                val safeUri = imageUri ?: return@rememberLauncherForActivityResult run {
-                    PassLogger.w(TAG, "Image uri is null")
-                    viewmodel.onCloseCamera()
-                }
-                viewmodel.onPhotoTaken(safeUri)
-            } else {
-                viewmodel.onCloseCamera()
+    LaunchedEffect(openCameraLauncher) {
+        if (!openCameraLauncher) return@LaunchedEffect
+        runCatching {
+            viewmodel.createTempUri {
+                imageUri = it
+                cameraLauncher.launch(it)
             }
-        }
-        LaunchedEffect(Unit) {
-            runCatching {
-                viewmodel.createTempUri {
-                    imageUri = it
-                    cameraLauncher.launch(it)
-                }
-            }.onFailure {
-                PassLogger.w(TAG, "Error launching camera")
-                PassLogger.w(TAG, it)
-                viewmodel.onCloseCamera(CouldNotOpenCamera)
-            }
+        }.onFailure {
+            PassLogger.w(TAG, "Error launching camera")
+            PassLogger.w(TAG, it)
+            viewmodel.onCloseCamera(CouldNotOpenCamera)
         }
     }
     if (showRationale) {

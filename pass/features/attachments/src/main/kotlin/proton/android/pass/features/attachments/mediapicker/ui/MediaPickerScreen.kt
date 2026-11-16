@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import proton.android.pass.commonui.api.LifecycleEffect
 import proton.android.pass.features.attachments.mediapicker.navigation.MediaPickerNavigation
 import proton.android.pass.features.attachments.mediapicker.presentation.MediaPickerEvent
 import proton.android.pass.features.attachments.mediapicker.presentation.MediaPickerSnackbarMessage.CouldNotOpenMediaPicker
@@ -49,6 +50,8 @@ fun MediaPickerScreen(
         viewmodel.onMediaPicked(uri)
     }
     val state by viewmodel.state.collectAsStateWithLifecycle()
+
+    LifecycleEffect(onStop = viewmodel::onScreenStopped, onResume = viewmodel::onScreenResumed)
     LaunchedEffect(state) {
         when (state) {
             MediaPickerEvent.Close -> onNavigate(MediaPickerNavigation.Close)

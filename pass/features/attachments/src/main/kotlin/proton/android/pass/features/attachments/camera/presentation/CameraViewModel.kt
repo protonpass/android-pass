@@ -67,6 +67,7 @@ class CameraViewModel @Inject constructor(
     }
 
     fun onPhotoTaken(contentUri: Uri) {
+        savedStateHandle[KEY_RESULT_HANDLED] = true
         authOverrideState.setAuthOverride(false)
         viewModelScope.launch {
             val uri = URI.create(contentUri.toString())
@@ -78,6 +79,7 @@ class CameraViewModel @Inject constructor(
     }
 
     fun onCloseCamera(message: CameraSnackbarMessage? = null) {
+        savedStateHandle[KEY_RESULT_HANDLED] = true
         authOverrideState.setAuthOverride(false)
         viewModelScope.launch {
             message?.let { snackbarDispatcher(it) }
@@ -89,7 +91,20 @@ class CameraViewModel @Inject constructor(
         eventFlow.compareAndSet(event, CameraEvent.Idle)
     }
 
+    fun onScreenStopped() {
+        if (savedStateHandle.get<Boolean>(KEY_LAUNCHED) == true) savedStateHandle[KEY_STOPPED_AFTER_LAUNCH] = true
+    }
+
+    fun onScreenResumed() {
+        if (savedStateHandle.get<Boolean>(KEY_STOPPED_AFTER_LAUNCH) != true) return
+        if (savedStateHandle.get<Boolean>(KEY_RESULT_HANDLED) == true) return
+        if (eventFlow.value != CameraEvent.Idle) return
+        onCloseCamera()
+    }
+
     private companion object {
         private const val KEY_LAUNCHED = "camera_launched"
+        private const val KEY_STOPPED_AFTER_LAUNCH = "camera_stopped_after_launch"
+        private const val KEY_RESULT_HANDLED = "camera_result_handled"
     }
 }

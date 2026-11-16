@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import proton.android.pass.commonui.api.LifecycleEffect
 import proton.android.pass.features.attachments.filepicker.navigation.FilePickerNavigation
 import proton.android.pass.features.attachments.filepicker.presentation.FilePickerEvent
 import proton.android.pass.features.attachments.filepicker.presentation.FilePickerSnackbarMessage.CouldNotOpenFilePicker
@@ -48,6 +49,8 @@ fun FilePickerScreen(
         viewmodel.onFilePicked(uri)
     }
     val state by viewmodel.state.collectAsStateWithLifecycle()
+
+    LifecycleEffect(onStop = viewmodel::onScreenStopped, onResume = viewmodel::onScreenResumed)
 
     LaunchedEffect(state) {
         when (state) {

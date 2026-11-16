@@ -90,10 +90,13 @@ dependencies {
     implementation(projects.pass.notifications.api)
     implementation(projects.pass.preferences.api)
 
+    testImplementation(projects.pass.biometry.fakes)
     testImplementation(projects.pass.commonTest)
     testImplementation(projects.pass.crypto.fakes)
+    testImplementation(projects.pass.files.fakes)
     testImplementation(projects.pass.data.fakes)
     testImplementation(projects.pass.network.fakes)
+    testImplementation(projects.pass.notifications.fakes)
     testImplementation(projects.pass.preferences.fakes)
 
     testImplementation(libs.coroutines.test)

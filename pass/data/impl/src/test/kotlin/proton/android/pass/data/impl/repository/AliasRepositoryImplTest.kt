@@ -346,6 +346,34 @@ class AliasRepositoryImplTest {
     }
 
     @Test
+    fun `refreshBulkAliasSlNotes skips a failing share and still persists the others`() = runTest {
+        val failingShareId = ShareId(SHARE_ID)
+        val healthyShareId = ShareId(OTHER_SHARE_ID)
+        localItemDataSource.upsertItem(
+            ItemEntityTestFactory.create(id = ALIAS_ITEM_ID, shareId = failingShareId.id, aliasEmail = ALIAS_EMAIL)
+        )
+        localItemDataSource.upsertItem(
+            ItemEntityTestFactory.create(
+                id = OTHER_ALIAS_ITEM_ID,
+                shareId = healthyShareId.id,
+                aliasEmail = OTHER_ALIAS_EMAIL
+            )
+        )
+        remoteDataSource.setBulkAliasDetailsByItemId(
+            mapOf(
+                ItemId(ALIAS_ITEM_ID) to aliasResponse(ALIAS_EMAIL, SL_NOTE),
+                ItemId(OTHER_ALIAS_ITEM_ID) to aliasResponse(OTHER_ALIAS_EMAIL, OTHER_SL_NOTE)
+            )
+        )
+        remoteDataSource.failBulkAliasDetailsFor(failingShareId)
+
+        instance.refreshBulkAliasSlNotes(USER_ID, listOf(failingShareId, healthyShareId))
+
+        val updates = localItemDataSource.getSlNoteUpdateBatches().flatten()
+        assertThat(updates.map { it.shareId }).containsExactly(healthyShareId)
+    }
+
+    @Test
     fun `refreshBulkAliasSlNotes stops paging once cancelled`() = runTest {
         val shareId = ShareId(SHARE_ID)
         val aliases = (0 until 150).map { index ->

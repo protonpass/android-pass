@@ -26,6 +26,14 @@ import javax.inject.Singleton
 @Singleton
 class FakeSyncSimpleLoginPendingAliases @Inject constructor() : SyncSimpleLoginPendingAliases {
 
-    override suspend fun invoke(userId: UserId, forceRefresh: Boolean) = Unit
+    private var result: Result<Unit> = Result.success(Unit)
+
+    fun setResult(value: Result<Unit>) {
+        result = value
+    }
+
+    override suspend fun invoke(userId: UserId, forceRefresh: Boolean) {
+        result.getOrThrow()
+    }
 
 }

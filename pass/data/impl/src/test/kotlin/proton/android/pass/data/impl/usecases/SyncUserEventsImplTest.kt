@@ -241,6 +241,46 @@ internal class SyncUserEventsImplTest {
     }
 
     @Test
+    fun `breaches refresh failure does not block the event cursor`() = runTest {
+        givenNoLocalEventId()
+        refreshBreaches.setRefreshResult(Result.failure(IllegalStateException("boom")))
+
+        instance.invoke(USER_ID)
+
+        assertThat(userEventRepository.getStoreLatestEventIdMemory()).isNotEmpty()
+    }
+
+    @Test
+    fun `organization settings refresh failure does not block the event cursor`() = runTest {
+        givenNoLocalEventId()
+        refreshOrganizationSettings.setRefreshResult(Result.failure(IllegalStateException("boom")))
+
+        instance.invoke(USER_ID)
+
+        assertThat(userEventRepository.getStoreLatestEventIdMemory()).isNotEmpty()
+    }
+
+    @Test
+    fun `alias SL notes refresh failure does not block the event cursor`() = runTest {
+        givenNoLocalEventId()
+        refreshAliasSlNotes.setResult(Result.failure(IllegalStateException("boom")))
+
+        instance.invoke(USER_ID)
+
+        assertThat(userEventRepository.getStoreLatestEventIdMemory()).isNotEmpty()
+    }
+
+    @Test
+    fun `pending aliases sync failure does not block the event cursor`() = runTest {
+        givenNoLocalEventId()
+        syncPendingAliases.setResult(Result.failure(IllegalStateException("boom")))
+
+        instance.invoke(USER_ID)
+
+        assertThat(userEventRepository.getStoreLatestEventIdMemory()).isNotEmpty()
+    }
+
+    @Test
     fun `shown force sync keeps the reported success when a step after the item download fails`() = runTest {
         givenNoLocalEventId()
         itemSyncStatusRepository.setMode(SyncMode.ShownToUser)
@@ -276,8 +316,8 @@ internal class SyncUserEventsImplTest {
                 hasInvalidGroupShares = false
             )
         )
-        val failure = IllegalStateException("alias/bulk/get failed")
-        refreshAliasSlNotes.setResult(Result.failure(failure))
+        val failure = IllegalStateException("invites refresh failed")
+        refreshUserInvites.setRefreshResult(Result.failure(failure))
 
         val result = runCatching { instance.invoke(USER_ID, forceSync = true) }
 
@@ -860,6 +900,57 @@ internal class SyncUserEventsImplTest {
     }
 
     @Test
+    fun `incremental pending alias event failure does not block the event cursor`() = runTest {
+        val eventId = UserEventId(EVENT_ID_1)
+        setupBasicSync(eventId)
+        syncPendingAliases.setResult(Result.failure(IllegalStateException("boom")))
+        userEventRepository.setGetUserEventsResult(
+            createUserEventList(
+                lastEventId = eventId,
+                pendingAliasToCreateChanged = SyncEventInvitesChanged(EventToken(TOKEN_1))
+            )
+        )
+
+        instance.invoke(USER_ID)
+
+        assertThat(userEventRepository.getStoreLatestEventIdMemory()).isNotEmpty()
+    }
+
+    @Test
+    fun `incremental breach update event failure does not block the event cursor`() = runTest {
+        val eventId = UserEventId(EVENT_ID_1)
+        setupBasicSync(eventId)
+        refreshBreaches.setRefreshResult(Result.failure(IllegalStateException("boom")))
+        userEventRepository.setGetUserEventsResult(
+            createUserEventList(
+                lastEventId = eventId,
+                breachUpdate = SyncEventInvitesChanged(EventToken(TOKEN_1))
+            )
+        )
+
+        instance.invoke(USER_ID)
+
+        assertThat(userEventRepository.getStoreLatestEventIdMemory()).isNotEmpty()
+    }
+
+    @Test
+    fun `incremental organization update event failure does not block the event cursor`() = runTest {
+        val eventId = UserEventId(EVENT_ID_1)
+        setupBasicSync(eventId)
+        refreshOrganizationSettings.setRefreshResult(Result.failure(IllegalStateException("boom")))
+        userEventRepository.setGetUserEventsResult(
+            createUserEventList(
+                lastEventId = eventId,
+                organizationInfoChanged = SyncEventInvitesChanged(EventToken(TOKEN_1))
+            )
+        )
+
+        instance.invoke(USER_ID)
+
+        assertThat(userEventRepository.getStoreLatestEventIdMemory()).isNotEmpty()
+    }
+
+    @Test
     fun `processes new user invites changed events`() = runTest {
         val eventId = UserEventId(EVENT_ID_1)
         setupBasicSync(eventId)
@@ -972,7 +1063,7 @@ internal class SyncUserEventsImplTest {
     }
 
     @Test
-    fun `full refresh throws when refreshing alias notes fails`() = runTest {
+    fun `full refresh throws when refreshing user invites fails`() = runTest {
         val eventId = UserEventId(EVENT_ID_1)
         setupBasicSync(eventId)
         userEventRepository.setGetUserEventsResult(
@@ -982,7 +1073,7 @@ internal class SyncUserEventsImplTest {
             )
         )
         refreshSharesAndEnqueueSync.setResult(RefreshSharesResult.NoSharesSkipped())
-        refreshAliasSlNotes.setResult(Result.failure(IllegalStateException("SL notes refresh failed")))
+        refreshUserInvites.setRefreshResult(Result.failure(IllegalStateException("invites refresh failed")))
 
         assertFailsWith<IllegalStateException> {
             instance.invoke(USER_ID)

@@ -284,15 +284,15 @@ class SyncUserEventsImpl @Inject constructor(
     }
 
     private suspend fun processPendingAliasToCreateChanged(userId: UserId, changed: SyncEventInvitesChanged?) {
-        changed?.let { syncPendingAliases(userId, false) }
+        changed?.let { runBestEffort("syncPendingAliases") { syncPendingAliases(userId, false) } }
     }
 
     private suspend fun processBreachUpdateChanged(userId: UserId, changed: SyncEventInvitesChanged?) {
-        changed?.let { refreshBreaches(userId) }
+        changed?.let { runBestEffort("refreshBreaches") { refreshBreaches(userId) } }
     }
 
     private suspend fun processOrganizationUpdateChanged(userId: UserId, changed: SyncEventInvitesChanged?) {
-        changed?.let { refreshOrganizationSettings(userId) }
+        changed?.let { runBestEffort("refreshOrganizationSettings") { refreshOrganizationSettings(userId) } }
     }
 
     private suspend fun processNewUserInvitesChanged(userId: UserId, sharesWithInvitesToCreate: List<SyncEventShare>) {
@@ -395,25 +395,22 @@ class SyncUserEventsImpl @Inject constructor(
         }
 
         val syncPendingAliasesDeferred = async {
-            val result = syncPendingAliases(userId, false)
+            runBestEffort("syncPendingAliases") { syncPendingAliases(userId, false) }
             PassLogger.i(TAG, "finished syncPendingAliases")
-            result
         }
 
         val refreshBreachesDeferred = async {
-            val result = refreshBreaches(userId)
+            runBestEffort("refreshBreaches") { refreshBreaches(userId) }
             PassLogger.i(TAG, "finished refreshBreaches")
-            result
         }
 
         val refreshOrganizationSettingsDeferred = async {
-            val result = refreshOrganizationSettings(userId)
+            runBestEffort("refreshOrganizationSettings") { refreshOrganizationSettings(userId) }
             PassLogger.i(TAG, "finished refreshOrganizationSettings")
-            result
         }
 
         val refreshAliasSlNotesDeferred = async {
-            refreshAliasSlNotes(userId)
+            runBestEffort("refreshAliasSlNotes") { refreshAliasSlNotes(userId) }
             PassLogger.i(TAG, "finished refreshAliasSlNotes")
         }
 
@@ -459,8 +456,13 @@ class SyncUserEventsImpl @Inject constructor(
         MissingLocalEventCursor,
         ServerRequested
     }
+}
 
-    private companion object {
-        private const val TAG = "SyncUserEventsImpl"
+private const val TAG = "SyncUserEventsImpl"
+
+private suspend fun runBestEffort(step: String, block: suspend () -> Unit) {
+    safeRunCatching { block() }.onFailure {
+        PassLogger.w(TAG, "Failed to run $step, continuing without it")
+        PassLogger.w(TAG, it)
     }
 }

@@ -52,6 +52,7 @@ import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
 import proton.android.pass.domain.events.EventToken
+import proton.android.pass.log.api.PassLogger
 import javax.inject.Inject
 
 class AliasRepositoryImpl @Inject constructor(
@@ -190,27 +191,11 @@ class AliasRepositoryImpl @Inject constructor(
     override suspend fun refreshBulkAliasSlNotes(userId: UserId, shareIds: List<ShareId>) {
         val pendingUpdates = mutableListOf<SlNoteUpdate>()
         shareIds.forEach { shareId ->
-            var afterRowId = 0L
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val page = localItemDataSource.getActiveAliasItemsPage(
-                    userId = userId,
-                    shareId = shareId,
-                    afterRowId = afterRowId,
-                    limit = MAX_BULK_SIZE
-                )
-                if (page.isEmpty()) break
-
-                pendingUpdates += fetchSlNoteUpdates(
-                    userId = userId,
-                    entities = page.map { it.item }
-                )
-                flushFullSlNoteUpdateBatches(
-                    userId = userId,
-                    pendingUpdates = pendingUpdates
-                )
-                if (page.size < MAX_BULK_SIZE) break
-                afterRowId = page.last().rowId
+            safeRunCatching {
+                refreshShareSlNotes(userId, shareId, pendingUpdates)
+            }.onFailure {
+                PassLogger.w(TAG, "Failed to refresh SL notes for a share, skipping it")
+                PassLogger.w(TAG, it)
             }
         }
         if (pendingUpdates.isNotEmpty()) {
@@ -218,6 +203,35 @@ class AliasRepositoryImpl @Inject constructor(
                 userId = userId,
                 updates = pendingUpdates
             )
+        }
+    }
+
+    private suspend fun refreshShareSlNotes(
+        userId: UserId,
+        shareId: ShareId,
+        pendingUpdates: MutableList<SlNoteUpdate>
+    ) {
+        var afterRowId = 0L
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val page = localItemDataSource.getActiveAliasItemsPage(
+                userId = userId,
+                shareId = shareId,
+                afterRowId = afterRowId,
+                limit = MAX_BULK_SIZE
+            )
+            if (page.isEmpty()) break
+
+            pendingUpdates += fetchSlNoteUpdates(
+                userId = userId,
+                entities = page.map { it.item }
+            )
+            flushFullSlNoteUpdateBatches(
+                userId = userId,
+                pendingUpdates = pendingUpdates
+            )
+            if (page.size < MAX_BULK_SIZE) break
+            afterRowId = page.last().rowId
         }
     }
 
@@ -284,6 +298,7 @@ class AliasRepositoryImpl @Inject constructor(
         input.map { AliasMailbox(id = it.id, email = it.email) }
 
     private companion object {
+        private const val TAG = "AliasRepositoryImpl"
         private const val MAX_BULK_SIZE = 100
     }
 }

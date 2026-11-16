@@ -34,6 +34,7 @@ class FakeRemoteAliasDataSource : RemoteAliasDataSource {
 
     private var bulkAliasDetails: List<AliasResponse> = emptyList()
     private var bulkAliasDetailsByItemId: Map<ItemId, AliasResponse>? = null
+    private val failingBulkShareIds = mutableSetOf<ShareId>()
     private val fetchBulkAliasDetailsMemory = mutableListOf<Pair<ShareId, List<ItemId>>>()
 
     fun setBulkAliasDetails(responses: List<AliasResponse>) {
@@ -45,6 +46,10 @@ class FakeRemoteAliasDataSource : RemoteAliasDataSource {
         bulkAliasDetailsByItemId = responses
     }
 
+    fun failBulkAliasDetailsFor(shareId: ShareId) {
+        failingBulkShareIds.add(shareId)
+    }
+
     fun getFetchBulkAliasDetailsMemory(): List<Pair<ShareId, List<ItemId>>> = fetchBulkAliasDetailsMemory
 
     override suspend fun fetchBulkAliasDetails(
@@ -53,6 +58,7 @@ class FakeRemoteAliasDataSource : RemoteAliasDataSource {
         itemIds: List<ItemId>
     ): List<AliasResponse> {
         fetchBulkAliasDetailsMemory.add(shareId to itemIds)
+        if (shareId in failingBulkShareIds) error("Could not get alias details")
         return bulkAliasDetailsByItemId?.let { responses ->
             itemIds.mapNotNull(responses::get)
         } ?: bulkAliasDetails

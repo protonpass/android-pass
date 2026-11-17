@@ -48,29 +48,17 @@ class LoginIconWebsitesTest {
     }
 
     @Test
-    fun `start with and exact path urls are kept in order`() {
+    fun `never start with and exact path urls are kept in order`() {
         val result = resolveIconWebsites(
             urls = emptyList(),
             autofillUrls = listOf(
+                AutofillUrl("b.com", AutofillUrlMode.Never),
                 AutofillUrl("a.com", AutofillUrlMode.StartWith),
                 AutofillUrl("c.com/login", AutofillUrlMode.ExactPath)
             )
         )
 
-        assertThat(result).containsExactly("a.com", "c.com/login").inOrder()
-    }
-
-    @Test
-    fun `never autofill urls are excluded`() {
-        val result = resolveIconWebsites(
-            urls = listOf("a.com"),
-            autofillUrls = listOf(
-                AutofillUrl("b.com", AutofillUrlMode.Never),
-                AutofillUrl("c.com", AutofillUrlMode.Exact)
-            )
-        )
-
-        assertThat(result).containsExactly("c.com", "a.com").inOrder()
+        assertThat(result).containsExactly("b.com", "a.com", "c.com/login").inOrder()
     }
 
     @Test
@@ -117,15 +105,5 @@ class LoginIconWebsitesTest {
         )
 
         assertThat(result).containsExactly("a.com")
-    }
-
-    @Test
-    fun `never autofill url also listed in urls is excluded`() {
-        val result = resolveIconWebsites(
-            urls = listOf("b.com"),
-            autofillUrls = listOf(AutofillUrl("b.com", AutofillUrlMode.Never))
-        )
-
-        assertThat(result).isEmpty()
     }
 }

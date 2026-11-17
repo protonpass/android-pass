@@ -18,21 +18,13 @@
 
 package proton.android.pass.domain
 
-private val NON_HOST_MODES = setOf(
-    AutofillUrlMode.Pattern,
-    AutofillUrlMode.RegularExpression,
-    AutofillUrlMode.Never
-)
+private val NON_HOST_MODES = setOf(AutofillUrlMode.Pattern, AutofillUrlMode.RegularExpression)
 
 fun resolveIconWebsites(urls: List<String>, autofillUrls: List<AutofillUrl>): List<String> {
     val fromAutofillUrls = autofillUrls
         .filter { it.mode !in NON_HOST_MODES && it.url.isNotBlank() }
         .map { it.url }
-    val neverUrls = autofillUrls
-        .filter { it.mode == AutofillUrlMode.Never }
-        .map { it.url }
-        .toSet()
-    return (fromAutofillUrls + urls.filterNot { it in neverUrls }).distinct()
+    return (fromAutofillUrls + urls).distinct()
 }
 
 val ItemType.Login.iconWebsites: List<String>

@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import proton.android.pass.biometry.AuthOverrideState
+import proton.android.pass.biometry.ExtendAuthTime
 import proton.android.pass.data.api.repositories.DraftAttachmentRepository
 import proton.android.pass.data.api.repositories.MetadataResolver
 import proton.android.pass.domain.attachments.DraftAttachment
@@ -43,6 +44,7 @@ class FilePickerViewModel @Inject constructor(
     private val metadataResolver: MetadataResolver,
     private val snackbarDispatcher: SnackbarDispatcher,
     private val authOverrideState: AuthOverrideState,
+    private val extendAuthTime: ExtendAuthTime,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -57,6 +59,7 @@ class FilePickerViewModel @Inject constructor(
         savedStateHandle[KEY_RESULT_HANDLED] = true
         authOverrideState.setAuthOverride(false)
         viewModelScope.launch {
+            extendAuthTime.applyExpiredAuthOverride()
             val uri = URI.create(contentUri.toString())
             val fileMetadata = metadataResolver.extractMetadata(uri) ?: FileMetadata.unknown(uri)
             val draftAttachment = DraftAttachment.Loading(fileMetadata)
@@ -69,6 +72,7 @@ class FilePickerViewModel @Inject constructor(
         savedStateHandle[KEY_RESULT_HANDLED] = true
         authOverrideState.setAuthOverride(false)
         viewModelScope.launch {
+            extendAuthTime.applyExpiredAuthOverride()
             message?.let { snackbarDispatcher(it) }
             eventFlow.update { FilePickerEvent.Close }
         }

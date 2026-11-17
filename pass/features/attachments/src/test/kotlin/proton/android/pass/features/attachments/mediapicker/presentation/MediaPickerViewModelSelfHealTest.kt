@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import proton.android.pass.biometry.FakeAuthOverrideState
+import proton.android.pass.biometry.FakeExtendAuthTime
 import proton.android.pass.data.fakes.repositories.FakeDraftAttachmentRepository
 import proton.android.pass.data.fakes.repositories.FakeMetadataResolver
 import proton.android.pass.notifications.fakes.FakeSnackbarDispatcher
@@ -36,6 +37,7 @@ class MediaPickerViewModelSelfHealTest {
     val dispatcherRule = MainDispatcherRule()
 
     private val authOverrideState = FakeAuthOverrideState()
+    private val extendAuthTime = FakeExtendAuthTime()
 
     @Test
     fun `closes when resumed after launch with no result handled`() = runTest {
@@ -116,11 +118,24 @@ class MediaPickerViewModelSelfHealTest {
         }
     }
 
+    @Test
+    fun `applies the expired auth override when the picker is dismissed`() = runTest {
+        val viewModel = createViewModel(SavedStateHandle(mapOf("picker_launched" to true)))
+
+        viewModel.state.test {
+            assertThat(awaitItem()).isEqualTo(MediaPickerEvent.Idle)
+            viewModel.onCloseMediaPicker()
+            assertThat(awaitItem()).isEqualTo(MediaPickerEvent.Close)
+        }
+        assertThat(extendAuthTime.applyExpiredAuthOverrideCalls).isEqualTo(1)
+    }
+
     private fun createViewModel(savedStateHandle: SavedStateHandle) = MediaPickerViewModel(
         draftAttachmentRepository = FakeDraftAttachmentRepository(),
         metadataResolver = FakeMetadataResolver(),
         snackbarDispatcher = FakeSnackbarDispatcher(),
         authOverrideState = authOverrideState,
+        extendAuthTime = extendAuthTime,
         savedStateHandle = savedStateHandle
     )
 }

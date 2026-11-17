@@ -20,8 +20,11 @@ package proton.android.pass.features.itemcreate.totp.photopicker
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import proton.android.pass.biometry.AuthOverrideState
+import proton.android.pass.biometry.ExtendAuthTime
+import kotlinx.coroutines.launch
 import proton.android.pass.common.api.AppDispatchers
 import javax.inject.Inject
 
@@ -29,6 +32,7 @@ import javax.inject.Inject
 class PhotoPickerTotpViewModel @Inject constructor(
     val appDispatchers: AppDispatchers,
     private val authOverrideState: AuthOverrideState,
+    private val extendAuthTime: ExtendAuthTime,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -41,6 +45,7 @@ class PhotoPickerTotpViewModel @Inject constructor(
 
     fun onClosePhotoPicker() {
         authOverrideState.setAuthOverride(enabled = false)
+        viewModelScope.launch { extendAuthTime.applyExpiredAuthOverride() }
     }
 
     private companion object {

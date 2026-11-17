@@ -21,6 +21,11 @@ package proton.android.pass.biometry
 import javax.inject.Inject
 
 class FakeExtendAuthTime @Inject constructor() : ExtendAuthTime {
+    var applyExpiredAuthOverrideCalls: Int = 0
+        private set
+
     override suspend fun invoke() {}
-    override suspend fun applyExpiredAuthOverride() {}
+    override suspend fun applyExpiredAuthOverride() {
+        applyExpiredAuthOverrideCalls++
+    }
 }

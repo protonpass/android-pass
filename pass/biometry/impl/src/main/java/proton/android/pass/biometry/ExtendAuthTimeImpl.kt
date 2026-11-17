@@ -18,7 +18,9 @@
 
 package proton.android.pass.biometry
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import proton.android.pass.common.api.some
 import proton.android.pass.preferences.HasAuthenticated
 import proton.android.pass.preferences.UserPreferencesRepository
@@ -37,8 +39,10 @@ class ExtendAuthTimeImpl @Inject constructor(
     }
 
     override suspend fun applyExpiredAuthOverride() {
-        val expiredAt = authOverrideState.consumeExpiredAuthOverride() ?: return
-        if (isAuthenticated()) lock(expiredAt)
+        withContext(NonCancellable) {
+            val expiredAt = authOverrideState.consumeExpiredAuthOverride() ?: return@withContext
+            if (isAuthenticated()) lock(expiredAt)
+        }
     }
 
     private suspend fun isAuthenticated() = userPreferencesRepository.getHasAuthenticated()

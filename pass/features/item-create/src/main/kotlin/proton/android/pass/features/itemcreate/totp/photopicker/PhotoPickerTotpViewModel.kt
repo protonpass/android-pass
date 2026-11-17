@@ -22,9 +22,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
 import proton.android.pass.biometry.AuthOverrideState
 import proton.android.pass.biometry.ExtendAuthTime
-import kotlinx.coroutines.launch
 import proton.android.pass.common.api.AppDispatchers
 import javax.inject.Inject
 

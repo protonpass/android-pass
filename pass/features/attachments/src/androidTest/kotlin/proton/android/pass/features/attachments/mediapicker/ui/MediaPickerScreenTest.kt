@@ -32,6 +32,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import proton.android.pass.biometry.FakeAuthOverrideState
+import proton.android.pass.biometry.FakeExtendAuthTime
 import proton.android.pass.data.fakes.repositories.FakeDraftAttachmentRepository
 import proton.android.pass.data.fakes.repositories.FakeMetadataResolver
 import proton.android.pass.domain.attachments.DraftAttachment
@@ -56,6 +57,7 @@ class MediaPickerScreenTest {
             metadataResolver = FakeMetadataResolver(),
             snackbarDispatcher = FakeSnackbarDispatcher(),
             authOverrideState = authOverrideState,
+            extendAuthTime = FakeExtendAuthTime(),
             savedStateHandle = SavedStateHandle()
         )
     }

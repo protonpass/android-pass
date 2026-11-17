@@ -19,13 +19,20 @@
 package proton.android.pass.biometry
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.some
 import proton.android.pass.preferences.FakePreferenceRepository
 import proton.android.pass.preferences.HasAuthenticated
+import proton.android.pass.preferences.UserPreferencesRepository
 
 class ExtendAuthTimeImplTest {
 
@@ -169,5 +176,40 @@ class ExtendAuthTimeImplTest {
         extendAuthTime.applyExpiredAuthOverride()
 
         assertThat(storedAuthData()).isEqualTo(AuthData(None, None))
+    }
+
+    @Test
+    fun `applyExpiredAuthOverride still locks when the caller is cancelled while reading the auth state`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val gatedExtendAuthTime = ExtendAuthTimeImpl(
+            biometryAuthTimeHolder = authTimeHolder,
+            bootCountRetriever = bootCountRetriever,
+            elapsedTimeProvider = elapsedTimeProvider,
+            userPreferencesRepository = GatedAuthPreferences(preferences, gate),
+            authOverrideState = authOverrideState
+        )
+        elapsedTimeProvider.currentMillis = 3_000L
+        authOverrideState.setAuthOverride(enabled = true)
+        elapsedTimeProvider.currentMillis = 120_000L
+
+        val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+            gatedExtendAuthTime.applyExpiredAuthOverride()
+        }
+        caller.cancel()
+        gate.complete(Unit)
+        caller.join()
+
+        assertThat(hasAuthenticated()).isEqualTo(HasAuthenticated.NotAuthenticated)
+        assertThat(storedAuthData()).isEqualTo(AuthData(3_000L.some(), 7L.some()))
+    }
+
+    private class GatedAuthPreferences(
+        private val delegate: UserPreferencesRepository,
+        private val gate: CompletableDeferred<Unit>
+    ) : UserPreferencesRepository by delegate {
+        override fun getHasAuthenticated(): Flow<HasAuthenticated> = flow {
+            gate.await()
+            emitAll(delegate.getHasAuthenticated())
+        }
     }
 }

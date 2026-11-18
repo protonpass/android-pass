@@ -26,6 +26,11 @@ import javax.inject.Inject
 interface LocalTelemetryDataSource {
     suspend fun store(entity: TelemetryEntity)
     suspend fun getAllByUserId(userId: UserId): List<TelemetryEntity>
+    suspend fun exists(
+        userId: UserId,
+        event: String,
+        dimensions: String
+    ): Boolean
     suspend fun getAll(): List<TelemetryEntity>
     suspend fun removeInRange(
         userId: UserId,
@@ -43,6 +48,12 @@ class LocalTelemetryDataSourceImpl @Inject constructor(
 
     override suspend fun getAllByUserId(userId: UserId): List<TelemetryEntity> =
         db.telemetryEventsDao().getAllByUserId(userId.id)
+
+    override suspend fun exists(
+        userId: UserId,
+        event: String,
+        dimensions: String
+    ): Boolean = db.telemetryEventsDao().exists(userId.id, event, dimensions)
 
     override suspend fun getAll(): List<TelemetryEntity> = db.telemetryEventsDao().getAll()
 

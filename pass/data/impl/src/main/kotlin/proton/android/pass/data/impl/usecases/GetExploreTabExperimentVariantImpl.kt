@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.appconfig.api.BuildFlavor
 import proton.android.pass.common.api.safeRunCatching
+import proton.android.pass.data.api.experiments.ExploreTabExperimentAssignment
 import proton.android.pass.data.api.experiments.ExploreTabExperimentVariant
 import proton.android.pass.data.api.usecases.GetExploreTabExperimentVariant
 import proton.android.pass.data.api.usecases.ObservePrimaryUserId
@@ -37,7 +38,7 @@ class GetExploreTabExperimentVariantImpl @Inject constructor(
     private val appConfig: AppConfig
 ) : GetExploreTabExperimentVariant {
 
-    override suspend fun invoke(): ExploreTabExperimentVariant? {
+    override suspend fun invoke(): ExploreTabExperimentAssignment? {
         if (appConfig.flavor is BuildFlavor.Quest) return null
 
         val userId = observePrimaryUserId().filterNotNull().first()
@@ -47,7 +48,7 @@ class GetExploreTabExperimentVariantImpl @Inject constructor(
                 readCached(userId)
             }
             ?: return null
-        return ExploreTabExperimentVariant.from(enabled)
+        return ExploreTabExperimentAssignment(userId, ExploreTabExperimentVariant.from(enabled))
     }
 
     private suspend fun readCached(userId: UserId): Boolean? =

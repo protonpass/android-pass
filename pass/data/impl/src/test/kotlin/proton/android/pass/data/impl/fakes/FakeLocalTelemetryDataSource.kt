@@ -39,6 +39,14 @@ class FakeLocalTelemetryDataSource : LocalTelemetryDataSource {
     override suspend fun getAllByUserId(userId: UserId): List<TelemetryEntity> =
         memory.filter { it.userId == userId.id }
 
+    override suspend fun exists(
+        userId: UserId,
+        event: String,
+        dimensions: String
+    ): Boolean = memory.any {
+        it.userId == userId.id && it.event == event && it.dimensions == dimensions
+    }
+
     override suspend fun getAll(): List<TelemetryEntity> = memory
 
     override suspend fun removeInRange(

@@ -37,6 +37,22 @@ abstract class TelemetryDao : BaseDao<TelemetryEntity>() {
 
     @Query(
         """
+        SELECT EXISTS(
+            SELECT 1 FROM ${TelemetryEntity.TABLE}
+            WHERE ${TelemetryEntity.Columns.USER_ID} = :userId
+              AND ${TelemetryEntity.Columns.EVENT} = :event
+              AND ${TelemetryEntity.Columns.DIMENSIONS} = :dimensions
+        )
+        """
+    )
+    abstract suspend fun exists(
+        userId: String,
+        event: String,
+        dimensions: String
+    ): Boolean
+
+    @Query(
+        """
         SELECT * FROM ${TelemetryEntity.TABLE} 
         ORDER BY ${TelemetryEntity.Columns.ID} ASC
         """

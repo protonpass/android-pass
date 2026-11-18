@@ -32,5 +32,5 @@ class ExploreTabExperimentStartupEvent @Inject constructor(
 ) : StartupTelemetryEventProvider {
 
     override suspend fun provide(): TelemetryEvent? = getExploreTabExperimentVariant()
-        ?.let(::ExperimentEnrolled)
+        ?.let { ExperimentEnrolled(userId = it.userId, variant = it.variant) }
 }

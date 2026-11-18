@@ -26,6 +26,7 @@ import org.junit.Test
 import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.appconfig.api.BuildEnv
 import proton.android.pass.appconfig.api.BuildFlavor
+import proton.android.pass.data.api.experiments.ExploreTabExperimentAssignment
 import proton.android.pass.data.api.experiments.ExploreTabExperimentVariant
 import proton.android.pass.data.fakes.usecases.FakeObservePrimaryUserId
 import proton.android.pass.domain.UserId
@@ -44,7 +45,8 @@ class GetExploreTabExperimentVariantImplTest {
 
         val result = useCase(BuildFlavor.Play(BuildEnv.PROD))()
 
-        assertThat(result).isEqualTo(ExploreTabExperimentVariant.On)
+        assertThat(result)
+            .isEqualTo(ExploreTabExperimentAssignment(UserId("124"), ExploreTabExperimentVariant.On))
         assertThat(ffRepo.getCachedInvocations).containsExactly(FeatureFlag.PASS_EXPLORE_TAB)
     }
 
@@ -55,7 +57,8 @@ class GetExploreTabExperimentVariantImplTest {
 
         val result = useCase(BuildFlavor.Play(BuildEnv.PROD))()
 
-        assertThat(result).isEqualTo(ExploreTabExperimentVariant.Off)
+        assertThat(result)
+            .isEqualTo(ExploreTabExperimentAssignment(UserId("124"), ExploreTabExperimentVariant.Off))
     }
 
     @Test
@@ -103,7 +106,8 @@ class GetExploreTabExperimentVariantImplTest {
         assertThat(result.isCompleted).isFalse()
 
         primaryUserId.emitUserId(UserId("124"))
-        assertThat(result.await()).isEqualTo(ExploreTabExperimentVariant.On)
+        assertThat(result.await())
+            .isEqualTo(ExploreTabExperimentAssignment(UserId("124"), ExploreTabExperimentVariant.On))
     }
 
     private fun useCase(flavor: BuildFlavor) = GetExploreTabExperimentVariantImpl(

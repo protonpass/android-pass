@@ -136,21 +136,50 @@ class TelemetryRepositoryTest {
     fun `enrollment event is stored once while an identical one is pending`() = runTest {
         getPrimaryUserId.setResult(UserId("123"))
 
-        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
-        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.On))
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.On))
 
         assertThat(localDataSource.getMemory()).hasSize(1)
     }
 
     @Test
+    fun `enrollment event is stored when only other pending events exist for the user`() = runTest {
+        getPrimaryUserId.setResult(UserId("123"))
+        instance.storeEntry(TestDeferredEvent(name = "testevent", dims = mapOf("a" to "b")))
+
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.On))
+
+        assertThat(localDataSource.getMemory()).hasSize(2)
+    }
+
+    @Test
     fun `enrollment event with another variant or user is stored`() = runTest {
         getPrimaryUserId.setResult(UserId("123"))
-        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
-        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.Off))
-        getPrimaryUserId.setResult(UserId("456"))
-        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.On))
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.Off))
+        instance.storeEntry(ExperimentEnrolled(UserId("456"), ExploreTabExperimentVariant.On))
 
         assertThat(localDataSource.getMemory()).hasSize(3)
+    }
+
+    @Test
+    fun `enrollment event is stored under the user it carries, not the current primary user`() = runTest {
+        getPrimaryUserId.setResult(UserId("456"))
+
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.On))
+
+        assertThat(localDataSource.getMemory().map { it.userId }).containsExactly("123")
+    }
+
+    @Test
+    fun `enrollment event dedupe is checked against the user it carries`() = runTest {
+        getPrimaryUserId.setResult(UserId("123"))
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.On))
+        getPrimaryUserId.setResult(UserId("456"))
+
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.On))
+
+        assertThat(localDataSource.getMemory()).hasSize(1)
     }
 
     @Test
@@ -168,11 +197,11 @@ class TelemetryRepositoryTest {
     fun `enrollment event is stored again after the pending ones are removed`() = runTest {
         val userId = UserId("123")
         getPrimaryUserId.setResult(userId)
-        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.On))
         localDataSource.removeInRange(userId, 0, 0)
         assertThat(localDataSource.getMemory()).isEmpty()
 
-        instance.storeEntry(ExperimentEnrolled(ExploreTabExperimentVariant.On))
+        instance.storeEntry(ExperimentEnrolled(UserId("123"), ExploreTabExperimentVariant.On))
 
         assertThat(localDataSource.getMemory()).hasSize(1)
     }

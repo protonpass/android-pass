@@ -18,6 +18,7 @@
 
 package proton.android.pass.data.api.experiments
 
+import proton.android.pass.domain.UserId
 import proton.android.pass.telemetry.api.TelemetryEvent.DeferredTelemetryEvent
 
 /**
@@ -33,6 +34,11 @@ enum class ExploreTabExperimentVariant(val telemetryValue: String) {
     }
 }
 
+data class ExploreTabExperimentAssignment(
+    val userId: UserId,
+    val variant: ExploreTabExperimentVariant
+)
+
 object ExploreTabExperiment {
     const val VARIANT_DIMENSION = "experiment_variant"
     const val ENROLLED_EVENT = "experiment_enrolled"
@@ -43,6 +49,7 @@ object ExploreTabExperiment {
  * that the users without the tab are counted too.
  */
 data class ExperimentEnrolled(
+    override val userId: UserId,
     private val variant: ExploreTabExperimentVariant
 ) : DeferredTelemetryEvent(ExploreTabExperiment.ENROLLED_EVENT) {
 

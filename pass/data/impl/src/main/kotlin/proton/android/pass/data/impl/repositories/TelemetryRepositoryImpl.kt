@@ -80,11 +80,9 @@ class TelemetryRepositoryImpl @Inject constructor(
             }
 
             else -> {
-                val userId = getPrimaryUserId() ?: throw UserIdNotAvailableError()
+                val userId = event.userId ?: getPrimaryUserId() ?: throw UserIdNotAvailableError()
                 if (event.eventName == ExploreTabExperiment.ENROLLED_EVENT &&
-                    localDataSource.getAllByUserId(userId).any {
-                        it.event == event.eventName && it.dimensions == dimensionsAsString
-                    }
+                    localDataSource.exists(userId, event.eventName, dimensionsAsString)
                 ) {
                     return
                 }

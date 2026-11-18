@@ -18,14 +18,15 @@
 
 package proton.android.pass.data.api.usecases
 
-import proton.android.pass.data.api.experiments.ExploreTabExperimentVariant
+import proton.android.pass.data.api.experiments.ExploreTabExperimentAssignment
 
 interface GetExploreTabExperimentVariant {
     /**
-     * Waits for a primary user, then returns the state of their Explore tab flag from the cache,
-     * without any network call. Returns null when the experiment does not apply (Quest flavor) or
-     * when the flag has not been fetched yet, so a default is never reported as a real value. It
-     * only suspends the caller, so run it off the UI path.
+     * Waits for a primary user, resolves it once, and returns it with the state of their Explore
+     * tab flag, so the caller reports the variant for the same user it was read for. Returns null
+     * when the experiment does not apply (Quest flavor) or when the flag has not been fetched yet,
+     * so a default is never reported as a real value. It only suspends the caller, so run it off
+     * the UI path.
      */
-    suspend operator fun invoke(): ExploreTabExperimentVariant?
+    suspend operator fun invoke(): ExploreTabExperimentAssignment?
 }

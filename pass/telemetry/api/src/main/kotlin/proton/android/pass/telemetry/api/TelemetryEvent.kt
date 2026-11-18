@@ -20,6 +20,7 @@ package proton.android.pass.telemetry.api
 
 import proton.android.pass.domain.ItemContents
 import proton.android.pass.domain.ItemType
+import proton.android.pass.domain.UserId
 import proton.android.pass.domain.items.ItemCategory
 
 enum class EventItemType(val itemTypeName: String) {
@@ -111,7 +112,9 @@ sealed class TelemetryEvent(val eventName: String) {
     open fun dimensions(): Map<String, String> = emptyMap()
 
     @Suppress("UnnecessaryAbstractClass")
-    abstract class DeferredTelemetryEvent(eventName: String) : TelemetryEvent(eventName)
+    abstract class DeferredTelemetryEvent(eventName: String) : TelemetryEvent(eventName) {
+        open val userId: UserId? = null
+    }
 
     /**
      * DO NOT USE for new MMP/growth events. Prefer [LiveTelemetryGrowthEvent] which sends

@@ -6,6 +6,12 @@
 
 ### Other
 
+## 1.42.0 (2026-11-18)
+
+### Fixes :bug:
+
+- General bug fixes and improvements.
+
 ## 1.41.5 (2026-10-21)
 
 ### Fixes :bug:

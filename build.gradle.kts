@@ -240,7 +240,7 @@ fladle {
     serviceAccountCredentials.set(File("/tmp/service-account.json"))
     devices.set(
         listOf(
-            mapOf("model" to "Pixel2.arm", "version" to "\"33\""),
+            mapOf("model" to "MediumPhone.arm", "version" to "\"33\""),
         )
     )
     useOrchestrator.set(true)

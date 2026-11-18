@@ -237,8 +237,25 @@ internal data class HomeListUiState(
     val sortingType: SearchSortingType = SearchSortingType.MostRecent,
     val selectionState: HomeSelectionState,
     val showNeedsUpdate: Boolean,
-    val promoInAppMessage: InAppMessage.Promo?
+    val promoInAppMessage: InAppMessage.Promo?,
+    val isFolderNavigationEnabled: Boolean = false
 ) {
+
+    internal val folderBackSelection: VaultSelectionOption? = run {
+        val selection = homeVaultSelection as? VaultSelectionOption.Folder
+        if (!isFolderNavigationEnabled || selection == null) {
+            null
+        } else {
+            val parentFolderId = selectedFolder.value()
+                ?.takeIf { it.folderId == selection.folderId }
+                ?.parentFolderId
+            if (parentFolderId != null) {
+                VaultSelectionOption.Folder(selection.shareId, parentFolderId)
+            } else {
+                VaultSelectionOption.Vault(selection.shareId)
+            }
+        }
+    }
 
     internal val selectedVaultOption: Option<Vault> = selectedShare.flatMap(Share::toVault)
 
@@ -283,7 +300,8 @@ internal data class HomeListUiState(
 internal data class SelectedFolder(
     val shareId: ShareId,
     val folderId: FolderId,
-    val name: String
+    val name: String,
+    val parentFolderId: FolderId? = null
 )
 
 @Immutable

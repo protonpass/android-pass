@@ -18,15 +18,19 @@
 
 package proton.android.pass.features.home
 
+import androidx.paging.PagingData
+import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 import kotlinx.datetime.toJavaInstant
 import org.junit.Before
 import org.junit.Rule
@@ -42,7 +46,9 @@ import proton.android.pass.commonui.api.toUiModel
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 import proton.android.pass.composecomponents.impl.uievents.IsRefreshingState
 import proton.android.pass.crypto.fakes.context.FakeEncryptionContextProvider
+import proton.android.pass.commonui.api.HomeListItem
 import proton.android.pass.data.api.SearchEntry
+import proton.android.pass.data.api.repositories.IndexedRow
 import proton.android.pass.data.fakes.repositories.FakeBulkMoveToVaultRepository
 import proton.android.pass.data.fakes.usecases.FakeChangeAliasStatus
 import proton.android.pass.data.fakes.usecases.FakeObserveEncryptedItems
@@ -59,6 +65,7 @@ import proton.android.pass.data.fakes.usecases.FakeGetUserPlan
 import proton.android.pass.data.fakes.usecases.FakeObserveIndexingStatus
 import proton.android.pass.data.fakes.usecases.FakeObserveItemTypeCounts
 import proton.android.pass.data.fakes.usecases.FakeObservePagedItems
+import proton.android.pass.data.fakes.usecases.FakeObservePagedItemsAndFolders
 import proton.android.pass.data.fakes.usecases.FakeItemSyncStatusRepository
 import proton.android.pass.data.fakes.usecases.FakeObserveAllShares
 import proton.android.pass.data.fakes.usecases.FakeObserveAppNeedsUpdate
@@ -73,12 +80,16 @@ import proton.android.pass.data.fakes.usecases.FakeRestoreItems
 import proton.android.pass.data.fakes.usecases.FakeTrashItems
 import proton.android.pass.data.fakes.usecases.FakeUnpinItems
 import proton.android.pass.data.fakes.usecases.folders.FakeObserveFolder
+import proton.android.pass.data.fakes.usecases.folders.FakeObserveFolderItemCounts
+import proton.android.pass.data.fakes.usecases.folders.FakeObserveFoldersByParentId
 import proton.android.pass.data.fakes.usecases.inappmessages.FakeObserveDeliverableMinimizedPromoInAppMessage
 import proton.android.pass.data.fakes.usecases.items.FakeObserveCanCreateItems
 import proton.android.pass.data.fakes.usecases.shares.FakeObserveEncryptedSharedItems
 import proton.android.pass.data.fakes.usecases.shares.FakeObserveHasShares
 import proton.android.pass.data.fakes.usecases.FakeObserveRecentSearchItems
+import proton.android.pass.domain.Folder
 import proton.android.pass.domain.FolderId
+import proton.android.pass.domain.FolderItemStats
 import proton.android.pass.domain.ItemEncrypted
 import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ItemState
@@ -86,6 +97,7 @@ import proton.android.pass.domain.Share
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.ShareSelection
 import proton.android.pass.domain.UserId
+import proton.android.pass.domain.VaultId
 import proton.android.pass.notifications.fakes.FakeSnackbarDispatcher
 import proton.android.pass.notifications.fakes.FakeToastManager
 import proton.android.pass.preferences.FakeFeatureFlagsPreferenceRepository
@@ -140,9 +152,12 @@ internal class HomeViewModelTest {
     private lateinit var appConfig: FakeAppConfig
     private lateinit var featureFlags: FakeFeatureFlagsPreferenceRepository
     private lateinit var observeFolder: FakeObserveFolder
+    private lateinit var observeFoldersByParentId: FakeObserveFoldersByParentId
+    private lateinit var observeFolderItemCounts: FakeObserveFolderItemCounts
     private lateinit var observeRecentSearchItems: FakeObserveRecentSearchItems
     private lateinit var observeEncryptedSharedItems: FakeObserveEncryptedSharedItems
     private lateinit var observePagedItems: FakeObservePagedItems
+    private lateinit var observePagedItemsAndFolders: FakeObservePagedItemsAndFolders
     private lateinit var observeIndexingStatus: FakeObserveIndexingStatus
 
     @Before
@@ -177,9 +192,12 @@ internal class HomeViewModelTest {
         appConfig = FakeAppConfig()
         featureFlags = FakeFeatureFlagsPreferenceRepository()
         observeFolder = FakeObserveFolder()
+        observeFoldersByParentId = FakeObserveFoldersByParentId()
+        observeFolderItemCounts = FakeObserveFolderItemCounts()
         observeRecentSearchItems = FakeObserveRecentSearchItems()
         observeEncryptedSharedItems = FakeObserveEncryptedSharedItems()
         observePagedItems = FakeObservePagedItems()
+        observePagedItemsAndFolders = FakeObservePagedItemsAndFolders()
         observeIndexingStatus = FakeObserveIndexingStatus()
         createViewModel()
     }
@@ -380,6 +398,146 @@ internal class HomeViewModelTest {
         assertThat(pagedRestrictToRootFolderFor(VaultSelectionOption.AllVaults)).isFalse()
     }
 
+    @Test
+    fun `folder navigation vault selection queries mixed rows at the vault root`() = runTest {
+        val shareId = ShareId("share-mixed-vault")
+
+        collectPagingFlowFor(VaultSelectionOption.Vault(shareId))
+
+        assertThat(observePagedItemsAndFolders.lastShareId).isEqualTo(shareId)
+        assertThat(observePagedItemsAndFolders.lastParentFolderId).isNull()
+        assertThat(observePagedItems.lastShareIds).isNull()
+    }
+
+    @Test
+    fun `folder navigation folder selection queries mixed rows under that folder`() = runTest {
+        val shareId = ShareId("share-mixed-folder")
+        val folderId = FolderId("folder-mixed-1")
+
+        collectPagingFlowFor(VaultSelectionOption.Folder(shareId, folderId))
+
+        assertThat(observePagedItemsAndFolders.lastShareId).isEqualTo(shareId)
+        assertThat(observePagedItemsAndFolders.lastParentFolderId).isEqualTo(folderId)
+        assertThat(observePagedItems.lastShareIds).isNull()
+    }
+
+    @Test
+    fun `folder navigation off keeps using the plain paged items query`() = runTest {
+        val shareId = ShareId("share-mixed-off")
+
+        collectPagingFlowFor(VaultSelectionOption.Vault(shareId), folderNavigation = false)
+
+        assertThat(observePagedItemsAndFolders.lastShareId).isNull()
+        assertThat(observePagedItems.lastShareIds).isEqualTo(listOf(shareId))
+    }
+
+    @Test
+    fun `folder navigation paged rows fill known folders and drop unknown ones`() = runTest {
+        val shareId = ShareId("share-mixed-snapshot")
+        featureFlags.set(FeatureFlag.ENABLE_PAGINATION, true)
+        featureFlags.set(FeatureFlag.PASS_FOLDER_NAVIGATION, true)
+        searchOptionsRepository.setUserId(UserId("folder-user"))
+        createViewModel()
+
+        observeAllShares.sendResult(Result.success(emptyList()))
+        observeIndexingStatus.emitReady()
+        observeFoldersByParentId.sendResult(Result.success(listOf(testFolder(shareId, "known", null))))
+        observeFolderItemCounts.sendResult(Result.success(emptyMap()))
+        observePagedItemsAndFolders.emitValue(
+            PagingData.from(
+                listOf(
+                    IndexedRow.FolderRow(shareId, FolderId("known")),
+                    IndexedRow.FolderRow(shareId, FolderId("ghost"))
+                )
+            )
+        )
+        instance.setVaultSelection(VaultSelectionOption.Vault(shareId))
+
+        val folderIds = instance.homeListItemPagingFlow
+            .asSnapshot()
+            .filterIsInstance<HomeListItem.Folder>()
+            .map { it.folder.folderId }
+
+        assertThat(folderIds).containsExactly(FolderId("known"))
+    }
+
+    @Test
+    fun `all vaults search lists a matching nested folder without listing folders when not searching`() = runTest {
+        val shareId = ShareId("share-all-search")
+        featureFlags.set(FeatureFlag.ENABLE_PAGINATION, true)
+        featureFlags.set(FeatureFlag.PASS_FOLDER_NAVIGATION, true)
+        searchOptionsRepository.setUserId(UserId("folder-user"))
+        createViewModel()
+
+        observeAllShares.sendResult(Result.success(listOf(ShareTestFactory.Vault.create(id = shareId.id))))
+        observeIndexingStatus.emitReady()
+        observeFoldersByParentId.sendResult(
+            Result.success(listOf(testFolder(shareId, "work", null), testFolder(shareId, "invoices", "work")))
+        )
+        observeFolderItemCounts.sendResult(Result.success(emptyMap()))
+        observePagedItems.emitEmpty()
+        observePagedItemsAndFolders.emitValue(PagingData.empty())
+        instance.setVaultSelection(VaultSelectionOption.AllVaults)
+
+        val beforeSearch = instance.homeListItemPagingFlow.asSnapshot().filterIsInstance<HomeListItem.Folder>()
+        assertThat(beforeSearch).isEmpty()
+
+        instance.onEnterSearch()
+        instance.onSearchQueryChange("invo")
+
+        val folderIds = instance.homeListItemPagingFlow
+            .asSnapshot { delay(1_000) }
+            .filterIsInstance<HomeListItem.Folder>()
+            .map { it.folder.folderId }
+
+        assertThat(folderIds).containsExactly(FolderId("invoices"))
+    }
+
+    @Test
+    fun `enabling folder navigation after pagination switches to mixed rows without rebuilding`() = runTest {
+        val shareId = ShareId("share-mixed-toggle")
+        featureFlags.set(FeatureFlag.ENABLE_PAGINATION, true)
+        featureFlags.set(FeatureFlag.PASS_FOLDER_NAVIGATION, false)
+        searchOptionsRepository.setUserId(UserId("folder-user"))
+        createViewModel()
+
+        observeAllShares.sendResult(Result.success(emptyList()))
+        observeIndexingStatus.emitReady()
+        observePagedItems.emitEmpty()
+        observePagedItemsAndFolders.emitValue(PagingData.empty())
+        instance.setVaultSelection(VaultSelectionOption.Vault(shareId))
+
+        instance.homeListItemPagingFlow.test {
+            awaitItem()
+            assertThat(observePagedItemsAndFolders.lastShareId).isNull()
+
+            featureFlags.set(FeatureFlag.PASS_FOLDER_NAVIGATION, true)
+            awaitItem()
+
+            assertThat(observePagedItemsAndFolders.lastShareId).isEqualTo(shareId)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private suspend fun collectPagingFlowFor(selection: VaultSelectionOption, folderNavigation: Boolean = true) {
+        featureFlags.set(FeatureFlag.ENABLE_PAGINATION, true)
+        featureFlags.set(FeatureFlag.PASS_FOLDER_NAVIGATION, folderNavigation)
+        searchOptionsRepository.setUserId(UserId("folder-user"))
+        createViewModel()
+
+        observeAllShares.sendResult(Result.success(emptyList()))
+        observeIndexingStatus.emitReady()
+        observePagedItems.emitEmpty()
+        observePagedItemsAndFolders.emitValue(PagingData.empty())
+
+        instance.setVaultSelection(selection)
+
+        instance.homeListItemPagingFlow.test {
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private suspend fun pagedRestrictToRootFolderFor(selection: VaultSelectionOption): Boolean? {
         featureFlags.set(FeatureFlag.ENABLE_PAGINATION, true)
         createViewModel()
@@ -575,6 +733,140 @@ internal class HomeViewModelTest {
 
         assertThat(searchOptionsRepository.observeVaultSelectionOption().first())
             .isEqualTo(VaultSelectionOption.Folder(shareId, folderId))
+    }
+
+    private fun testFolder(
+        shareId: ShareId,
+        id: String,
+        parent: String?
+    ) = Folder(
+        userId = UserId("folder-user"),
+        shareId = shareId,
+        vaultId = VaultId("vault"),
+        folderId = FolderId(id),
+        parentFolderId = parent?.let(::FolderId),
+        folderKey = "key",
+        name = id,
+        createTime = Instant.fromEpochSeconds(0),
+        modifyTime = Instant.fromEpochSeconds(0)
+    )
+
+    private fun prepareFolderRowsScenario(
+        shareId: ShareId,
+        selection: ShareSelection,
+        flagOn: Boolean,
+        items: List<ItemEncrypted>,
+        folders: List<Folder>
+    ) {
+        featureFlags.set(FeatureFlag.PASS_FOLDER_NAVIGATION, flagOn)
+        searchOptionsRepository.setUserId(UserId("folder-user"))
+        observeEncryptedItems.emit(
+            FakeObserveEncryptedItems.Params(selection = selection, itemState = ItemState.Active),
+            items
+        )
+        observeFoldersByParentId.sendResult(Result.success(folders))
+        observeFolderItemCounts.sendResult(
+            Result.success(
+                folders.associate {
+                    it.folderId to FolderItemStats(1, Instant.fromEpochSeconds(1_000))
+                }
+            )
+        )
+        preferencesRepository.setUseFaviconsPreference(UseFaviconsPreference.Disabled)
+        observeAllShares.sendResult(Result.success(emptyList()))
+        observeCanCreateItems.emit(canCreateItems = true)
+        observeHasShares.emit(hasShares = true)
+    }
+
+    private fun rootItem(shareId: ShareId) = FakeObserveEncryptedItems.createLogin(
+        shareId = shareId,
+        itemId = ItemId("root-item"),
+        title = "Root Item"
+    ).copy(createTime = clock.now(), modificationTime = clock.now())
+
+    @Test
+    fun `flag off shows items without folder rows`() = runTest {
+        val shareId = ShareId("share-rows-off")
+        prepareFolderRowsScenario(
+            shareId,
+            ShareSelection.Share(shareId),
+            flagOn = false,
+            items = listOf(rootItem(shareId)),
+            folders = listOf(testFolder(shareId, "f1", null))
+        )
+        instance.setVaultSelection(VaultSelectionOption.Vault(shareId))
+
+        instance.homeUiState.test {
+            val state = awaitItem()
+            assertThat(state.homeListUiState.items.flatMap { it.items }).hasSize(1)
+            assertThat(state.homeListUiState.items.flatMap { it.folders }).isEmpty()
+        }
+    }
+
+    @Test
+    fun `flag on at vault root shows top level folders`() = runTest {
+        val shareId = ShareId("share-rows-root")
+        prepareFolderRowsScenario(
+            shareId,
+            ShareSelection.Share(shareId),
+            flagOn = true,
+            items = listOf(rootItem(shareId)),
+            folders = listOf(
+                testFolder(shareId, "top", null),
+                testFolder(shareId, "nested", "top")
+            )
+        )
+        instance.setVaultSelection(VaultSelectionOption.Vault(shareId))
+
+        instance.homeUiState.test {
+            val state = expectMostRecentItem()
+            assertThat(state.homeListUiState.items.flatMap { it.items }).hasSize(1)
+            assertThat(state.homeListUiState.items.flatMap { it.folders }.map { it.folder.folderId.id })
+                .containsExactly("top")
+        }
+    }
+
+    @Test
+    fun `inside a folder only direct subfolders are shown`() = runTest {
+        val shareId = ShareId("share-rows-folder")
+        prepareFolderRowsScenario(
+            shareId,
+            ShareSelection.Folder(shareId, FolderId("top")),
+            flagOn = true,
+            items = emptyList(),
+            folders = listOf(
+                testFolder(shareId, "top", null),
+                testFolder(shareId, "child", "top"),
+                testFolder(shareId, "grandchild", "child"),
+                testFolder(shareId, "other", null)
+            )
+        )
+        instance.setVaultSelection(VaultSelectionOption.Folder(shareId, FolderId("top")))
+
+        instance.homeUiState.test {
+            val state = expectMostRecentItem()
+            assertThat(state.homeListUiState.items.flatMap { it.folders }.map { it.folder.folderId.id })
+                .containsExactly("child")
+        }
+    }
+
+    @Test
+    fun `folder only vault is not empty`() = runTest {
+        val shareId = ShareId("share-rows-only")
+        prepareFolderRowsScenario(
+            shareId,
+            ShareSelection.Share(shareId),
+            flagOn = true,
+            items = emptyList(),
+            folders = listOf(testFolder(shareId, "solo", null))
+        )
+        instance.setVaultSelection(VaultSelectionOption.Vault(shareId))
+
+        instance.homeUiState.test {
+            val state = expectMostRecentItem()
+            assertThat(state.homeListUiState.items).isNotEmpty()
+            assertThat(state.homeListUiState.items.flatMap { it.folders }).hasSize(1)
+        }
     }
 
     @Test
@@ -862,9 +1154,12 @@ internal class HomeViewModelTest {
             syncStatusRepository = FakeItemSyncStatusRepository(),
             featureFlagsPreferencesRepository = featureFlags,
             observeFolder = observeFolder,
+            observeFoldersByParentId = observeFoldersByParentId,
+            observeFolderItemCounts = observeFolderItemCounts,
             canCreateAlias = FakeCanCreateAlias(),
             canCreateItemsInFolder = FakeCanCreateItemsInFolder(),
             observePagedItems = observePagedItems,
+            observePagedItemsAndFolders = observePagedItemsAndFolders,
             observeIndexingStatus = observeIndexingStatus,
             observeItemTypeCounts = FakeObserveItemTypeCounts(),
             observeRecentSearchItems = observeRecentSearchItems

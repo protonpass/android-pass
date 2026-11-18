@@ -23,11 +23,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
+import proton.android.pass.data.api.repositories.IndexedRow
 import proton.android.pass.data.api.repositories.IndexingStatus
 import proton.android.pass.data.api.repositories.ItemTypeCounts
 import proton.android.pass.data.api.repositories.SearchIndexRepository
 import proton.android.pass.data.api.repositories.SearchSortBy
 import proton.android.pass.data.api.usecases.ItemTypeFilter
+import proton.android.pass.domain.Folder
 import proton.android.pass.domain.FolderId
 import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemId
@@ -47,6 +49,13 @@ class FakeSearchIndexRepository @Inject constructor() : SearchIndexRepository {
     private var rebuildCalled = false
     private var rebuildError: Throwable? = null
     private val _indexingStatus = MutableStateFlow<IndexingStatus>(IndexingStatus.Ready)
+    private val _refreshFoldersCalls = mutableListOf<Pair<UserId, ShareId>>()
+    private val _upsertFolderCalls = mutableListOf<Pair<UserId, Folder>>()
+    private val _removeFoldersCalls = mutableListOf<Pair<ShareId, List<FolderId>>>()
+
+    val refreshFoldersCalls: List<Pair<UserId, ShareId>> get() = _refreshFoldersCalls
+    val upsertFolderCalls: List<Pair<UserId, Folder>> get() = _upsertFolderCalls
+    val removeFoldersCalls: List<Pair<ShareId, List<FolderId>>> get() = _removeFoldersCalls
 
     override fun observeIndexingStatus(): Flow<IndexingStatus> = _indexingStatus.asStateFlow()
 
@@ -169,6 +178,25 @@ class FakeSearchIndexRepository @Inject constructor() : SearchIndexRepository {
 
         return flowOf(PagingData.from(sorted))
     }
+
+    override suspend fun refreshFolders(userId: UserId, shareId: ShareId) {
+        _refreshFoldersCalls.add(userId to shareId)
+    }
+
+    override suspend fun upsertFolder(userId: UserId, folder: Folder) {
+        _upsertFolderCalls.add(userId to folder)
+    }
+
+    override suspend fun removeFolders(shareId: ShareId, folderIds: List<FolderId>) {
+        _removeFoldersCalls.add(shareId to folderIds)
+    }
+
+    override fun getItemsAndFolders(
+        userId: UserId,
+        shareId: ShareId,
+        parentFolderId: FolderId?,
+        sortBy: SearchSortBy
+    ): Flow<PagingData<IndexedRow>> = flowOf(PagingData.empty())
 
     override fun observeItemTypeCounts(
         userIds: List<UserId>,

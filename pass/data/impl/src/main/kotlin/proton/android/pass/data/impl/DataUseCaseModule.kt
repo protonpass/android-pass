@@ -139,6 +139,7 @@ import proton.android.pass.data.api.usecases.ObserveItemsPaging
 import proton.android.pass.data.api.usecases.ObserveLoginTotpEntries
 import proton.android.pass.data.api.usecases.ObserveMFACount
 import proton.android.pass.data.api.usecases.ObservePagedItems
+import proton.android.pass.data.api.usecases.ObservePagedItemsAndFolders
 import proton.android.pass.data.api.usecases.ObservePinnedItemCount
 import proton.android.pass.data.api.usecases.ObservePinnedItems
 import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
@@ -452,6 +453,7 @@ import proton.android.pass.data.impl.usecases.ObserveItemsImpl
 import proton.android.pass.data.impl.usecases.ObserveItemsPagingImpl
 import proton.android.pass.data.impl.usecases.ObserveLoginTotpEntriesImpl
 import proton.android.pass.data.impl.usecases.ObserveMFACountImpl
+import proton.android.pass.data.impl.usecases.ObservePagedItemsAndFoldersImpl
 import proton.android.pass.data.impl.usecases.ObservePagedItemsImpl
 import proton.android.pass.data.impl.usecases.ObservePinnedItemCountImpl
 import proton.android.pass.data.impl.usecases.ObservePinnedItemsImpl
@@ -750,6 +752,9 @@ abstract class DataUseCaseModule {
 
     @Binds
     abstract fun bindObservePagedItems(impl: ObservePagedItemsImpl): ObservePagedItems
+
+    @Binds
+    abstract fun bindObservePagedItemsAndFolders(impl: ObservePagedItemsAndFoldersImpl): ObservePagedItemsAndFolders
 
     @Binds
     abstract fun bindObserveIndexingStatus(impl: ObserveIndexingStatusImpl): ObserveIndexingStatus

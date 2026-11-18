@@ -33,6 +33,7 @@ import proton.android.pass.crypto.api.usecases.folders.MoveFolder
 import proton.android.pass.crypto.api.usecases.folders.OpenFolder
 import proton.android.pass.crypto.api.usecases.folders.UpdateFolder
 import proton.android.pass.data.api.repositories.FolderRepository
+import proton.android.pass.data.api.repositories.SearchIndexRepository
 import proton.android.pass.data.impl.db.PassDatabase
 import proton.android.pass.data.impl.db.entities.FolderEntity
 import proton.android.pass.data.impl.db.entities.FolderKeyEntity
@@ -72,7 +73,8 @@ class FolderRepositoryImpl @Inject constructor(
     private val moveFolder: MoveFolder,
     private val openFolder: OpenFolder,
     private val shareKeyRepository: ShareKeyRepository,
-    private val database: PassDatabase
+    private val database: PassDatabase,
+    private val searchIndexRepository: SearchIndexRepository
 ) : FolderRepository {
 
     private val folderSyncDecryptor = FolderSyncDecryptor(
@@ -102,26 +104,32 @@ class FolderRepositoryImpl @Inject constructor(
         PassLogger.w(TAG, e)
     }.getOrThrow()
 
+    private suspend fun resolveParentKey(
+        apiModel: FolderApiModel,
+        userId: UserId,
+        shareId: ShareId
+    ): EncryptionKey = if (apiModel.parentFolderId == null) {
+        val shareKey = getShareKeyForRotation(userId, shareId, apiModel.keyRotation)
+        encryptionContextProvider.withEncryptionContextSuspendable {
+            EncryptionKey(decrypt(shareKey.key))
+        }
+    } else {
+        val parentFolderKey =
+            localFolderKeyDataSource.getByFolderId(userId, shareId, FolderId(apiModel.parentFolderId))
+                ?: throw IllegalStateException(
+                    "Parent folder key not found for parentId=${apiModel.parentFolderId}"
+                )
+        encryptionContextProvider.withEncryptionContextSuspendable {
+            EncryptionKey(decrypt(parentFolderKey.encryptedKey))
+        }
+    }
+
     private suspend fun decryptAndSaveFolder(
         apiModel: FolderApiModel,
         userId: UserId,
         shareId: ShareId
     ): Folder = safeRunCatching {
-        val parentKey = if (apiModel.parentFolderId == null) {
-            val shareKey = getShareKeyForRotation(userId, shareId, apiModel.keyRotation)
-            encryptionContextProvider.withEncryptionContextSuspendable {
-                EncryptionKey(decrypt(shareKey.key))
-            }
-        } else {
-            val parentFolderKey =
-                localFolderKeyDataSource.getByFolderId(userId, shareId, FolderId(apiModel.parentFolderId))
-                    ?: throw IllegalStateException(
-                        "Parent folder key not found for parentId=${apiModel.parentFolderId}"
-                    )
-            encryptionContextProvider.withEncryptionContextSuspendable {
-                EncryptionKey(decrypt(parentFolderKey.encryptedKey))
-            }
-        }
+        val parentKey = resolveParentKey(apiModel, userId, shareId)
 
         val encryptedData = EncryptedFolderData(
             folderId = FolderId(apiModel.folderId),
@@ -157,17 +165,46 @@ class FolderRepositoryImpl @Inject constructor(
         )
         localFolderKeyDataSource.upsertKey(folderKeyEntity)
 
-        try {
+        val folder = try {
             encryptionContextProvider.withEncryptionContextSuspendable {
                 folderEntity.toDomain(this, itemContentSerializer)
             }
         } finally {
             parentKey.clear()
         }
+        upsertSearchFolder(userId, folder)
+        folder
     }.onFailure { e ->
         PassLogger.w(TAG, "Failed to decrypt and save folder ${apiModel.folderId}")
         PassLogger.w(TAG, e)
     }.getOrThrow()
+
+    private suspend fun upsertSearchFolder(userId: UserId, folder: Folder) {
+        safeRunCatching {
+            searchIndexRepository.upsertFolder(userId, folder)
+        }.onFailure { e ->
+            PassLogger.w(TAG, "Failed to upsert search index folder ${folder.folderId.id}")
+            PassLogger.w(TAG, e)
+        }
+    }
+
+    private suspend fun removeSearchFolders(shareId: ShareId, folderIds: List<FolderId>) {
+        safeRunCatching {
+            searchIndexRepository.removeFolders(shareId, folderIds)
+        }.onFailure { e ->
+            PassLogger.w(TAG, "Failed to remove search index folders for shareId=${shareId.id}")
+            PassLogger.w(TAG, e)
+        }
+    }
+
+    private suspend fun refreshSearchFolders(userId: UserId, shareId: ShareId) {
+        safeRunCatching {
+            searchIndexRepository.refreshFolders(userId, shareId)
+        }.onFailure { e ->
+            PassLogger.w(TAG, "Failed to refresh search index folders for shareId=${shareId.id}")
+            PassLogger.w(TAG, e)
+        }
+    }
 
     private suspend fun getShareKeyForRotation(
         userId: UserId,
@@ -278,6 +315,7 @@ class FolderRepositoryImpl @Inject constructor(
             decryptAndStoreFolders(userId, shareId, allFolders)
         }
         deleteStaleFolders(userId, shareId, allFolders)
+        refreshSearchFolders(userId, shareId)
     }.onFailure { error ->
         PassLogger.w(TAG, "Folder sync failed for shareId=${shareId.id}")
         PassLogger.w(TAG, error)
@@ -486,6 +524,7 @@ class FolderRepositoryImpl @Inject constructor(
             PassLogger.w(TAG, "Failed to delete folders locally: ${expandedFolderIds.map { it.id }}")
         } else {
             PassLogger.i(TAG, "Successfully deleted ${expandedFolderIds.size} folders")
+            removeSearchFolders(shareId, expandedFolderIds)
         }
     }.onFailure { e ->
         PassLogger.w(TAG, "Failed to delete folders from shareId=${shareId.id}")
@@ -512,6 +551,7 @@ class FolderRepositoryImpl @Inject constructor(
             PassLogger.w(TAG, "Failed to delete folders locally: ${expandedFolderIds.map { it.id }}")
         } else {
             PassLogger.i(TAG, "Successfully deleted ${expandedFolderIds.size} folders locally")
+            removeSearchFolders(shareId, expandedFolderIds)
         }
     }.onFailure { e ->
         PassLogger.w(TAG, "Failed to delete folders locally from shareId=${shareId.id}")

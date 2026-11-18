@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import proton.android.pass.data.api.usecases.folders.ObserveFolderItemCounts
 import proton.android.pass.data.impl.local.LocalItemDataSource
 import proton.android.pass.domain.FolderId
+import proton.android.pass.domain.FolderItemStats
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
 import javax.inject.Inject
@@ -30,6 +31,6 @@ class ObserveFolderItemCountsImpl @Inject constructor(
     private val localItemDataSource: LocalItemDataSource
 ) : ObserveFolderItemCounts {
 
-    override operator fun invoke(userId: UserId, shareId: ShareId): Flow<Map<FolderId, Long>> =
+    override operator fun invoke(userId: UserId, shareId: ShareId): Flow<Map<FolderId, FolderItemStats>> =
         localItemDataSource.observeFolderItemCounts(userId, shareId)
 }

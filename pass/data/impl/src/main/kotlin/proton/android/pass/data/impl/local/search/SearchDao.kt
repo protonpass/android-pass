@@ -119,6 +119,24 @@ interface SearchDao {
     @RawQuery(observedEntities = [SearchItemEntity::class])
     suspend fun searchFtsPage(query: SupportSQLiteQuery): List<SearchIdRow>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFolders(entities: List<SearchFolderEntity>)
+
+    @Query("SELECT * FROM search_folders WHERE share_id = :shareId")
+    suspend fun getFoldersForShare(shareId: String): List<SearchFolderEntity>
+
+    @Query("DELETE FROM search_folders WHERE share_id = :shareId AND folder_id NOT IN (:keepFolderIds)")
+    suspend fun deleteFoldersNotIn(shareId: String, keepFolderIds: List<String>)
+
+    @Query("DELETE FROM search_folders WHERE share_id = :shareId AND folder_id IN (:folderIds)")
+    suspend fun deleteFoldersByIds(shareId: String, folderIds: List<String>)
+
+    @Query("DELETE FROM search_folders WHERE user_id = :userId")
+    suspend fun clearFoldersForUser(userId: String)
+
+    @RawQuery(observedEntities = [SearchItemEntity::class, SearchFolderEntity::class])
+    suspend fun searchRowsPage(query: SupportSQLiteQuery): List<SearchRow>
+
     // Count items grouped by type (for filter chips)
     @RawQuery(observedEntities = [SearchItemEntity::class])
     fun countByItemType(query: SupportSQLiteQuery): Flow<List<ItemTypeCountRow>>
@@ -128,6 +146,13 @@ data class SearchIdRow(
     val userId: String,
     val shareId: String,
     val itemId: String
+)
+
+data class SearchRow(
+    val kind: Int,
+    val userId: String,
+    val shareId: String,
+    val id: String
 )
 
 data class ItemTypeCountRow(

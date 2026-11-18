@@ -423,7 +423,10 @@ internal fun NavGraphBuilder.passkeyCredentialCreationNavGraph(
                     throw IllegalStateException("Cannot change Sorting on PasskeyCredentialCreation")
                 }
 
-                SearchOptionsNavigation.BulkActions -> {
+                SearchOptionsNavigation.BulkActions,
+                is SearchOptionsNavigation.CreateFolder,
+                is SearchOptionsNavigation.RenameFolder,
+                is SearchOptionsNavigation.DeleteFolder -> {
                     throw IllegalStateException("Cannot perform bulk actions on PasskeyCredentialCreation")
                 }
             }

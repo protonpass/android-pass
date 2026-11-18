@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -269,11 +270,17 @@ fun HomeScreen(
     }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    var drawerRevealKey by rememberSaveable { mutableIntStateOf(0) }
     val isTrashMode = homeUiState.homeListUiState.homeVaultSelection == VaultSelectionOption.Trash
+
+    val canNavigateToParentFolder = homeUiState.homeListUiState.folderBackSelection != null &&
+        !homeUiState.searchUiState.inSearchMode &&
+        !homeUiState.pinningUiState.inPinningMode
 
     val enableBackHandler = drawerState.isOpen ||
         bottomSheetState.isVisible ||
-        homeUiState.homeListUiState.selectionState.isInSelectMode
+        homeUiState.homeListUiState.selectionState.isInSelectMode ||
+        canNavigateToParentFolder
 
     BackHandler(enableBackHandler) {
         scope.launch {
@@ -282,6 +289,7 @@ fun HomeScreen(
                 bottomSheetState.isVisible -> bottomSheetState.hide()
                 homeUiState.homeListUiState.selectionState.isInSelectMode ->
                     homeViewModel.clearSelection()
+                canNavigateToParentFolder -> homeViewModel.navigateToParentFolder()
             }
         }
     }
@@ -786,6 +794,7 @@ fun HomeScreen(
             drawerContent = {
                 HomeDrawerContent(
                     state = homeDrawerState,
+                    revealSelectedFolderKey = drawerRevealKey,
                     onUiEvent = { uiEvent ->
                         when (uiEvent) {
                             HomeDrawerUiEvent.OnAllVaultsClick -> {
@@ -945,6 +954,21 @@ fun HomeScreen(
 
                         is HomeUiEvent.DrawerIconClick -> {
                             scope.launch { drawerState.open() }
+                        }
+
+                        is HomeUiEvent.RevealFolderInDrawerClick -> {
+                            drawerRevealKey++
+                            scope.launch { drawerState.open() }
+                        }
+
+                        is HomeUiEvent.FolderBackClick -> {
+                            homeViewModel.navigateToParentFolder()
+                        }
+
+                        is HomeUiEvent.FolderClick -> {
+                            homeViewModel.setVaultSelection(
+                                VaultSelectionOption.Folder(homeUiEvent.shareId, homeUiEvent.folderId)
+                            )
                         }
 
                         is HomeUiEvent.SortingOptionsClick -> {

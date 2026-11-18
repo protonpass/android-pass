@@ -39,22 +39,27 @@ import proton.android.pass.common.api.AppDispatchers
 import proton.android.pass.commonrust.api.ItemContentSerializer
 import proton.android.pass.crypto.api.context.EncryptionContext
 import proton.android.pass.crypto.api.context.EncryptionContextProvider
+import proton.android.pass.data.api.repositories.IndexedRow
 import proton.android.pass.data.api.repositories.IndexingStatus
 import proton.android.pass.data.api.repositories.ItemTypeCounts
 import proton.android.pass.data.api.repositories.SearchIndexRepository
 import proton.android.pass.data.api.repositories.SearchSortBy
 import proton.android.pass.data.api.usecases.ItemTypeFilter
 import proton.android.pass.data.impl.db.entities.ItemEntity
+import proton.android.pass.data.impl.extensions.toDomain
 import proton.android.pass.data.impl.local.LocalFolderDataSource
 import proton.android.pass.data.impl.local.LocalItemDataSource
 import proton.android.pass.data.impl.local.LocalShareDataSource
 import proton.android.pass.data.impl.local.search.ItemTypeCountRow
 import proton.android.pass.data.impl.local.search.SearchDao
+import proton.android.pass.data.impl.local.search.SearchFolderEntity
 import proton.android.pass.data.impl.local.search.SearchItemEntity
 import proton.android.pass.data.impl.local.search.SearchItemsPagingSource
+import proton.android.pass.data.impl.local.search.SearchRowsPagingSource
 import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ItemState
+import proton.android.pass.domain.Folder
 import proton.android.pass.domain.FolderId
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
@@ -179,6 +184,7 @@ class SearchIndexRepositoryImpl @Inject constructor(
 
     override suspend fun removeShareFromIndex(shareId: ShareId) {
         searchDao.clearForShare(shareId.id)
+        searchDao.deleteFoldersNotIn(shareId.id, emptyList())
     }
 
     override suspend fun rebuildIndex(userId: UserId) {
@@ -213,6 +219,7 @@ class SearchIndexRepositoryImpl @Inject constructor(
     private suspend fun performRebuildIndex(userId: UserId): IndexRebuildResult {
         // Clear existing index
         searchDao.clearForUser(userId.id)
+        searchDao.clearFoldersForUser(userId.id)
 
         val shareIds = localShareDataSource
             .observeAllActiveSharesForUser(userId, includeHidden = true)
@@ -223,6 +230,8 @@ class SearchIndexRepositoryImpl @Inject constructor(
             PassLogger.i(TAG, "No shares found for index rebuild")
             return IndexRebuildResult(total = 0, indexed = 0)
         }
+
+        shareIds.forEach { shareId -> refreshFolders(userId, shareId) }
 
         val flags = shareIndexFlags(userId)
         val activeItems = localItemDataSource.countItemsForIndex(userId, shareIds, ItemState.Active)
@@ -285,6 +294,7 @@ class SearchIndexRepositoryImpl @Inject constructor(
     override suspend fun indexShare(userId: UserId, shareId: ShareId) {
         withContext(appDispatchers.io) {
             searchDao.clearForShare(shareId.id)
+            refreshFolders(userId, shareId)
             val flags = shareIndexFlags(userId)
             indexItemsForShares(userId, listOf(shareId), flags)
         }
@@ -312,6 +322,7 @@ class SearchIndexRepositoryImpl @Inject constructor(
 
     override suspend fun clearIndex(userId: UserId) {
         searchDao.clearForUser(userId.id)
+        searchDao.clearFoldersForUser(userId.id)
         clearRebuildTime(userId)
     }
 
@@ -522,6 +533,92 @@ class SearchIndexRepositoryImpl @Inject constructor(
                 )
             }
             emitAll(buildPager(queryParts, useFts, pagingConfig))
+        }
+    }
+
+    override fun getItemsAndFolders(
+        userId: UserId,
+        shareId: ShareId,
+        parentFolderId: FolderId?,
+        sortBy: SearchSortBy
+    ): Flow<PagingData<IndexedRow>> {
+        val queryParts = buildPagingMixedQueryParts(userId, shareId, parentFolderId, sortBy)
+        return Pager(
+            config = PagingConfig(
+                pageSize = PAGE_SIZE,
+                prefetchDistance = PREFETCH_DISTANCE,
+                enablePlaceholders = false,
+                initialLoadSize = INITIAL_LOAD_SIZE
+            ),
+            pagingSourceFactory = {
+                SearchRowsPagingSource(
+                    itemContentSerializer = itemContentSerializer,
+                    searchDbInvalidationTracker = searchInvalidationTracker,
+                    searchDao = searchDao,
+                    localItemDataSource = localItemDataSource,
+                    encryptionContextProvider = encryptionContextProvider,
+                    baseQuery = queryParts.queryString,
+                    queryArgs = queryParts.args,
+                    pageSize = PAGE_SIZE,
+                    initialLoadSize = INITIAL_LOAD_SIZE,
+                    appDispatchers = appDispatchers
+                )
+            }
+        ).flow
+    }
+
+    override suspend fun refreshFolders(userId: UserId, shareId: ShareId) {
+        withContext(appDispatchers.io) {
+            val folders = localFolderDataSource.observeAllFolders(userId, shareId).first()
+            val decrypted = encryptionContextProvider.withEncryptionContext {
+                folders.toDomain(this, itemContentSerializer)
+            }
+            val entities = decrypted.map { folder ->
+                SearchFolderEntity(
+                    userId = userId.id,
+                    shareId = shareId.id,
+                    folderId = folder.folderId.id,
+                    parentFolderId = folder.parentFolderId?.id,
+                    name = folder.name,
+                    createTime = folder.createTime.epochSeconds
+                )
+            }
+            val existing = searchDao.getFoldersForShare(shareId.id).toSet()
+            val changed = entities.filter { it !in existing }
+            val keepIds = entities.map { it.folderId }.toSet()
+            val hasStale = existing.any { it.folderId !in keepIds }
+
+            if (changed.isNotEmpty()) {
+                searchDao.upsertFolders(changed)
+            }
+            if (hasStale) {
+                searchDao.deleteFoldersNotIn(shareId.id, keepIds.toList())
+            }
+        }
+    }
+
+    override suspend fun upsertFolder(userId: UserId, folder: Folder) {
+        withContext(appDispatchers.io) {
+            searchDao.upsertFolders(
+                listOf(
+                    SearchFolderEntity(
+                        userId = userId.id,
+                        shareId = folder.shareId.id,
+                        folderId = folder.folderId.id,
+                        parentFolderId = folder.parentFolderId?.id,
+                        name = folder.name,
+                        createTime = folder.createTime.epochSeconds
+                    )
+                )
+            )
+        }
+    }
+
+    override suspend fun removeFolders(shareId: ShareId, folderIds: List<FolderId>) {
+        withContext(appDispatchers.io) {
+            folderIds.map { it.id }.chunked(REMOVE_FOLDERS_CHUNK_SIZE).forEach { chunk ->
+                searchDao.deleteFoldersByIds(shareId.id, chunk)
+            }
         }
     }
 
@@ -790,10 +887,107 @@ class SearchIndexRepositoryImpl @Inject constructor(
         return QueryParts(sb.toString(), args.toTypedArray())
     }
 
-    @SuppressWarnings("LongMethod", "LongParameterList")
+    @SuppressWarnings("LongParameterList")
     internal fun buildPagingGetAllQueryParts(
         userIds: List<UserId>,
         sortBy: SearchSortBy,
+        shareIds: List<ShareId>?,
+        folderId: FolderId?,
+        itemState: ItemState?,
+        itemSharedType: ItemSharedType?,
+        itemTypeFilter: ItemTypeFilter,
+        includeHidden: Boolean,
+        restrictToRootFolder: Boolean
+    ): QueryParts {
+        val parts = buildGetAllFilterParts(
+            selectClause = "user_id AS userId, share_id AS shareId, item_id AS itemId",
+            userIds = userIds,
+            shareIds = shareIds,
+            folderId = folderId,
+            itemState = itemState,
+            itemSharedType = itemSharedType,
+            itemTypeFilter = itemTypeFilter,
+            includeHidden = includeHidden,
+            restrictToRootFolder = restrictToRootFolder
+        )
+        return QueryParts(parts.queryString + getSortClause(sortBy), parts.args)
+    }
+
+    internal fun buildPagingMixedQueryParts(
+        userId: UserId,
+        shareId: ShareId,
+        parentFolderId: FolderId?,
+        sortBy: SearchSortBy
+    ): QueryParts {
+        val itemParts = buildGetAllFilterParts(
+            selectClause = "0 AS kind, user_id AS userId, share_id AS shareId, item_id AS id, " +
+                "title AS sortTitle, create_time AS sortCreate, " +
+                "MAX(COALESCE(last_autofill_time, 0), modify_time) AS sortRecent",
+            userIds = listOf(userId),
+            shareIds = listOf(shareId),
+            folderId = parentFolderId,
+            itemState = ItemState.Active,
+            itemSharedType = null,
+            itemTypeFilter = ItemTypeFilter.All,
+            includeHidden = true,
+            restrictToRootFolder = parentFolderId == null
+        )
+
+        val needsActivity = sortBy == SearchSortBy.MOST_RECENT
+        val activity = if (needsActivity) FOLDER_ACTIVITY_SQL else "0"
+        val args = mutableListOf<Any>()
+        args.addAll(itemParts.args)
+
+        val sb = StringBuilder()
+        sb.append("SELECT kind, userId, shareId, id FROM (")
+        sb.append(itemParts.queryString)
+        sb.append(
+            " UNION ALL SELECT 1 AS kind, f.user_id AS userId, f.share_id AS shareId, " +
+                "f.folder_id AS id, f.name AS sortTitle, 0 AS sortCreate, $activity AS sortRecent " +
+                "FROM search_folders f WHERE f.user_id = ? AND f.share_id = ?"
+        )
+        args.add(userId.id)
+        args.add(shareId.id)
+        if (parentFolderId != null) {
+            sb.append(" AND f.parent_folder_id = ?")
+            args.add(parentFolderId.id)
+        } else {
+            sb.append(
+                " AND (f.parent_folder_id IS NULL OR f.parent_folder_id NOT IN " +
+                    "(SELECT folder_id FROM search_folders WHERE share_id = ?))"
+            )
+            args.add(shareId.id)
+        }
+        sb.append(")")
+        sb.append(getMixedSortClause(sortBy))
+        return QueryParts(sb.toString(), args.toTypedArray())
+    }
+
+    private fun getMixedSortClause(sortBy: SearchSortBy): String = when (sortBy) {
+        SearchSortBy.TITLE_ASC ->
+            " ORDER BY sortTitle COLLATE NOCASE ASC, kind DESC, id ASC"
+
+        SearchSortBy.TITLE_DESC ->
+            " ORDER BY sortTitle COLLATE NOCASE DESC, kind DESC, id ASC"
+
+        SearchSortBy.CREATION_DATE_ASC ->
+            " ORDER BY kind DESC, CASE WHEN kind = 1 THEN sortTitle END COLLATE NOCASE ASC, " +
+                "CASE WHEN kind = 0 THEN sortCreate END ASC, id ASC"
+
+        SearchSortBy.CREATION_DATE_DESC ->
+            " ORDER BY kind DESC, CASE WHEN kind = 1 THEN sortTitle END COLLATE NOCASE ASC, " +
+                "CASE WHEN kind = 0 THEN sortCreate END DESC, id ASC"
+
+        SearchSortBy.MODIFICATION_DATE_DESC,
+        SearchSortBy.MOST_RECENT,
+        SearchSortBy.RELEVANCE ->
+            " ORDER BY sortRecent DESC, kind ASC, CASE WHEN kind = 1 THEN sortTitle END COLLATE NOCASE ASC, id ASC"
+    }
+
+    @SuppressWarnings("LongMethod", "LongParameterList")
+    private fun buildGetAllFilterParts(
+        selectClause: String,
+        userIds: List<UserId>,
         shareIds: List<ShareId>?,
         folderId: FolderId?,
         itemState: ItemState?,
@@ -807,7 +1001,7 @@ class SearchIndexRepositoryImpl @Inject constructor(
         val sb = StringBuilder()
         sb.append(
             """
-                SELECT user_id AS userId, share_id AS shareId, item_id AS itemId
+                SELECT $selectClause
                 FROM search_items
                 WHERE user_id IN (${userIds.placeholders()})
             """.trimIndent()
@@ -861,9 +1055,6 @@ class SearchIndexRepositoryImpl @Inject constructor(
                 includeHidden = includeHidden
             )
         )
-
-        // Add sorting
-        sb.append(getSortClause(sortBy))
 
         return QueryParts(sb.toString(), args.toTypedArray())
     }
@@ -1016,6 +1207,7 @@ class SearchIndexRepositoryImpl @Inject constructor(
     companion object {
         private const val TAG = "SearchIndexRepositoryImpl"
         private const val REBUILD_PAGE_SIZE = 50
+        private const val REMOVE_FOLDERS_CHUNK_SIZE = 500
 
         // Item type constants matching ItemCategory values
         private const val ITEM_TYPE_LOGIN = 0
@@ -1029,5 +1221,20 @@ class SearchIndexRepositoryImpl @Inject constructor(
         private const val PAGE_SIZE = 30
         private const val PREFETCH_DISTANCE = 10
         private const val INITIAL_LOAD_SIZE = 60
+
+        private const val FOLDER_ACTIVITY_SQL =
+            "COALESCE((WITH RECURSIVE sub(fid) AS (" +
+                "SELECT f.folder_id UNION " +
+                "SELECT c.folder_id FROM search_folders c JOIN sub ON c.parent_folder_id = sub.fid " +
+                "AND c.share_id = f.share_id) " +
+                "SELECT MAX(t) FROM (" +
+                "SELECT i.modify_time AS t FROM search_items i " +
+                "WHERE i.share_id = f.share_id AND i.item_state = 0 " +
+                "AND i.folder_id IN (SELECT fid FROM sub) " +
+                "UNION ALL " +
+                "SELECT s.create_time AS t FROM search_folders s " +
+                "WHERE s.share_id = f.share_id AND s.create_time > 0 " +
+                "AND s.folder_id IN (SELECT fid FROM sub))), " +
+                "9223372036854775807)"
     }
 }

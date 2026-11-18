@@ -30,6 +30,7 @@ import me.proton.core.crypto.common.keystore.EncryptedString
 import proton.android.pass.data.impl.db.dao.ItemEntityWithRowId
 import proton.android.pass.data.impl.db.entities.ItemEntity
 import proton.android.pass.domain.FolderId
+import proton.android.pass.domain.FolderItemStats
 import proton.android.pass.domain.ItemFlag
 import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ItemState
@@ -184,7 +185,7 @@ interface LocalItemDataSource {
 
     suspend fun findUserId(shareId: ShareId, itemId: ItemId): Option<UserId>
 
-    fun observeFolderItemCounts(userId: UserId, shareId: ShareId): Flow<Map<FolderId, Long>>
+    fun observeFolderItemCounts(userId: UserId, shareId: ShareId): Flow<Map<FolderId, FolderItemStats>>
 
     @Suppress("LongParameterList")
     fun observeItemsByFolder(

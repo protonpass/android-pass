@@ -117,6 +117,7 @@ fun PassAppContent(
     appUiState: AppUiState,
     onNavigate: (AppNavigation) -> Unit,
     onSnackbarMessageDelivered: () -> Unit,
+    onHomeTabSelected: (wasHomeAlreadySelected: Boolean) -> Unit,
     onInAppMessageBannerRead: (UserId, InAppMessageId, InAppMessageKey) -> Unit,
     onInAppMessageBannerDisplayed: (InAppMessageKey) -> Unit,
     onInAppMessageBannerCTAClicked: (InAppMessageKey) -> Unit,
@@ -258,6 +259,9 @@ fun PassAppContent(
                     selection = bottomBarSelected,
                     showExplore = appUiState.showExplore,
                     onEvent = {
+                        if (it == HomeBottomBarEvent.OnHomeSelected) {
+                            onHomeTabSelected(bottomBarSelected == BottomBarSelection.Home)
+                        }
                         handleBottomBarEvent(
                             event = it,
                             appNavigator = appNavigator,

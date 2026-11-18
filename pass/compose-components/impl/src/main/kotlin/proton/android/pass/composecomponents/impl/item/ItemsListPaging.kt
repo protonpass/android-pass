@@ -69,6 +69,7 @@ import proton.android.pass.commonui.api.DateFormatUtils.Format.Yesterday
 import proton.android.pass.commonui.api.GroupingKeys
 import proton.android.pass.commonui.api.HomeListItem
 import proton.android.pass.commonui.api.TestTags.HOME_LOADING_TAG
+import proton.android.pass.commonuimodels.api.FolderRowUiModel
 import proton.android.pass.commonuimodels.api.ItemUiModel
 import proton.android.pass.composecomponents.impl.R
 import proton.android.pass.composecomponents.impl.extension.toSmallResource
@@ -100,6 +101,7 @@ fun ItemsListPaging(
     onItemClick: (ItemUiModel) -> Unit,
     onItemMenuClick: (ItemUiModel) -> Unit,
     onItemLongClick: (ItemUiModel) -> Unit = {},
+    onFolderClick: (FolderRowUiModel) -> Unit = {},
     onScrollToTop: () -> Unit,
     canLoadExternalImages: Boolean,
     isInSelectionMode: Boolean = false,
@@ -169,6 +171,14 @@ fun ItemsListPaging(
                                     StickyItemListHeader(
                                         modifier = Modifier.animateItem(),
                                         groupingKey = listItem.groupingKey
+                                    )
+                                }
+
+                                is HomeListItem.Folder -> {
+                                    FolderListRow(
+                                        modifier = Modifier.animateItem(),
+                                        folder = listItem.folder,
+                                        onFolderClick = onFolderClick
                                     )
                                 }
 

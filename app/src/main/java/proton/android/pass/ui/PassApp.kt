@@ -64,6 +64,9 @@ fun PassApp(
             onNavigate(it)
         },
         onSnackbarMessageDelivered = { appViewModel.onSnackbarMessageDelivered() },
+        onHomeTabSelected = { wasHomeAlreadySelected ->
+            appViewModel.onHomeTabSelected(wasHomeAlreadySelected)
+        },
         forceReauth = forceReauth,
         onCompleteUpdate = { appViewModel.onCompleteUpdate() },
         onInAppMessageBannerRead = { userId, id, key ->

@@ -34,6 +34,10 @@ import proton.android.pass.composecomponents.impl.bottomsheet.BottomSheetItemIco
 import proton.android.pass.composecomponents.impl.bottomsheet.BottomSheetItemList
 import proton.android.pass.composecomponents.impl.bottomsheet.BottomSheetItemSubtitle
 import proton.android.pass.composecomponents.impl.bottomsheet.BottomSheetItemTitle
+import proton.android.pass.composecomponents.impl.bottomsheet.createFolder
+import proton.android.pass.composecomponents.impl.bottomsheet.createSubFolder
+import proton.android.pass.composecomponents.impl.bottomsheet.deleteFolder
+import proton.android.pass.composecomponents.impl.bottomsheet.renameFolder
 import proton.android.pass.composecomponents.impl.bottomsheet.withDividers
 import proton.android.pass.searchoptions.api.SearchFilterType
 import proton.android.pass.searchoptions.api.SearchSortingType
@@ -57,6 +61,49 @@ fun SearchOptionsBottomSheetContents(
     items.add(sorting(state, onNavigateEvent))
     if (state.showResetAction) {
         items.add(resetSearchOptions(onResetSearchOptions))
+    }
+    if (state.showBulkActionsOption) {
+        when (val selection = state.vaultSelectionOption) {
+            is VaultSelectionOption.Vault -> if (state.folderActions.canCreate) {
+                items.add(
+                    createFolder {
+                        onNavigateEvent(SearchOptionsNavigation.CreateFolder(selection.shareId, null))
+                    }
+                )
+            }
+
+            is VaultSelectionOption.Folder -> {
+                if (state.folderActions.canCreate) {
+                    items.add(
+                        createSubFolder {
+                            onNavigateEvent(
+                                SearchOptionsNavigation.CreateFolder(selection.shareId, selection.folderId)
+                            )
+                        }
+                    )
+                }
+                if (state.folderActions.canManage) {
+                    items.add(
+                        renameFolder {
+                            onNavigateEvent(
+                                SearchOptionsNavigation.RenameFolder(selection.shareId, selection.folderId)
+                            )
+                        }
+                    )
+                }
+                if (state.folderActions.canDelete) {
+                    items.add(
+                        deleteFolder {
+                            onNavigateEvent(
+                                SearchOptionsNavigation.DeleteFolder(selection.shareId, selection.folderId)
+                            )
+                        }
+                    )
+                }
+            }
+
+            else -> Unit
+        }
     }
 
     BottomSheetItemList(

@@ -42,6 +42,12 @@ sealed interface HomeUiEvent {
 
     data object DrawerIconClick : HomeUiEvent
 
+    data object FolderBackClick : HomeUiEvent
+
+    data object RevealFolderInDrawerClick : HomeUiEvent
+
+    data class FolderClick(val shareId: ShareId, val folderId: FolderId) : HomeUiEvent
+
     data object EnterSearch : HomeUiEvent
 
     @JvmInline

@@ -124,6 +124,7 @@ import proton.android.pass.data.api.usecases.ObserveGroupMembersByGroup
 import proton.android.pass.data.api.usecases.ObserveIndexingStatus
 import proton.android.pass.data.api.usecases.ObserveItemTypeCounts
 import proton.android.pass.data.api.usecases.ObservePagedItems
+import proton.android.pass.data.api.usecases.ObservePagedItemsAndFolders
 import proton.android.pass.data.api.usecases.ObserveInviteRecommendations
 import proton.android.pass.data.api.usecases.ObserveInvites
 import proton.android.pass.data.api.usecases.ObserveItemById
@@ -427,6 +428,7 @@ import proton.android.pass.data.fakes.usecases.FakeObserveIndexingStatus
 import proton.android.pass.data.fakes.usecases.FakeObserveInviteRecommendations
 import proton.android.pass.data.fakes.usecases.FakeObserveItemTypeCounts
 import proton.android.pass.data.fakes.usecases.FakeObservePagedItems
+import proton.android.pass.data.fakes.usecases.FakeObservePagedItemsAndFolders
 import proton.android.pass.data.fakes.usecases.FakeObserveInvites
 import proton.android.pass.data.fakes.usecases.FakeObserveItemById
 import proton.android.pass.data.fakes.usecases.FakeObserveItemCount
@@ -793,6 +795,9 @@ abstract class FakesDataModule {
 
     @Binds
     abstract fun bindObservePagedItems(impl: FakeObservePagedItems): ObservePagedItems
+
+    @Binds
+    abstract fun bindObservePagedItemsAndFolders(impl: FakeObservePagedItemsAndFolders): ObservePagedItemsAndFolders
 
     @Binds
     abstract fun bindObserveIndexingStatus(impl: FakeObserveIndexingStatus): ObserveIndexingStatus

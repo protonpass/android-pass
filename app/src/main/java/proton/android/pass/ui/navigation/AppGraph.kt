@@ -646,6 +646,30 @@ fun NavGraphBuilder.appGraph(
                         mapOf(HOME_ENABLE_BULK_ACTIONS_KEY to true)
                     )
                 }
+
+                is SearchOptionsNavigation.CreateFolder -> dismissBottomSheet {
+                    appNavigator.navigate(
+                        destination = AddFolderToVaultDialog,
+                        route = AddFolderToVaultDialog.createNavRoute(it.shareId, it.parentFolderId),
+                        backDestination = HomeNavItem
+                    )
+                }
+
+                is SearchOptionsNavigation.RenameFolder -> dismissBottomSheet {
+                    appNavigator.navigate(
+                        destination = RenameFolderDialog,
+                        route = RenameFolderDialog.createNavRoute(it.shareId, it.folderId),
+                        backDestination = HomeNavItem
+                    )
+                }
+
+                is SearchOptionsNavigation.DeleteFolder -> dismissBottomSheet {
+                    appNavigator.navigate(
+                        destination = DeleteFolderDialog,
+                        route = DeleteFolderDialog.createNavRoute(it.shareId, it.folderId),
+                        backDestination = HomeNavItem
+                    )
+                }
             }
         }
     )

@@ -31,12 +31,19 @@ import proton.android.pass.commonui.api.DateFormatUtils.Format.MoreThan1Year
 import proton.android.pass.commonui.api.DateFormatUtils.Format.ThisWeek
 import proton.android.pass.commonui.api.DateFormatUtils.Format.Today
 import proton.android.pass.commonui.api.DateFormatUtils.Format.Yesterday
+import proton.android.pass.commonuimodels.api.FolderRowUiModel
 import proton.android.pass.commonuimodels.api.ItemUiModel
 import java.time.format.DateTimeFormatter
 
+data class IndexedFolderRow(
+    val index: Int,
+    val folder: FolderRowUiModel
+)
+
 data class GroupedItemList(
     val key: GroupingKeys,
-    val items: List<ItemUiModel>
+    val items: List<ItemUiModel>,
+    val folders: List<IndexedFolderRow> = emptyList()
 )
 
 sealed interface GroupingKeys {

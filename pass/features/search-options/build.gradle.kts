@@ -62,9 +62,11 @@ dependencies {
     implementation(libs.androidx.compose.uiToolingPreview)
     debugImplementation(libs.androidx.compose.uiTestManifest)
 
+    implementation(projects.pass.common.api)
     implementation(projects.pass.commonUi.api)
     implementation(projects.pass.composeComponents.impl)
     implementation(projects.pass.domain)
+    implementation(projects.pass.log.api)
     implementation(projects.pass.navigation.api)
     implementation(projects.pass.preferences.api)
     implementation(projects.pass.data.api)

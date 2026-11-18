@@ -18,6 +18,7 @@
 
 package proton.android.pass.domain
 
+import kotlinx.datetime.Instant
 
 data class Folder(
     val userId: UserId,
@@ -26,5 +27,7 @@ data class Folder(
     val folderId: FolderId,
     val parentFolderId: FolderId?,
     val folderKey: String,
-    val name: String
+    val name: String,
+    val createTime: Instant,
+    val modifyTime: Instant
 )

@@ -36,6 +36,7 @@ import proton.android.pass.data.impl.local.ItemWithTotp
 import proton.android.pass.data.impl.local.LocalItemDataSource
 import proton.android.pass.data.impl.local.SlNoteUpdate
 import proton.android.pass.domain.FolderId
+import proton.android.pass.domain.FolderItemStats
 import proton.android.pass.domain.ItemFlag
 import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ItemState
@@ -304,7 +305,7 @@ class FakeLocalItemDataSource : LocalItemDataSource {
         throw IllegalStateException("Not yet implemented")
     }
 
-    override fun observeFolderItemCounts(userId: UserId, shareId: ShareId): Flow<Map<FolderId, Long>> {
+    override fun observeFolderItemCounts(userId: UserId, shareId: ShareId): Flow<Map<FolderId, FolderItemStats>> {
         throw IllegalStateException("Not yet implemented")
     }
 

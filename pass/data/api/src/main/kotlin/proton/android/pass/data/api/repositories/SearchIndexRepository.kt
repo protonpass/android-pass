@@ -21,6 +21,7 @@ package proton.android.pass.data.api.repositories
 import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import proton.android.pass.data.api.usecases.ItemTypeFilter
+import proton.android.pass.domain.Folder
 import proton.android.pass.domain.FolderId
 import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemId
@@ -134,6 +135,26 @@ interface SearchIndexRepository {
     ): Flow<PagingData<Item>>
 
     /**
+     * Replace the indexed folders of a share with the ones currently stored locally.
+     */
+    suspend fun refreshFolders(userId: UserId, shareId: ShareId)
+
+    suspend fun upsertFolder(userId: UserId, folder: Folder)
+
+    suspend fun removeFolders(shareId: ShareId, folderIds: List<FolderId>)
+
+    /**
+     * Paged active items and the direct subfolders of [parentFolderId] (or the root folders of the
+     * share when null), interleaved by the database according to [sortBy].
+     */
+    fun getItemsAndFolders(
+        userId: UserId,
+        shareId: ShareId,
+        parentFolderId: FolderId?,
+        sortBy: SearchSortBy
+    ): Flow<PagingData<IndexedRow>>
+
+    /**
      * Observe item counts by type for filter chips display.
      * Returns counts for each item category (Login, Alias, Note, etc.)
      * @param folderId Optional folder to scope the counts to. When set, [shareIds] must contain
@@ -149,6 +170,11 @@ interface SearchIndexRepository {
         includeHidden: Boolean = false,
         restrictToRootFolder: Boolean = false
     ): Flow<ItemTypeCounts>
+}
+
+sealed interface IndexedRow {
+    data class ItemRow(val item: Item) : IndexedRow
+    data class FolderRow(val shareId: ShareId, val folderId: FolderId) : IndexedRow
 }
 
 data class ItemTypeCounts(

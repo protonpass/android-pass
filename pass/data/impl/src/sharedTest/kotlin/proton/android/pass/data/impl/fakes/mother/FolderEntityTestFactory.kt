@@ -35,6 +35,8 @@ object FolderEntityTestFactory {
         contentFormatVersion: Int = 1,
         content: String = "",
         folderKey: String = "folder-key",
+        createTime: Long = 1_000L,
+        modifyTime: Long = 1_000L,
         name: String = "Folder",
         encryptedContent: EncryptedByteArray = encryptFolderName(name)
     ): FolderEntity = FolderEntity(
@@ -47,6 +49,8 @@ object FolderEntityTestFactory {
         contentFormatVersion = contentFormatVersion,
         content = content,
         folderKey = folderKey,
+        createTime = createTime,
+        modifyTime = modifyTime,
         encryptedContent = encryptedContent
     )
 

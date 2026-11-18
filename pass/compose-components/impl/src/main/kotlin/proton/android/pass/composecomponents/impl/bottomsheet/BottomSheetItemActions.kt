@@ -368,6 +368,31 @@ fun restore(action: BottomSheetItemAction, onClick: () -> Unit): BottomSheetItem
 
 }
 
+fun deleteFolder(onClick: () -> Unit): BottomSheetItem = object : BottomSheetItem {
+
+    override val title: @Composable () -> Unit = {
+        BottomSheetItemTitle(
+            text = stringResource(R.string.action_delete),
+            color = ProtonTheme.colors.notificationError
+        )
+    }
+
+    override val subtitle: @Composable (() -> Unit)? = null
+
+    override val leftIcon: @Composable (() -> Unit) = {
+        BottomSheetItemIcon(
+            iconId = CoreR.drawable.ic_proton_trash_cross,
+            tint = ProtonTheme.colors.notificationError
+        )
+    }
+
+    override val endIcon: (@Composable () -> Unit)? = null
+
+    override val onClick: (() -> Unit) = onClick
+
+    override val isDivider = false
+}
+
 fun delete(onClick: () -> Unit): BottomSheetItem = object : BottomSheetItem {
 
     override val title: @Composable () -> Unit = {

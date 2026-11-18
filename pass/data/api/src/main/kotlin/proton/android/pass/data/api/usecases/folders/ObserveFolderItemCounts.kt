@@ -20,9 +20,10 @@ package proton.android.pass.data.api.usecases.folders
 
 import kotlinx.coroutines.flow.Flow
 import proton.android.pass.domain.FolderId
+import proton.android.pass.domain.FolderItemStats
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
 
 interface ObserveFolderItemCounts {
-    operator fun invoke(userId: UserId, shareId: ShareId): Flow<Map<FolderId, Long>>
+    operator fun invoke(userId: UserId, shareId: ShareId): Flow<Map<FolderId, FolderItemStats>>
 }

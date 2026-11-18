@@ -56,7 +56,11 @@ data class FolderApiModel(
     @SerialName("ContentFormatVersion")
     val contentFormatVersion: Int,
     @SerialName("Content")
-    val content: String
+    val content: String,
+    @SerialName("CreateTime")
+    val createTime: Long = 0L,
+    @SerialName("ModifyTime")
+    val modifyTime: Long = 0L
 )
 
 @Serializable

@@ -53,6 +53,7 @@ import me.proton.core.presentation.R as CoreR
 internal fun HomeDrawerContent(
     modifier: Modifier = Modifier,
     state: HomeDrawerState,
+    revealSelectedFolderKey: Int = 0,
     onUiEvent: (HomeDrawerUiEvent) -> Unit
 ) = with(state) {
     Column(
@@ -84,6 +85,7 @@ internal fun HomeDrawerContent(
             hasSharedByMeItems = hasSharedByMeItems,
             sharedByMeItemsCount = sharedByMeItemsCount,
             trashedItemsCount = trashedItemsCount,
+            revealSelectedFolderKey = revealSelectedFolderKey,
             onUiEvent = onUiEvent,
             canCreateFolderShareIds = canCreateFolderShareIds,
             canCreateFolderNeedsUpgradeShareIds = canCreateFolderNeedsUpgradeShareIds,

@@ -88,10 +88,7 @@ class FakeFeatureFlagsPreferenceRepository @Inject constructor() :
     }
 
     override fun <T> set(featureFlag: FeatureFlag, value: T?): Result<Unit> {
-        state.update {
-            it[featureFlag] = value
-            it
-        }
+        state.update { it.toMutableMap().apply { put(featureFlag, value) } }
         return Result.success(Unit)
     }
 

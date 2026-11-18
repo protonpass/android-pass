@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -68,11 +69,14 @@ import proton.android.pass.network.api.NetworkMonitor
 import proton.android.pass.network.api.NetworkStatus
 import proton.android.pass.notifications.api.NotificationManager
 import proton.android.pass.notifications.api.SnackbarDispatcher
+import proton.android.pass.preferences.FeatureFlag
+import proton.android.pass.preferences.FeatureFlagsPreferencesRepository
 import proton.android.pass.preferences.HasCompletedOnBoarding
 import proton.android.pass.preferences.HasDismissedAutofillBanner
 import proton.android.pass.preferences.HasDismissedNotificationBanner
 import proton.android.pass.preferences.HasDismissedSLSyncBanner
 import proton.android.pass.preferences.UserPreferencesRepository
+import proton.android.pass.searchoptions.api.HomeSearchOptionsRepository
 import proton.android.pass.telemetry.api.TelemetryManager
 import javax.inject.Inject
 
@@ -90,6 +94,8 @@ class AppViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
     private val appConfig: AppConfig,
     private val observeReadyAccounts: ObserveReadyAccounts,
+    private val homeSearchOptionsRepository: HomeSearchOptionsRepository,
+    private val featureFlagsPreferencesRepository: FeatureFlagsPreferencesRepository,
     networkMonitor: NetworkMonitor,
     notificationManager: NotificationManager,
     observeDeliverableBannerInAppMessages: ObserveDeliverableBannerInAppMessages,
@@ -216,6 +222,19 @@ class AppViewModel @Inject constructor(
         observeReadyAccounts().first { readyAccounts -> readyAccounts.isEmpty() }
         PassLogger.i(TAG, "Forced sign out completed, releasing re-auth lock")
         forceReauthFlow.value = false
+    }
+
+    fun onHomeTabSelected(wasHomeAlreadySelected: Boolean) {
+        viewModelScope.launch {
+            val isEnabled = featureFlagsPreferencesRepository
+                .get<Boolean>(FeatureFlag.PASS_FOLDER_NAVIGATION)
+                .firstOrNull() == true
+            val currentSelection = homeSearchOptionsRepository
+                .observeVaultSelectionOption()
+                .firstOrNull()
+            homeTabResetSelection(isEnabled, wasHomeAlreadySelected, currentSelection)
+                ?.let { homeSearchOptionsRepository.setVaultSelectionOption(it) }
+        }
     }
 
     fun onStop() = viewModelScope.launch {

@@ -55,7 +55,8 @@ data class ShareIdCountRow(
 
 data class FolderItemCountRow(
     val folderId: String,
-    val itemCount: Long
+    val itemCount: Long,
+    val lastModifiedTime: Long
 )
 
 data class ItemEntityWithRowId(
@@ -333,7 +334,8 @@ abstract class ItemsDao : BaseDao<ItemEntity>() {
         """
         SELECT
             ${ItemEntity.Columns.FOLDER_ID} as folderId,
-            COUNT(*) as itemCount
+            COUNT(*) as itemCount,
+            MAX(${ItemEntity.Columns.MODIFY_TIME}) as lastModifiedTime
         FROM ${ItemEntity.TABLE}
         WHERE ${ItemEntity.Columns.USER_ID} = :userId
           AND ${ItemEntity.Columns.SHARE_ID} = :shareId

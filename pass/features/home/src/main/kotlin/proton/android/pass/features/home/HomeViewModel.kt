@@ -23,6 +23,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import androidx.paging.filter
+import androidx.paging.insertHeaderItem
 import androidx.paging.insertSeparators
 import androidx.paging.map
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,6 +50,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -83,7 +86,9 @@ import proton.android.pass.commonrust.api.ItemContentSerializer
 import proton.android.pass.commonui.api.BrowserUtils
 import proton.android.pass.commonui.api.ClassHolder
 import proton.android.pass.commonui.api.DateFormatUtils
+import proton.android.pass.commonpresentation.api.folders.FolderActivityRollup
 import proton.android.pass.commonui.api.GroupedItemList
+import proton.android.pass.commonuimodels.api.FolderRowUiModel
 import proton.android.pass.commonui.api.GroupingKeys
 import proton.android.pass.commonui.api.GroupingKeys.NoGrouping
 import proton.android.pass.commonui.api.HomeListItem
@@ -106,6 +111,7 @@ import proton.android.pass.data.api.SearchEntry
 import proton.android.pass.data.api.repositories.AliasItemsChangeStatusResult
 import proton.android.pass.data.api.repositories.BulkMoveToVaultEvent
 import proton.android.pass.data.api.repositories.BulkMoveToVaultRepository
+import proton.android.pass.data.api.repositories.IndexedRow
 import proton.android.pass.data.api.repositories.IndexingStatus
 import proton.android.pass.data.api.repositories.ParentContainer
 import proton.android.pass.data.api.repositories.ItemSyncStatus
@@ -125,6 +131,7 @@ import proton.android.pass.data.api.usecases.ObserveEncryptedItems
 import proton.android.pass.data.api.usecases.ObserveIndexingStatus
 import proton.android.pass.data.api.usecases.ObserveItemTypeCounts
 import proton.android.pass.data.api.usecases.ObservePagedItems
+import proton.android.pass.data.api.usecases.ObservePagedItemsAndFolders
 import proton.android.pass.data.api.usecases.ObservePinnedItems
 import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
 import proton.android.pass.data.api.usecases.PerformSync
@@ -136,6 +143,8 @@ import proton.android.pass.data.api.usecases.TrashItems
 import proton.android.pass.data.api.usecases.UnpinItem
 import proton.android.pass.data.api.usecases.UnpinItems
 import proton.android.pass.data.api.usecases.folders.ObserveFolder
+import proton.android.pass.data.api.usecases.folders.ObserveFolderItemCounts
+import proton.android.pass.data.api.usecases.folders.ObserveFoldersByParentId
 import proton.android.pass.data.api.usecases.inappmessages.ObserveDeliverableMinimizedPromoInAppMessages
 import proton.android.pass.data.api.usecases.capabilities.CanCreateAlias
 import proton.android.pass.data.api.usecases.capabilities.CanCreateItemsInFolder
@@ -150,6 +159,7 @@ import proton.android.pass.data.api.usecases.searchentry.ObserveSearchEntry.Sear
 import proton.android.pass.data.api.usecases.shares.ObserveHasShares
 import proton.android.pass.domain.Folder
 import proton.android.pass.domain.FolderId
+import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemContents
 import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ItemState
@@ -234,7 +244,7 @@ class HomeViewModel @Inject constructor(
     private val unpinItems: UnpinItems,
     private val changeAliasStatus: ChangeAliasStatus,
     private val observeCurrentUser: ObserveCurrentUser,
-    observeAllShares: ObserveAllShares,
+    private val observeAllShares: ObserveAllShares,
     private val clock: Clock,
     observeEncryptedItems: ObserveEncryptedItems,
     observeEncryptedSharedItems: ObserveEncryptedSharedItems,
@@ -251,10 +261,13 @@ class HomeViewModel @Inject constructor(
     appConfig: AppConfig,
     featureFlagsPreferencesRepository: FeatureFlagsPreferencesRepository,
     observeFolder: ObserveFolder,
+    private val observeFoldersByParentId: ObserveFoldersByParentId,
+    private val observeFolderItemCounts: ObserveFolderItemCounts,
     private val syncStatusRepository: ItemSyncStatusRepository,
     private val canCreateItemsInFolder: CanCreateItemsInFolder,
     // Pagination dependencies
     private val observePagedItems: ObservePagedItems,
+    private val observePagedItemsAndFolders: ObservePagedItemsAndFolders,
     private val observeIndexingStatus: ObserveIndexingStatus,
     private val observeItemTypeCounts: ObserveItemTypeCounts,
     private val observeRecentSearchItems: ObserveRecentSearchItems
@@ -294,6 +307,10 @@ class HomeViewModel @Inject constructor(
                     ?: false
             }
         )
+
+    private val isFolderNavigationEnabledFlow: Flow<Boolean> = featureFlagsPreferencesRepository
+        .get<Boolean>(FeatureFlag.PASS_FOLDER_NAVIGATION)
+        .distinctUntilChanged()
 
     private val monthlyFormatter =
         DateTimeFormatter.ofPattern("LLLL yyyy", java.util.Locale.ENGLISH)
@@ -582,6 +599,66 @@ class HomeViewModel @Inject constructor(
         }
     }.flowOn(appDispatchers.default)
 
+    private data class FolderRowsScope(
+        val userId: UserId,
+        val shareId: ShareId?,
+        val parentFolderId: FolderId?,
+        val nameQuery: String? = null
+    )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val folderRowsFlow: Flow<List<FolderRowUiModel>> = combine(
+        searchOptionsFlow,
+        isFolderNavigationEnabledFlow,
+        isInSearchModeState
+    ) { searchOptions, isEnabled, isInSearchMode ->
+        folderRowsScope(searchOptions, isEnabled, isInSearchMode)
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { scope ->
+            if (scope == null) {
+                flowOf(emptyList())
+            } else {
+                observeFolderRows(scope)
+            }
+        }
+        .onStart { emit(emptyList()) }
+        .flowOn(appDispatchers.default)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val searchFolderRowsFlow: Flow<List<FolderRowUiModel>> = combine(
+        searchOptionsFlow,
+        isFolderNavigationEnabledFlow,
+        isInSearchModeState,
+        isInSuggestionsModeState,
+        debouncedSearchQueryState
+    ) { searchOptions, isEnabled, isInSearchMode, isInSuggestionsMode, query ->
+        val isSearching = isInSearchMode && !isInSuggestionsMode
+        searchFolderRowsScope(searchOptions, isEnabled && isSearching, query.trim())
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { scope ->
+            if (scope == null) flowOf(emptyList()) else observeFolderRows(scope)
+        }
+        .onStart { emit(emptyList()) }
+        .flowOn(appDispatchers.default)
+
+    private val resultsWithFoldersFlow = combine(
+        resultsFlow,
+        folderRowsFlow,
+        searchFolderRowsFlow,
+        searchOptionsFlow.map { it.sortingOption.searchSortingType }.distinctUntilChanged()
+    ) { result, browseRows, searchRows, sortingType ->
+        if (browseRows.isEmpty() && searchRows.isEmpty()) {
+            result
+        } else {
+            result.map { groups ->
+                val browsed = HomeFolderRowsMerger.merge(groups, browseRows, sortingType, clock.now())
+                HomeFolderRowsMerger.mergeSearchMatches(browsed, searchRows).toImmutableList()
+            }
+        }
+    }.flowOn(appDispatchers.default)
+
     private val pinningUiStateFlow = combine(
         observePinnedItems(includeHidden = false).asLoadingResult(),
         searchOptionsFlow,
@@ -682,7 +759,7 @@ class HomeViewModel @Inject constructor(
         .distinctUntilChanged()
 
     private val homeListUiStateFlow = combineN(
-        resultsFlow,
+        resultsWithFoldersFlow,
         refreshingLoadingFlow,
         shouldScrollToTopFlow,
         searchOptionsFlow,
@@ -698,7 +775,8 @@ class HomeViewModel @Inject constructor(
             } else {
                 flowOf(IndexingStatus.Idle)
             }
-        }
+        },
+        isFolderNavigationEnabledFlow
     ) { itemsResult,
         refreshingLoading,
         shouldScrollToTop,
@@ -709,7 +787,8 @@ class HomeViewModel @Inject constructor(
         appNeedsUpdate,
         promoInAppMessages,
         selectedFolder,
-        indexingStatus ->
+        indexingStatus,
+        isFolderNavigationEnabled ->
         val isLoadingState = IsLoadingState.from(itemsResult is LoadingResult.Loading)
 
         // Show loading if items are loading OR if indexing is in progress
@@ -747,7 +826,8 @@ class HomeViewModel @Inject constructor(
                 isTrash = searchOptions.vaultSelectionOption == VaultSelectionOption.Trash
             ),
             showNeedsUpdate = appNeedsUpdate.getOrNull() == true,
-            promoInAppMessage = promoInAppMessages
+            promoInAppMessage = promoInAppMessages,
+            isFolderNavigationEnabled = isFolderNavigationEnabled
         )
     }
 
@@ -841,6 +921,99 @@ class HomeViewModel @Inject constructor(
                 }
         }
 
+    }
+
+    private fun folderRowsScope(
+        searchOptions: SearchOptions,
+        isEnabled: Boolean,
+        isInSearchMode: Boolean
+    ): FolderRowsScope? {
+        val userId = searchOptions.userId
+        if (!isEnabled || isInSearchMode || userId == null) return null
+        if (searchOptions.filterOption.searchFilterType != SearchFilterType.All) return null
+        return when (val selection = searchOptions.vaultSelectionOption) {
+            is VaultSelectionOption.Vault -> FolderRowsScope(userId, selection.shareId, null)
+            is VaultSelectionOption.Folder -> FolderRowsScope(userId, selection.shareId, selection.folderId)
+            else -> null
+        }
+    }
+
+    private fun searchFolderRowsScope(
+        searchOptions: SearchOptions,
+        isSearching: Boolean,
+        query: String
+    ): FolderRowsScope? {
+        val userId = searchOptions.userId
+        if (!isSearching || query.isBlank() || userId == null) return null
+        if (searchOptions.filterOption.searchFilterType != SearchFilterType.All) return null
+        return when (val selection = searchOptions.vaultSelectionOption) {
+            is VaultSelectionOption.Vault -> FolderRowsScope(userId, selection.shareId, null, query)
+            is VaultSelectionOption.Folder -> FolderRowsScope(userId, selection.shareId, selection.folderId, query)
+            VaultSelectionOption.AllVaults -> FolderRowsScope(userId, null, null, query)
+            else -> null
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeFolderRows(scope: FolderRowsScope): Flow<List<FolderRowUiModel>> {
+        val shareId = scope.shareId
+        if (shareId != null) return observeShareFolders(scope, shareId)
+        return observeAllShares(includeHidden = false)
+            .map { shares -> shares.filterIsInstance<Share.Vault>().map { it.id } }
+            .distinctUntilChanged()
+            .flatMapLatest { shareIds ->
+                if (shareIds.isEmpty()) {
+                    flowOf(emptyList())
+                } else {
+                    combine(shareIds.map { observeShareFolders(scope, it) }) { rows ->
+                        rows.toList().flatten()
+                    }
+                }
+            }
+    }
+
+    private fun observeShareFolders(scope: FolderRowsScope, shareId: ShareId): Flow<List<FolderRowUiModel>> = combine(
+        observeFoldersByParentId(scope.userId, shareId),
+        observeFolderItemCounts(scope.userId, shareId)
+    ) { folders, stats ->
+        val activity = FolderActivityRollup.compute(folders, stats)
+        val knownIds = folders.mapTo(HashSet()) { it.folderId }
+        val nameQuery = scope.nameQuery
+        val descendantIds = HashSet<FolderId>()
+        if (nameQuery != null && scope.parentFolderId != null) {
+            var frontier = setOf(scope.parentFolderId)
+            while (frontier.isNotEmpty()) {
+                frontier = folders
+                    .filter { it.parentFolderId in frontier && descendantIds.add(it.folderId) }
+                    .mapTo(HashSet()) { it.folderId }
+            }
+        }
+        folders
+            .filter { folder ->
+                val parent = folder.parentFolderId
+                if (nameQuery != null) {
+                    folder.name.contains(nameQuery, ignoreCase = true) &&
+                        (scope.parentFolderId == null || folder.folderId in descendantIds)
+                } else if (scope.parentFolderId == null) {
+                    parent == null || parent !in knownIds
+                } else {
+                    parent == scope.parentFolderId
+                }
+            }
+            .map { folder ->
+                val folderActivity = activity[folder.folderId]
+                FolderRowUiModel(
+                    shareId = folder.shareId,
+                    folderId = folder.folderId,
+                    name = folder.name,
+                    itemCount = folderActivity?.itemCount ?: 0L,
+                    lastActivity = folderActivity?.lastActivity
+                )
+            }
+    }.catch { error ->
+        PassLogger.w(TAG, "Observe folder rows error")
+        PassLogger.e(TAG, error)
+        emit(emptyList())
     }
 
     fun onSearchQueryChange(query: String) {
@@ -1053,6 +1226,10 @@ class HomeViewModel @Inject constructor(
     fun setItemTypeSelection(searchFilterType: SearchFilterType) {
         homeSearchOptionsRepository.setFilterOption(FilterOption(searchFilterType))
         isInSuggestionsModeState.update { false }
+    }
+
+    internal fun navigateToParentFolder() {
+        homeUiState.value.homeListUiState.folderBackSelection?.let(::setVaultSelection)
     }
 
     internal fun setVaultSelection(vaultSelection: VaultSelectionOption) {
@@ -1556,7 +1733,34 @@ class HomeViewModel @Inject constructor(
                 PassLogger.i(TAG, "Home paging emitted empty data because pagination is disabled")
                 return@flatMapLatest flowOf(PagingData.empty())
             }
-            homeListItemPagingFlowInternal
+            combine(
+                homeListItemPagingFlowInternal,
+                folderRowsFlow,
+                searchOptionsFlow.map { it.sortingOption.searchSortingType }.distinctUntilChanged(),
+                observeIndexingStatus()
+                    .map { it == IndexingStatus.Indexing || it is IndexingStatus.InProgress }
+                    .distinctUntilChanged(),
+                searchFolderRowsFlow
+            ) { pagingData, folderRows, sortingType, _, searchRows ->
+                val foldersById = (folderRows + searchRows).associateBy { it.folderId }
+                searchRows
+                    .sortedBy { it.name.lowercase() }
+                    .asReversed()
+                    .fold(pagingData) { data, row ->
+                        data.insertHeaderItem(item = HomeListItem.Folder(row))
+                    }
+                    .map { listItem ->
+                        if (listItem is HomeListItem.Folder) {
+                            foldersById[listItem.folder.folderId]?.let { HomeListItem.Folder(it) } ?: listItem
+                        } else {
+                            listItem
+                        }
+                    }
+                    .filter { listItem ->
+                        listItem !is HomeListItem.Folder || listItem.folder.folderId in foldersById
+                    }
+                    .withHeaders(sortingType)
+            }
         }
 
     @SuppressWarnings("ClassOrdering")
@@ -1567,8 +1771,9 @@ class HomeViewModel @Inject constructor(
         shareListWrapperFlow,
         isInSearchModeState,
         isInSuggestionsModeState,
-        observeIndexingStatus()
-    ) { userId, query, searchOptions, _, isInSearchMode, isInSuggestionsMode, indexingStatus ->
+        observeIndexingStatus(),
+        isFolderNavigationEnabledFlow
+    ) { userId, query, searchOptions, _, isInSearchMode, isInSuggestionsMode, indexingStatus, isFolderNav ->
         val vaultSelectionOption = searchOptions.vaultSelectionOption
 
         // Determine shareIds, itemState, and itemSharedType based on vaultSelectionOption
@@ -1612,7 +1817,8 @@ class HomeViewModel @Inject constructor(
             folderId = folderId,
             itemState = itemState,
             itemSharedType = itemSharedType,
-            isIndexing = indexingStatus == IndexingStatus.Indexing || indexingStatus is IndexingStatus.InProgress
+            isIndexing = indexingStatus == IndexingStatus.Indexing || indexingStatus is IndexingStatus.InProgress,
+            folderScope = folderRowsScope(searchOptions, isFolderNav, isInSearchMode)
         )
     }
         .distinctUntilChanged()
@@ -1628,6 +1834,37 @@ class HomeViewModel @Inject constructor(
             }
             val sortBy = params.sortingType.toSearchSortBy()
 
+            val folderScope = params.folderScope
+            val folderShareId = folderScope?.shareId
+            if (folderScope != null && folderShareId != null) {
+                return@flatMapLatest observePagedItemsAndFolders(
+                    userId = folderScope.userId,
+                    shareId = folderShareId,
+                    parentFolderId = folderScope.parentFolderId,
+                    sortBy = sortBy
+                ).map { pagingData ->
+                    encryptionContextProvider.withEncryptionContext {
+                        pagingData.map<IndexedRow, HomeListItem> { row ->
+                            when (row) {
+                                is IndexedRow.ItemRow -> HomeListItem.Item(
+                                    itemUiModel = row.item.toUiModel(context = this)
+                                )
+
+                                is IndexedRow.FolderRow -> HomeListItem.Folder(
+                                    FolderRowUiModel(
+                                        shareId = row.shareId,
+                                        folderId = row.folderId,
+                                        name = "",
+                                        itemCount = 0L,
+                                        lastActivity = null
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             observePagedItems(
                 userIds = listOf(userId),
                 query = params.query,
@@ -1641,33 +1878,49 @@ class HomeViewModel @Inject constructor(
             ).map { pagingData ->
                 // Convert Item to HomeListItem.Item
                 encryptionContextProvider.withEncryptionContext {
-                    pagingData.map { item ->
-                        item
-                            .toUiModel(context = this)
-                            .let {
-                                HomeListItem.Item(itemUiModel = it)
-                            }
-                    }
-                }
-            }.map { pagingData ->
-                // add a HomeListItem.Header for each new group of items
-                pagingData.insertSeparators { before: HomeListItem.Item?, after: HomeListItem.Item? ->
-                    if (after == null) return@insertSeparators null
-
-                    val afterKey = getGroupingKey(after.itemUiModel, params.sortingType)
-                    val beforeKey =
-                        before?.let { getGroupingKey(it.itemUiModel, params.sortingType) }
-
-                    // Compare only the logical key part, ignoring instant values
-                    if (!isSameGroupingKey(beforeKey, afterKey)) {
-                        HomeListItem.Header(afterKey)
-                    } else {
-                        null
+                    pagingData.map<Item, HomeListItem> { item ->
+                        HomeListItem.Item(itemUiModel = item.toUiModel(context = this))
                     }
                 }
             }
         }
         .cachedIn(viewModelScope)
+
+    private fun PagingData<HomeListItem>.withHeaders(sortingType: SearchSortingType): PagingData<HomeListItem> =
+        insertSeparators { before: HomeListItem?, after: HomeListItem? ->
+            val afterKey = after?.let { getGroupingKey(it, sortingType) }
+            if (afterKey == null || afterKey is GroupingKeys.NoGrouping) return@insertSeparators null
+            val beforeKey = before?.let { getGroupingKey(it, sortingType) }
+            if (isSameGroupingKey(beforeKey, afterKey)) null else HomeListItem.Header(afterKey)
+        }
+
+    private fun getGroupingKey(listItem: HomeListItem, sortingType: SearchSortingType): GroupingKeys = when (listItem) {
+        is HomeListItem.Item -> getGroupingKey(listItem.itemUiModel, sortingType)
+        is HomeListItem.Folder -> getFolderGroupingKey(listItem.folder, sortingType)
+        is HomeListItem.Header -> listItem.groupingKey
+    }
+
+    private fun getFolderGroupingKey(folder: FolderRowUiModel, sortingType: SearchSortingType): GroupingKeys =
+        when (sortingType) {
+            SearchSortingType.TitleAsc,
+            SearchSortingType.TitleDesc -> GroupingKeys.AlphabeticalKey(
+                folder.name.firstOrNull()?.takeIf { it.isLetter() }?.uppercaseChar() ?: '#'
+            )
+
+            SearchSortingType.MostRecent -> folder.lastActivity?.let { activity ->
+                GroupingKeys.MostRecentKey(
+                    formatResultKey = DateFormatUtils.getFormat(
+                        now = clock.now(),
+                        toFormat = activity,
+                        acceptedFormats = RECENT_FORMATS
+                    ),
+                    instant = activity
+                )
+            } ?: GroupingKeys.NoGrouping
+
+            SearchSortingType.CreationAsc,
+            SearchSortingType.CreationDesc -> GroupingKeys.NoGrouping
+        }
 
     private fun getGroupingKey(item: ItemUiModel, sortingType: SearchSortingType): GroupingKeys {
         val now = clock.now()
@@ -1695,17 +1948,7 @@ class HomeViewModel @Inject constructor(
                 val format = DateFormatUtils.getFormat(
                     now = now,
                     toFormat = recentTime,
-                    acceptedFormats = listOf(
-                        DateFormatUtils.Format.Today,
-                        DateFormatUtils.Format.Yesterday,
-                        DateFormatUtils.Format.ThisWeek,
-                        DateFormatUtils.Format.LastTwoWeeks,
-                        DateFormatUtils.Format.Last30Days,
-                        DateFormatUtils.Format.Last60Days,
-                        DateFormatUtils.Format.Last90Days,
-                        DateFormatUtils.Format.LastYear,
-                        DateFormatUtils.Format.MoreThan1Year
-                    )
+                    acceptedFormats = RECENT_FORMATS
                 )
                 GroupingKeys.MostRecentKey(format, recentTime)
             }
@@ -1801,7 +2044,8 @@ class HomeViewModel @Inject constructor(
         val folderId: FolderId?,
         val itemState: ItemState?,
         val itemSharedType: ItemSharedType?,
-        val isIndexing: Boolean = false
+        val isIndexing: Boolean = false,
+        val folderScope: FolderRowsScope? = null
     )
 
     // Item type counts from search index (for pagination mode)
@@ -1895,7 +2139,8 @@ class HomeViewModel @Inject constructor(
             SelectedFolder(
                 shareId = selection.shareId,
                 folderId = selection.folderId,
-                name = folder?.name.orEmpty()
+                name = folder?.name.orEmpty(),
+                parentFolderId = folder?.parentFolderId
             )
         )
     }
@@ -1904,6 +2149,18 @@ class HomeViewModel @Inject constructor(
         private const val DEBOUNCE_TIMEOUT = 300L
         private const val TAG = "HomeViewModel"
         private const val MAX_CLIPBOARD_LENGTH = 2500
+
+        private val RECENT_FORMATS = listOf(
+            DateFormatUtils.Format.Today,
+            DateFormatUtils.Format.Yesterday,
+            DateFormatUtils.Format.ThisWeek,
+            DateFormatUtils.Format.LastTwoWeeks,
+            DateFormatUtils.Format.Last30Days,
+            DateFormatUtils.Format.Last60Days,
+            DateFormatUtils.Format.Last90Days,
+            DateFormatUtils.Format.LastYear,
+            DateFormatUtils.Format.MoreThan1Year
+        )
     }
 }
 

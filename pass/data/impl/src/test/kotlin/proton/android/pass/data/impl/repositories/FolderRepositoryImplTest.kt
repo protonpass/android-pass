@@ -43,6 +43,7 @@ import proton.android.pass.data.impl.fakes.FakeShareKeyRepository
 import proton.android.pass.data.impl.fakes.mother.FolderApiModelTestFactory
 import proton.android.pass.data.impl.fakes.mother.FolderEntityTestFactory
 import proton.android.pass.data.impl.fakes.mother.FolderKeyEntityTestFactory
+import proton.android.pass.data.fakes.repositories.FakeSearchIndexRepository
 import proton.android.pass.data.impl.remote.RemoteFolderDataSource
 import proton.android.pass.domain.FolderId
 import proton.android.pass.domain.ShareId
@@ -63,6 +64,7 @@ internal class FolderRepositoryImplTest {
     private lateinit var moveFolder: FakeMoveFolder
     private lateinit var openFolder: FakeOpenFolder
     private lateinit var shareKeyRepository: FakeShareKeyRepository
+    private lateinit var searchIndexRepository: FakeSearchIndexRepository
     private lateinit var repository: FolderRepositoryImpl
 
     @Before
@@ -72,6 +74,7 @@ internal class FolderRepositoryImplTest {
         localShareKeyDataSource = FakeLocalShareKeyDataSource()
         remoteFolderDataSource = FakeRemoteFolderDataSource()
         createFolder = FakeCreateFolder()
+        searchIndexRepository = FakeSearchIndexRepository()
         updateFolder = FakeUpdateFolder()
         moveFolder = FakeMoveFolder()
         openFolder = FakeOpenFolder()
@@ -90,7 +93,8 @@ internal class FolderRepositoryImplTest {
             moveFolder = moveFolder,
             openFolder = openFolder,
             shareKeyRepository = shareKeyRepository,
-            database = FakePassDatabase()
+            database = FakePassDatabase(),
+            searchIndexRepository = searchIndexRepository
         )
     }
 
@@ -232,6 +236,43 @@ internal class FolderRepositoryImplTest {
         assertThat(request.keyRotation).isEqualTo(3)
         assertThat(request.content).isEqualTo("payload")
         assertThat(request.folderKey).isEqualTo("folder-key")
+    }
+
+    @Test
+    fun `createFolder upserts the new folder in the search index without a full refresh`() = runTest {
+        shareKeyRepository.emitGetLatestKeyForShare(
+            ShareKeyTestFactory.create(rotation = 3, keyBytes = byteArrayOf(10))
+        )
+        createFolder.setResult(
+            keyRotation = 3,
+            contentFormatVersion = 1,
+            content = "payload",
+            folderKey = "folder-key"
+        )
+        remoteFolderDataSource.createFolderResponse = FolderApiModelTestFactory.create(
+            folderId = "created-root",
+            parentFolderId = null,
+            keyRotation = 3,
+            folderKey = "remote-folder-key"
+        )
+        openFolder.setOutput(
+            folderId = "created-root",
+            folderName = "Root Name",
+            reencryptedFolderKey = encryptedBytes(99)
+        )
+
+        repository.createFolder(
+            userId = userId,
+            shareId = shareId,
+            parentFolderId = null,
+            folderName = "Root Name"
+        )
+
+        val upserted = searchIndexRepository.upsertFolderCalls.single()
+        assertThat(upserted.first).isEqualTo(userId)
+        assertThat(upserted.second.folderId.id).isEqualTo("created-root")
+        assertThat(upserted.second.name).isEqualTo("Root Name")
+        assertThat(searchIndexRepository.refreshFoldersCalls).isEmpty()
     }
 
     @Test
@@ -585,6 +626,21 @@ internal class FolderRepositoryImplTest {
     }
 
     @Test
+    fun `refreshFolders refreshes the search index folders of the share`() = runTest {
+        remoteFolderDataSource.retrieveFoldersResponses.add(
+            RemoteFolderDataSource.FoldersPage(
+                folders = emptyList(),
+                lastToken = null
+            )
+        )
+
+        repository.refreshFolders(userId, shareId)
+
+        assertThat(searchIndexRepository.refreshFoldersCalls).containsExactly(userId to shareId)
+        assertThat(searchIndexRepository.upsertFolderCalls).isEmpty()
+    }
+
+    @Test
     fun `refreshFolders removes all locally stored folders when server returns none`() = runTest {
         localFolderDataSource.upsertFolder(
             folderEntity(
@@ -661,6 +717,61 @@ internal class FolderRepositoryImplTest {
         assertThat(updateFolder.memory()).hasSize(1)
         assertThat(updateFolder.memory().single().folderName).isEqualTo("New Name")
         assertThat(remoteFolderDataSource.updateFolderCalls).hasSize(1)
+    }
+
+    @Test
+    fun `updateFolder upserts the renamed folder in the search index without a full refresh`() = runTest {
+        localShareKeyDataSource.setShareKey(
+            userId = userId,
+            shareId = shareId,
+            rotation = 1,
+            keyBytes = byteArrayOf(55)
+        )
+        localFolderDataSource.upsertFolder(
+            folderEntity(
+                folderId = "folder-to-update",
+                name = "Old Name",
+                parentFolderId = null
+            )
+        )
+        localFolderKeyDataSource.upsertKey(
+            FolderKeyEntityTestFactory.create(
+                folderId = "folder-to-update",
+                userId = userId.id,
+                shareId = shareId.id,
+                keyRotation = 1,
+                encryptedKey = encryptedBytes(100)
+            )
+        )
+        updateFolder.setResult(
+            keyRotation = 1,
+            contentFormatVersion = 1,
+            content = "updated-content"
+        )
+        remoteFolderDataSource.updateFolderResponse = FolderApiModelTestFactory.create(
+            folderId = "folder-to-update",
+            parentFolderId = null,
+            keyRotation = 1,
+            folderKey = "updated-key"
+        )
+        openFolder.setOutput(
+            folderId = "folder-to-update",
+            folderName = "New Name",
+            reencryptedFolderKey = encryptedBytes(101)
+        )
+
+        repository.updateFolder(
+            userId = userId,
+            shareId = shareId,
+            folderId = FolderId("folder-to-update"),
+            folderName = "New Name"
+        )
+
+        val upserted = searchIndexRepository.upsertFolderCalls.single()
+        assertThat(upserted.first).isEqualTo(userId)
+        assertThat(upserted.second.folderId.id).isEqualTo("folder-to-update")
+        assertThat(upserted.second.name).isEqualTo("New Name")
+        assertThat(searchIndexRepository.refreshFoldersCalls).isEmpty()
     }
 
     @Test
@@ -918,6 +1029,56 @@ internal class FolderRepositoryImplTest {
         assertThat(localFolderDataSource.deleteCalls).hasSize(1)
         assertThat(localFolderDataSource.deleteCalls.single().folderIds.map { it.id })
             .containsExactly("f1", "f2")
+    }
+
+    @Test
+    fun `deleteFolders removes the folders and their descendants from the search index without a full refresh`() =
+        runTest {
+            localFolderDataSource.upsertFolder(
+                folderEntity(folderId = "parent", name = "Parent", parentFolderId = null)
+            )
+            localFolderDataSource.upsertFolder(
+                folderEntity(folderId = "child", name = "Child", parentFolderId = "parent")
+            )
+
+            repository.deleteFolders(
+                userId = userId,
+                shareId = shareId,
+                folderIds = listOf(FolderId("parent"))
+            )
+
+            val removed = searchIndexRepository.removeFoldersCalls.single()
+            assertThat(removed.first).isEqualTo(shareId)
+            assertThat(removed.second.map { it.id }).containsExactly("parent", "child")
+            assertThat(searchIndexRepository.refreshFoldersCalls).isEmpty()
+        }
+
+    @Test
+    fun `deleteFoldersLocally removes the folders from the search index without a full refresh`() = runTest {
+        repository.deleteFoldersLocally(
+            userId = userId,
+            shareId = shareId,
+            folderIds = listOf(FolderId("f1"), FolderId("f2"))
+        )
+
+        val removed = searchIndexRepository.removeFoldersCalls.single()
+        assertThat(removed.first).isEqualTo(shareId)
+        assertThat(removed.second.map { it.id }).containsExactly("f1", "f2")
+        assertThat(searchIndexRepository.refreshFoldersCalls).isEmpty()
+    }
+
+    @Test
+    fun `deleteFolders keeps the search index untouched when the local deletion fails`() = runTest {
+        localFolderDataSource.deleteFoldersResult = false
+
+        repository.deleteFolders(
+            userId = userId,
+            shareId = shareId,
+            folderIds = listOf(FolderId("f1"))
+        )
+
+        assertThat(searchIndexRepository.removeFoldersCalls).isEmpty()
+        assertThat(searchIndexRepository.refreshFoldersCalls).isEmpty()
     }
 
     @Test

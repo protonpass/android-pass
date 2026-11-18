@@ -18,6 +18,7 @@
 
 package proton.android.pass.commonui.api
 
+import proton.android.pass.commonuimodels.api.FolderRowUiModel
 import proton.android.pass.commonuimodels.api.ItemUiModel
 
 sealed class HomeListItem {
@@ -40,5 +41,11 @@ sealed class HomeListItem {
         val itemUiModel: ItemUiModel
     ) : HomeListItem() {
         override val key: String = "${itemUiModel.shareId.id}_${itemUiModel.id.id}"
+    }
+
+    data class Folder(
+        val folder: FolderRowUiModel
+    ) : HomeListItem() {
+        override val key: String = "folder_${folder.shareId.id}_${folder.folderId.id}"
     }
 }

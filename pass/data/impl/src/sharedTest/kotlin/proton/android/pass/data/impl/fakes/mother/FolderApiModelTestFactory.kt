@@ -29,7 +29,9 @@ object FolderApiModelTestFactory {
         keyRotation: Long = 1,
         folderKey: String = "folder-key",
         contentFormatVersion: Int = 1,
-        content: String = "server-content"
+        content: String = "server-content",
+        createTime: Long = 1_000L,
+        modifyTime: Long = 1_000L
     ): FolderApiModel = FolderApiModel(
         vaultId = vaultId,
         folderId = folderId,
@@ -37,6 +39,8 @@ object FolderApiModelTestFactory {
         keyRotation = keyRotation,
         folderKey = folderKey,
         contentFormatVersion = contentFormatVersion,
-        content = content
+        content = content,
+        createTime = createTime,
+        modifyTime = modifyTime
     )
 }

@@ -41,6 +41,7 @@ import proton.android.pass.data.impl.db.dao.SummaryRow
 import proton.android.pass.data.impl.db.entities.ItemEntity
 import proton.android.pass.data.impl.repositories.CompromisedPasswordChecker
 import proton.android.pass.domain.FolderId
+import proton.android.pass.domain.FolderItemStats
 import proton.android.pass.domain.ItemFlag
 import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.ItemState
@@ -618,11 +619,16 @@ class LocalItemDataSourceImpl @Inject constructor(
     override suspend fun findUserId(shareId: ShareId, itemId: ItemId): Option<UserId> =
         database.itemsDao().findUserId(shareId.id, itemId.id)?.let(::UserId).toOption()
 
-    override fun observeFolderItemCounts(userId: UserId, shareId: ShareId): Flow<Map<FolderId, Long>> =
+    override fun observeFolderItemCounts(userId: UserId, shareId: ShareId): Flow<Map<FolderId, FolderItemStats>> =
         database.itemsDao()
             .observeFolderItemCounts(userId.id, shareId.id)
             .map { rows ->
-                rows.associate { row -> FolderId(row.folderId) to row.itemCount }
+                rows.associate { row ->
+                    FolderId(row.folderId) to FolderItemStats(
+                        itemCount = row.itemCount,
+                        lastModified = Instant.fromEpochSeconds(row.lastModifiedTime)
+                    )
+                }
             }
 
     override fun observeItemsByFolder(

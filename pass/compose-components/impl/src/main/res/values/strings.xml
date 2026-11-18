@@ -105,6 +105,10 @@
         <item quantity="one">1 item</item>
         <item quantity="other">%d items</item>
     </plurals>
+    <plurals name="folder_row_item_count">
+        <item quantity="one">1 item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
     <!-- Confirm close dialog -->
     <string name="confirm_close_dialog_title">Discard changes?</string>
     <string name="confirm_close_dialog_message">You have unsaved changes, are you sure you want to discard them?</string>

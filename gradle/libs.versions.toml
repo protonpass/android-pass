@@ -188,6 +188,7 @@ androidx-navigation-compose = { module = "androidx.navigation:navigation-compose
 ## Paging
 androidx-paging-common = { module= "androidx.paging:paging-common", version.ref = "androidx-paging"}
 androidx-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "androidx-paging" }
+androidx-paging-testing = { module = "androidx.paging:paging-testing", version.ref = "androidx-paging" }
 ## Profile installer
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "androidx-profileinstaller" }
 ## Room

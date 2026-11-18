@@ -170,6 +170,7 @@ fun LazyListScope.folderTreeItems(
     canCreateFolder: Boolean = false,
     needsToUpgrade: Boolean = false,
     keyPrefix: String = "",
+    animatePlacement: Boolean = true,
     createButtonModifier: Modifier = Modifier,
     onFolderClick: ((FolderId) -> Unit)?,
     onThreeDotsClick: ((FolderId) -> Unit)? = null,
@@ -194,7 +195,7 @@ fun LazyListScope.folderTreeItems(
         val disabledReason = disabledFolders[folder.id]
 
         OneFolderItem(
-            modifier = Modifier.animateItem(),
+            modifier = if (animatePlacement) Modifier.animateItem() else Modifier,
             startIndent = startPadding + (flatItem.depth * 16).dp,
             folderName = folder.name,
             folders = folder.folders,

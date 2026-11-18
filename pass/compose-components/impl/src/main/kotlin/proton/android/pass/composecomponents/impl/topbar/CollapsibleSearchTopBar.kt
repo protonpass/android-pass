@@ -18,7 +18,9 @@
 
 package proton.android.pass.composecomponents.impl.topbar
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.Surface
@@ -28,6 +30,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -63,6 +66,8 @@ fun CollapsibleSearchTopBar(
     onEnterSearch: () -> Unit,
     onStopSearch: () -> Unit,
     drawerIcon: @Composable () -> Unit,
+    titleLeadingIcon: (@Composable () -> Unit)? = null,
+    titleTrailingIcon: (@Composable () -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null
 ) {
     val density = LocalDensity.current
@@ -75,7 +80,7 @@ fun CollapsibleSearchTopBar(
         }
     }
 
-    LaunchedEffect(inSearchMode) {
+    LaunchedEffect(inSearchMode, title) {
         scrollBehavior.state.heightOffset = if (inSearchMode) {
             scrollBehavior.state.heightOffsetLimit
         } else {
@@ -105,15 +110,23 @@ fun CollapsibleSearchTopBar(
         modifier = modifier,
         content = {
             Box { drawerIcon() }
-            Text.Headline(
+            Row(
                 modifier = Modifier.graphicsLayer {
-                    alpha = (1f - fraction * 2f).coerceAtLeast(0f)
+                    alpha = if (inSearchMode) 0f else (1f - fraction * 2f).coerceAtLeast(0f)
                 },
-                text = title,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+            ) {
+                titleLeadingIcon?.invoke()
+                Text.Headline(
+                    modifier = Modifier.weight(1f, fill = false),
+                    text = title,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                titleTrailingIcon?.invoke()
+            }
             Box { actions?.invoke() }
             SearchTextField(
                 searchQuery = searchQuery,

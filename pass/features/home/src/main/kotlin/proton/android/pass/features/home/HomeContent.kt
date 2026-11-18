@@ -25,6 +25,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
@@ -41,6 +43,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.Icon
 import androidx.compose.material.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
@@ -65,6 +69,7 @@ import proton.android.pass.common.api.Some
 import proton.android.pass.common.api.toOption
 import proton.android.pass.commonui.api.GroupedItemList
 import proton.android.pass.commonui.api.HomeListItem
+import proton.android.pass.commonui.api.PassPalette
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.TestTags.HOME_EMPTY_TAG
@@ -204,6 +209,49 @@ internal fun HomeContent(
                         searchQuery = uiState.searchUiState.searchQuery,
                         inSearchMode = uiState.searchUiState.inSearchMode,
                         placeholderText = placeholderText,
+                        titleLeadingIcon = if (
+                            uiState.homeListUiState.isFolderNavigationEnabled &&
+                            !uiState.pinningUiState.inPinningMode &&
+                            uiState.homeListUiState.homeVaultSelection is VaultSelectionOption.Folder
+                        ) {
+                            {
+                                Icon(
+                                    modifier = Modifier.size(24.dp),
+                                    painter = painterResource(CoreR.drawable.ic_proton_folder_filled),
+                                    contentDescription = null,
+                                    tint = PassPalette.FolderYellow
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        titleTrailingIcon = if (
+                            uiState.homeListUiState.isFolderNavigationEnabled &&
+                            !uiState.pinningUiState.inPinningMode &&
+                            uiState.homeListUiState.homeVaultSelection is VaultSelectionOption.Folder
+                        ) {
+                            {
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(PassTheme.colors.backgroundMedium)
+                                        .clickable { onEvent(HomeUiEvent.RevealFolderInDrawerClick) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        modifier = Modifier.size(16.dp),
+                                        painter = painterResource(CoreR.drawable.ic_proton_chevron_down),
+                                        contentDescription = stringResource(
+                                            R.string.home_topbar_folder_drawer_content_description
+                                        ),
+                                        tint = PassTheme.colors.textWeak
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        },
                         onEnterSearch = { onEvent(HomeUiEvent.EnterSearch) },
                         onStopSearch = { onEvent(HomeUiEvent.StopSearch) },
                         onSearchQueryChange = { onEvent(HomeUiEvent.SearchQueryChange(it)) },
@@ -214,6 +262,7 @@ internal fun HomeContent(
                                 homeVaultSelection = uiState.homeListUiState.homeVaultSelection,
                                 isSeeAllPinsMode = uiState.pinningUiState.inPinningMode,
                                 isSearchMode = uiState.searchUiState.inSearchMode,
+                                canNavigateToParentFolder = uiState.homeListUiState.folderBackSelection != null,
                                 onEvent = onEvent
                             )
                         },
@@ -380,6 +429,11 @@ internal fun HomeContent(
                             onEvent(HomeUiEvent.SelectItem(it))
                         }
                     },
+                    onFolderClick = {
+                        if (!uiState.homeListUiState.selectionState.isInSelectMode) {
+                            onEvent(HomeUiEvent.FolderClick(it.shareId, it.folderId))
+                        }
+                    },
                     onScrollToTop = { onEvent(HomeUiEvent.ScrollToTop) },
                     canLoadExternalImages = uiState.homeListUiState.canLoadExternalImages,
                     isInSelectionMode = uiState.homeListUiState.selectionState.isInSelectMode,
@@ -442,6 +496,11 @@ internal fun HomeContent(
                         val readOnly = uiState.isSelectedVaultReadOnly()
                         if (!readOnly) {
                             onEvent(HomeUiEvent.SelectItem(it))
+                        }
+                    },
+                    onFolderClick = {
+                        if (!uiState.homeListUiState.selectionState.isInSelectMode) {
+                            onEvent(HomeUiEvent.FolderClick(it.shareId, it.folderId))
                         }
                     },
                     onScrollToTop = { onEvent(HomeUiEvent.ScrollToTop) },
@@ -518,9 +577,15 @@ private fun HomeDrawerIcon(
     homeVaultSelection: VaultSelectionOption,
     isSeeAllPinsMode: Boolean,
     isSearchMode: Boolean,
+    canNavigateToParentFolder: Boolean,
     onEvent: (HomeUiEvent) -> Unit
 ) {
-    if (!isSeeAllPinsMode && !isSearchMode) {
+    if (canNavigateToParentFolder && !isSeeAllPinsMode && !isSearchMode) {
+        ArrowBackIconButton(
+            modifier = modifier,
+            onUpClick = { onEvent(HomeUiEvent.FolderBackClick) }
+        )
+    } else if (!isSeeAllPinsMode && !isSearchMode) {
         when (selectedVaultOption) {
             None -> {
                 when (homeVaultSelection) {

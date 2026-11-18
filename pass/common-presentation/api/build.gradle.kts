@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.core.domain)
     implementation(libs.core.user.domain)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.datetime)
 
     implementation(projects.pass.common.api)
     implementation(projects.pass.commonUi.api)

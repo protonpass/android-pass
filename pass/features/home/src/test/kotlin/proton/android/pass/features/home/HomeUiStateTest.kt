@@ -80,4 +80,75 @@ internal class HomeUiStateTest {
 
         assertThat(uiState.isSelectedVaultReadOnly()).isFalse()
     }
+
+    @Test
+    fun `back selection is the parent folder when the selected folder is nested`() {
+        val shareId = ShareId("share-id")
+        val parentId = FolderId("parent-id")
+        val listState = folderListState(shareId, parentFolderId = parentId, enabled = true)
+
+        assertThat(listState.folderBackSelection)
+            .isEqualTo(VaultSelectionOption.Folder(shareId, parentId))
+    }
+
+    @Test
+    fun `back selection is the vault when the selected folder is at the top level`() {
+        val shareId = ShareId("share-id")
+        val listState = folderListState(shareId, parentFolderId = null, enabled = true)
+
+        assertThat(listState.folderBackSelection).isEqualTo(VaultSelectionOption.Vault(shareId))
+    }
+
+    @Test
+    fun `back selection is null when folder navigation is disabled`() {
+        val listState = folderListState(ShareId("share-id"), parentFolderId = null, enabled = false)
+
+        assertThat(listState.folderBackSelection).isNull()
+    }
+
+    @Test
+    fun `back selection is null when no folder is selected`() {
+        val listState = HomeListUiState.Loading.copy(
+            homeVaultSelection = VaultSelectionOption.Vault(ShareId("share-id")),
+            isFolderNavigationEnabled = true
+        )
+
+        assertThat(listState.folderBackSelection).isNull()
+    }
+
+    @Test
+    fun `back selection is the vault when the loaded folder is not the selected one`() {
+        val shareId = ShareId("share-id")
+        val listState = HomeListUiState.Loading.copy(
+            homeVaultSelection = VaultSelectionOption.Folder(shareId, FolderId("parent-id")),
+            selectedFolder = Some(
+                SelectedFolder(
+                    shareId = shareId,
+                    folderId = FolderId("child-id"),
+                    name = "Child",
+                    parentFolderId = FolderId("parent-id")
+                )
+            ),
+            isFolderNavigationEnabled = true
+        )
+
+        assertThat(listState.folderBackSelection).isEqualTo(VaultSelectionOption.Vault(shareId))
+    }
+
+    private fun folderListState(
+        shareId: ShareId,
+        parentFolderId: FolderId?,
+        enabled: Boolean
+    ) = HomeListUiState.Loading.copy(
+        homeVaultSelection = VaultSelectionOption.Folder(shareId, FolderId("folder-id")),
+        selectedFolder = Some(
+            SelectedFolder(
+                shareId = shareId,
+                folderId = FolderId("folder-id"),
+                name = "Work",
+                parentFolderId = parentFolderId
+            )
+        ),
+        isFolderNavigationEnabled = enabled
+    )
 }

@@ -225,7 +225,10 @@ internal fun NavGraphBuilder.autofillActivityGraph(
                 SearchOptionsNavigation.ResetFilters,
                 SearchOptionsNavigation.Filter,
                 SearchOptionsNavigation.Sorting,
-                SearchOptionsNavigation.BulkActions -> throw IllegalStateException("Action not supported")
+                SearchOptionsNavigation.BulkActions,
+                is SearchOptionsNavigation.CreateFolder,
+                is SearchOptionsNavigation.RenameFolder,
+                is SearchOptionsNavigation.DeleteFolder -> throw IllegalStateException("Action not supported")
             }
         }
     )

@@ -18,10 +18,16 @@
 
 package proton.android.pass.features.searchoptions
 
+import proton.android.pass.domain.FolderId
+import proton.android.pass.domain.ShareId
+
 sealed interface SearchOptionsNavigation {
     data object Sorting : SearchOptionsNavigation
     data object Filter : SearchOptionsNavigation
     data object ResetFilters : SearchOptionsNavigation
     data object SelectSorting : SearchOptionsNavigation
     data object BulkActions : SearchOptionsNavigation
+    data class CreateFolder(val shareId: ShareId, val parentFolderId: FolderId?) : SearchOptionsNavigation
+    data class RenameFolder(val shareId: ShareId, val folderId: FolderId) : SearchOptionsNavigation
+    data class DeleteFolder(val shareId: ShareId, val folderId: FolderId) : SearchOptionsNavigation
 }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import proton.android.pass.data.api.usecases.folders.ObserveFolderItemCounts
 import proton.android.pass.domain.FolderId
+import proton.android.pass.domain.FolderItemStats
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
 import javax.inject.Inject
@@ -33,11 +34,12 @@ class FakeObserveFolderItemCounts @Inject constructor() : ObserveFolderItemCount
 
     private data class Key(val userId: UserId, val shareId: ShareId)
 
-    private var defaultResult: Result<Map<FolderId, Long>> = Result.success(emptyMap())
-    private val observeFolderItemCountsFlows = mutableMapOf<Key, MutableStateFlow<Result<Map<FolderId, Long>>>>()
+    private var defaultResult: Result<Map<FolderId, FolderItemStats>> = Result.success(emptyMap())
+    private val observeFolderItemCountsFlows =
+        mutableMapOf<Key, MutableStateFlow<Result<Map<FolderId, FolderItemStats>>>>()
     private val invocationCounts = mutableMapOf<Key, Int>()
 
-    fun sendResult(result: Result<Map<FolderId, Long>>): Boolean {
+    fun sendResult(result: Result<Map<FolderId, FolderItemStats>>): Boolean {
         defaultResult = result
         observeFolderItemCountsFlows.values.forEach { it.value = result }
         return true
@@ -46,7 +48,7 @@ class FakeObserveFolderItemCounts @Inject constructor() : ObserveFolderItemCount
     fun sendResult(
         userId: UserId,
         shareId: ShareId,
-        result: Result<Map<FolderId, Long>>
+        result: Result<Map<FolderId, FolderItemStats>>
     ): Boolean {
         flowFor(Key(userId, shareId)).value = result
         return true
@@ -54,12 +56,12 @@ class FakeObserveFolderItemCounts @Inject constructor() : ObserveFolderItemCount
 
     fun invocationCount(userId: UserId, shareId: ShareId): Int = invocationCounts[Key(userId, shareId)] ?: 0
 
-    override fun invoke(userId: UserId, shareId: ShareId): Flow<Map<FolderId, Long>> {
+    override fun invoke(userId: UserId, shareId: ShareId): Flow<Map<FolderId, FolderItemStats>> {
         val key = Key(userId, shareId)
         invocationCounts[key] = (invocationCounts[key] ?: 0) + 1
         return flowFor(key).map { it.getOrThrow() }
     }
 
-    private fun flowFor(key: Key): MutableStateFlow<Result<Map<FolderId, Long>>> =
+    private fun flowFor(key: Key): MutableStateFlow<Result<Map<FolderId, FolderItemStats>>> =
         observeFolderItemCountsFlows.getOrPut(key) { MutableStateFlow(defaultResult) }
 }

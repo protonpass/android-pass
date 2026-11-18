@@ -71,6 +71,10 @@ data class FolderEntity(
     val content: String,
     @ColumnInfo(name = Columns.FOLDER_KEY)
     val folderKey: String,
+    @ColumnInfo(name = Columns.CREATE_TIME, defaultValue = "0")
+    val createTime: Long,
+    @ColumnInfo(name = Columns.MODIFY_TIME, defaultValue = "0")
+    val modifyTime: Long,
 
     // Keystore Encrypted contents
     @ColumnInfo(name = Columns.ENCRYPTED_CONTENT)
@@ -86,6 +90,8 @@ data class FolderEntity(
         const val CONTENT_FORMAT_VERSION = "content_format_version"
         const val CONTENT = "content"
         const val FOLDER_KEY = "folder_key"
+        const val CREATE_TIME = "create_time"
+        const val MODIFY_TIME = "modify_time"
         const val ENCRYPTED_CONTENT = "encrypted_content"
     }
 

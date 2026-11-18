@@ -20,12 +20,14 @@ package proton.android.pass.features.home.drawer.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +46,7 @@ import proton.android.pass.composecomponents.impl.folders.folderTreeItems
 import proton.android.pass.composecomponents.impl.folders.allFolderIds
 import proton.android.pass.composecomponents.impl.folders.containsFolderId
 import proton.android.pass.composecomponents.impl.folders.expandAncestors
+import proton.android.pass.composecomponents.impl.folders.flattenVisibleFolders
 import proton.android.pass.composecomponents.impl.folders.foldersToExpand
 import proton.android.pass.composecomponents.impl.form.PassDivider
 import proton.android.pass.domain.FolderId
@@ -53,6 +56,8 @@ import proton.android.pass.features.home.R
 import proton.android.pass.searchoptions.api.VaultSelectionOption
 import me.proton.core.presentation.R as CoreR
 import proton.android.pass.composecomponents.impl.R as CompR
+
+private const val LEADING_ITEMS_COUNT = 2
 
 object HomeDrawerTestTag {
     const val LIST = "homeDrawerList"
@@ -83,14 +88,61 @@ internal fun HomeDrawerList(
     hasSharedByMeItems: Boolean,
     sharedByMeItemsCount: Int,
     trashedItemsCount: Int,
+    revealSelectedFolderKey: Int = 0,
     onUiEvent: (HomeDrawerUiEvent) -> Unit
 ) {
+    val listState = rememberLazyListState()
     val vaultShowFoldersMap = rememberSaveable(saver = booleanMapSaver()) { mutableStateMapOf() }
     val folderExpandedMap = rememberSaveable(saver = booleanMapSaver()) { mutableStateMapOf() }
     val knownFolderIdsMap = remember { mutableMapOf<String, Set<String>>() }
     var pendingCreateShareId by remember { mutableStateOf<ShareId?>(null) }
+    var isRevealing by remember {
+        mutableStateOf(revealSelectedFolderKey != 0 && vaultSelectionOption is VaultSelectionOption.Folder)
+    }
 
-    LazyColumn(modifier = modifier.testTag(HomeDrawerTestTag.LIST)) {
+    LaunchedEffect(revealSelectedFolderKey) {
+        try {
+            if (revealSelectedFolderKey == 0) return@LaunchedEffect
+            val selection = vaultSelectionOption as? VaultSelectionOption.Folder ?: return@LaunchedEffect
+            val targetVaultIndex = vaultShares.indexOfFirst { it.vault.shareId == selection.shareId }
+            val targetFolders = vaultFolders[selection.shareId].orEmpty()
+            if (targetVaultIndex < 0 || !containsFolderId(targetFolders, selection.folderId)) {
+                return@LaunchedEffect
+            }
+
+            val targetExpandedState = NamespacedExpandedState(folderExpandedMap, selection.shareId.id)
+            vaultShowFoldersMap[selection.shareId.id] = true
+            expandAncestors(targetFolders, selection.folderId, targetExpandedState)
+
+            var index = LEADING_ITEMS_COUNT
+            vaultShares.take(targetVaultIndex).forEach { vaultShare ->
+                val shareId = vaultShare.vault.shareId
+                val folders = vaultFolders[shareId].orEmpty()
+                index += 1
+                if (vaultShowFoldersMap[shareId.id] == true) {
+                    index += if (folders.isEmpty()) {
+                        val canCreate = canCreateFolderShareIds.contains(shareId) &&
+                            !vaultFolderAtLimit.contains(shareId)
+                        if (canCreate || canCreateFolderNeedsUpgradeShareIds.contains(shareId)) 1 else 0
+                    } else {
+                        flattenVisibleFolders(folders, NamespacedExpandedState(folderExpandedMap, shareId.id)).size
+                    }
+                }
+                index += 1
+            }
+            index += 1
+            index += flattenVisibleFolders(targetFolders, targetExpandedState)
+                .indexOfFirst { it.folder.id == selection.folderId }
+                .coerceAtLeast(0)
+
+            withFrameNanos { }
+            listState.scrollToItem(index)
+        } finally {
+            isRevealing = false
+        }
+    }
+
+    LazyColumn(state = listState, modifier = modifier.testTag(HomeDrawerTestTag.LIST)) {
         item {
             HomeDrawerRow(
                 shareIconRes = CompR.drawable.ic_brand_pass,
@@ -152,7 +204,7 @@ internal fun HomeDrawerList(
                 }
 
                 HomeDrawerRow(
-                    modifier = Modifier.animateItem(),
+                    modifier = if (isRevealing) Modifier else Modifier.animateItem(),
                     shareIconRes = vaultShare.vault.icon.toResource(),
                     iconColor = vaultShare.vault.color.toColor(),
                     iconBackgroundColor = vaultShare.vault.color.toColor(isBackground = true),
@@ -192,6 +244,7 @@ internal fun HomeDrawerList(
                     canCreateFolder = effectiveCanCreate || vaultNeedsUpgrade,
                     needsToUpgrade = vaultNeedsUpgrade,
                     keyPrefix = "${shareIdStr}_",
+                    animatePlacement = !isRevealing,
                     createButtonModifier = Modifier
                         .padding(start = 20.dp)
                         .padding(bottom = Spacing.medium),
@@ -218,8 +271,7 @@ internal fun HomeDrawerList(
 
             item(key = "divider_$shareIdStr") {
                 PassDivider(
-                    modifier = Modifier
-                        .animateItem()
+                    modifier = (if (isRevealing) Modifier else Modifier.animateItem())
                         .padding(horizontal = Spacing.medium)
                 )
             }

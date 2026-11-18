@@ -23,7 +23,8 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
-        SearchItemEntity::class
+        SearchItemEntity::class,
+        SearchFolderEntity::class
     ],
     version = SearchDatabase.VERSION,
     exportSchema = true
@@ -33,7 +34,7 @@ abstract class SearchDatabase : RoomDatabase() {
     abstract fun searchDao(): SearchDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val DB_NAME = "search.db"
     }
 }

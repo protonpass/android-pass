@@ -268,7 +268,10 @@ fun AutosaveAppContent(
                                         SearchOptionsNavigation.ResetFilters,
                                         SearchOptionsNavigation.Filter,
                                         SearchOptionsNavigation.Sorting,
-                                        SearchOptionsNavigation.BulkActions ->
+                                        SearchOptionsNavigation.BulkActions,
+                                        is SearchOptionsNavigation.CreateFolder,
+                                        is SearchOptionsNavigation.RenameFolder,
+                                        is SearchOptionsNavigation.DeleteFolder ->
                                             throw IllegalStateException("Action not supported")
                                     }
                                 }

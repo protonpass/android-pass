@@ -18,6 +18,7 @@
 
 package proton.android.pass.test.domain
 
+import kotlinx.datetime.Instant
 import proton.android.pass.domain.Folder
 import proton.android.pass.domain.FolderId
 import proton.android.pass.domain.ShareId
@@ -33,7 +34,9 @@ object FolderTestFactory {
         folderId: FolderId = FolderId("folder-id"),
         parentFolderId: FolderId? = null,
         folderKey: String = "folder-key",
-        name: String = "Folder ${folderId.id}"
+        name: String = "Folder ${folderId.id}",
+        createTime: Instant = Instant.fromEpochSeconds(0),
+        modifyTime: Instant = Instant.fromEpochSeconds(0)
     ): Folder = Folder(
         userId = userId,
         shareId = shareId,
@@ -41,6 +44,8 @@ object FolderTestFactory {
         folderId = folderId,
         parentFolderId = parentFolderId,
         folderKey = folderKey,
-        name = name
+        name = name,
+        createTime = createTime,
+        modifyTime = modifyTime
     )
 }

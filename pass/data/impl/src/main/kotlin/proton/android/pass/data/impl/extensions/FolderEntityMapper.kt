@@ -18,6 +18,7 @@
 
 package proton.android.pass.data.impl.extensions
 
+import kotlinx.datetime.Instant
 import me.proton.core.crypto.common.keystore.EncryptedByteArray
 import proton.android.pass.commonrust.api.ItemContentSerializer
 import proton.android.pass.crypto.api.context.EncryptionContext
@@ -44,6 +45,8 @@ fun FolderApiModel.toEntity(
     contentFormatVersion = contentFormatVersion,
     content = content,
     folderKey = folderKey,
+    createTime = createTime,
+    modifyTime = modifyTime,
     encryptedContent = encryptedContent
 )
 
@@ -77,7 +80,9 @@ private fun FolderEntity.toDomain(name: String): Folder = Folder(
     folderId = FolderId(id),
     parentFolderId = parentFolderId?.let(::FolderId),
     folderKey = folderKey,
-    name = name
+    name = name,
+    createTime = Instant.fromEpochSeconds(createTime),
+    modifyTime = Instant.fromEpochSeconds(modifyTime)
 )
 
 private const val TAG = "FolderEntityMapper"

@@ -74,6 +74,7 @@ import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.TestTags.HOME_LOADING_TAG
 import proton.android.pass.commonui.api.applyIf
+import proton.android.pass.commonuimodels.api.FolderRowUiModel
 import proton.android.pass.commonuimodels.api.ItemUiModel
 import proton.android.pass.composecomponents.impl.R
 import proton.android.pass.composecomponents.impl.extension.toSmallResource
@@ -87,6 +88,30 @@ import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
 
 private const val PLACEHOLDER_ELEMENTS = 40
+
+private sealed interface GroupEntry {
+    val key: String
+
+    data class Folder(val folder: FolderRowUiModel) : GroupEntry {
+        override val key: String = folder.key
+    }
+
+    data class Item(val item: ItemUiModel) : GroupEntry {
+        override val key: String = item.key
+    }
+}
+
+private fun GroupedItemList.toEntries(): List<GroupEntry> {
+    if (folders.isEmpty()) return items.map { GroupEntry.Item(it) }
+    val foldersByIndex = folders.groupBy({ it.index }, { GroupEntry.Folder(it.folder) })
+    val entries = ArrayList<GroupEntry>(items.size + folders.size)
+    items.forEachIndexed { position, item ->
+        foldersByIndex[position]?.let(entries::addAll)
+        entries.add(GroupEntry.Item(item))
+    }
+    foldersByIndex.filterKeys { it >= items.size }.values.forEach(entries::addAll)
+    return entries
+}
 
 @OptIn(ExperimentalMaterialApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -112,6 +137,7 @@ fun ItemsList(
     onItemClick: (ItemUiModel) -> Unit,
     onItemMenuClick: (ItemUiModel) -> Unit,
     onItemLongClick: (ItemUiModel) -> Unit = {},
+    onFolderClick: (FolderRowUiModel) -> Unit = {},
     onScrollToTop: () -> Unit,
     canLoadExternalImages: Boolean,
     isInSelectionMode: Boolean = false,
@@ -173,44 +199,54 @@ fun ItemsList(
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize(), state = scrollableState) {
                 header()
-                items.forEach { (key, value) ->
-                    stickyItemListHeader(key)
+                items.forEach { group ->
+                    stickyItemListHeader(group.key)
                     items(
-                        items = value,
+                        items = group.toEntries(),
                         key = { it.key }
-                    ) { item ->
-                        val share = shares[item.shareId]
-                        val isSelectable = share?.canBeSelected ?: false
-
-                        val icon = (share as? Share.Vault)?.takeIf { isShareSelected }?.icon
-                        val selection = remember(isInSelectionMode, selectedItemIds) {
-                            val isSelected = item.shareId to item.id in selectedItemIds
-                            ItemSelectionModeState.fromValues(
-                                inSelectionMode = isInSelectionMode,
-                                isSelected = isSelected,
-                                isSelectable = isSelectable
+                    ) { entry ->
+                        when (entry) {
+                            is GroupEntry.Folder -> FolderListRow(
+                                folder = entry.folder,
+                                onFolderClick = onFolderClick
                             )
+
+                            is GroupEntry.Item -> {
+                                val item = entry.item
+                                val share = shares[item.shareId]
+                                val isSelectable = share?.canBeSelected ?: false
+
+                                val icon = (share as? Share.Vault)?.takeIf { isShareSelected }?.icon
+                                val selection = remember(isInSelectionMode, selectedItemIds) {
+                                    val isSelected = item.shareId to item.id in selectedItemIds
+                                    ItemSelectionModeState.fromValues(
+                                        inSelectionMode = isInSelectionMode,
+                                        isSelected = isSelected,
+                                        isSelectable = isSelectable
+                                    )
+                                }
+                                val titleSuffix = if (accounts.size > 1) {
+                                    accounts[item.userId]
+                                        ?.split(AT_SIGN)
+                                        ?.firstOrNull()
+                                        .toOption()
+                                } else {
+                                    None
+                                }
+                                ActionableItemRow(
+                                    item = item,
+                                    titleSuffix = titleSuffix,
+                                    selectionModeState = selection,
+                                    vaultIcon = icon?.toSmallResource(),
+                                    highlight = highlight,
+                                    showMenuIcon = showMenuIcon,
+                                    canLoadExternalImages = canLoadExternalImages,
+                                    onItemClick = onItemClick,
+                                    onItemLongClick = onItemLongClick,
+                                    onItemMenuClick = onItemMenuClick
+                                )
+                            }
                         }
-                        val titleSuffix = if (accounts.size > 1) {
-                            accounts[item.userId]
-                                ?.split(AT_SIGN)
-                                ?.firstOrNull()
-                                .toOption()
-                        } else {
-                            None
-                        }
-                        ActionableItemRow(
-                            item = item,
-                            titleSuffix = titleSuffix,
-                            selectionModeState = selection,
-                            vaultIcon = icon?.toSmallResource(),
-                            highlight = highlight,
-                            showMenuIcon = showMenuIcon,
-                            canLoadExternalImages = canLoadExternalImages,
-                            onItemClick = onItemClick,
-                            onItemLongClick = onItemLongClick,
-                            onItemMenuClick = onItemMenuClick
-                        )
                     }
                 }
                 footer()

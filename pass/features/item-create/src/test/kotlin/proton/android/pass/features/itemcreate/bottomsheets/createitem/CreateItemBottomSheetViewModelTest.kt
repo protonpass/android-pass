@@ -41,6 +41,7 @@ import proton.android.pass.searchoptions.api.VaultSelectionOption
 import proton.android.pass.searchoptions.fakes.FakeHomeSearchOptionsRepository
 import proton.android.pass.test.MainDispatcherRule
 import proton.android.pass.test.domain.VaultTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 
 internal class CreateItemBottomSheetViewModelTest {
 
@@ -206,6 +207,26 @@ internal class CreateItemBottomSheetViewModelTest {
         advanceUntilIdle()
 
         assertThat(vm.stateFlow.value.shareId).isNull()
+        job.cancel()
+    }
+
+    @Test
+    fun `pass basic exposes its alias limit and current alias count`() = runTest {
+        observeUpgradeInfo.setResult(
+            FakeObserveUpgradeInfo.DEFAULT.copy(
+                plan = PlanTestFactory.basic(),
+                totalAlias = 10
+            )
+        )
+        val vm = createViewModel()
+        val job = vm.stateFlow.launchIn(this)
+
+        observeVaults.sendResult(Result.success(listOf(vaultWithItemCount(ShareId("vault1")))))
+        observeCanCreateItems.emit(true)
+        advanceUntilIdle()
+
+        assertThat(vm.stateFlow.value.createItemAliasUIState.aliasLimit).isEqualTo(10)
+        assertThat(vm.stateFlow.value.createItemAliasUIState.aliasCount).isEqualTo(10)
         job.cancel()
     }
 }

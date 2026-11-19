@@ -26,14 +26,15 @@ import org.junit.Rule
 import org.junit.Test
 import proton.android.pass.data.fakes.repositories.FakeSentinelRepository
 import proton.android.pass.data.fakes.usecases.FakeGetUserPlan
+import proton.android.pass.data.fakes.usecases.FakeObserveUserAccessData
 import proton.android.pass.notifications.fakes.FakeSnackbarDispatcher
 import proton.android.pass.securitycenter.fakes.sentinel.FakeDisableSentinel
 import proton.android.pass.securitycenter.fakes.sentinel.FakeEnableSentinel
 import proton.android.pass.securitycenter.fakes.sentinel.FakeObserveCanEnableSentinel
 import proton.android.pass.securitycenter.fakes.sentinel.FakeObserveIsSentinelEnabled
 import proton.android.pass.test.MainDispatcherRule
+import proton.android.pass.test.domain.UserAccessDataTestFactory
 import proton.android.pass.test.domain.plans.PlanTestFactory
-import proton.android.pass.test.domain.plans.PlanTypeTestFactory
 
 internal class SecurityCenterSentinelViewModelTest {
 
@@ -43,6 +44,7 @@ internal class SecurityCenterSentinelViewModelTest {
     private lateinit var observeIsSentinelEnabled: FakeObserveIsSentinelEnabled
     private lateinit var observeCanEnableSentinel: FakeObserveCanEnableSentinel
     private lateinit var getUserPlan: FakeGetUserPlan
+    private lateinit var observeUserAccessData: FakeObserveUserAccessData
     private lateinit var sentinelRepository: FakeSentinelRepository
     private lateinit var enableSentinel: FakeEnableSentinel
     private lateinit var disableSentinel: FakeDisableSentinel
@@ -55,18 +57,16 @@ internal class SecurityCenterSentinelViewModelTest {
         enableSentinel = FakeEnableSentinel(sentinelRepository)
         disableSentinel = FakeDisableSentinel(sentinelRepository)
         getUserPlan = FakeGetUserPlan()
+        observeUserAccessData = FakeObserveUserAccessData()
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create())
         observeCanEnableSentinel = FakeObserveCanEnableSentinel(sentinelRepository)
         snackbarDispatcher = FakeSnackbarDispatcher()
     }
 
     @Test
     internal fun `WHEN view model is initialized THEN emits initial state`() = runTest {
-        val planType = PlanTypeTestFactory.Free.create(
-            name = "free",
-            displayName = "Proton Free"
-        )
         val expectedState = SecurityCenterSentinelStateTestFactory.create(
-            planType = planType
+            plan = FakeGetUserPlan.DEFAULT_PLAN
         )
 
         createViewModel().let { viewModel ->
@@ -82,7 +82,7 @@ internal class SecurityCenterSentinelViewModelTest {
         getUserPlan.setResult(Result.success(plan))
         val expectedState = SecurityCenterSentinelStateTestFactory.create(
             event = SecurityCenterSentinelEvent.OnLearnMore,
-            planType = plan.planType
+            plan = plan
         )
         createViewModel().let { viewModel ->
             viewModel.onLearnMore()
@@ -100,7 +100,7 @@ internal class SecurityCenterSentinelViewModelTest {
         val expectedState = SecurityCenterSentinelStateTestFactory.create(
             isSentinelEnabled = true,
             event = SecurityCenterSentinelEvent.OnSentinelEnableSuccess,
-            planType = plan.planType
+            plan = plan
         )
 
         createViewModel().let { viewModel ->
@@ -119,7 +119,7 @@ internal class SecurityCenterSentinelViewModelTest {
         val expectedState = SecurityCenterSentinelStateTestFactory.create(
             isSentinelEnabled = false,
             event = SecurityCenterSentinelEvent.OnSentinelDisableSuccess,
-            planType = plan.planType
+            plan = plan
         )
 
         createViewModel().let { viewModel ->
@@ -131,12 +131,62 @@ internal class SecurityCenterSentinelViewModelTest {
         }
     }
 
+    @Test
+    internal fun `GIVEN b2b upsell user on a paid plan WHEN observing THEN sentinel is treated as an upsell`() =
+        runTest {
+            getUserPlan.setResult(Result.success(PlanTestFactory.basic()))
+            observeUserAccessData.sendValue(UserAccessDataTestFactory.create(b2bUpsell = true))
+
+            createViewModel().state.test {
+                assertThat(expectMostRecentItem().isFreeUser).isTrue()
+            }
+        }
+
+    @Test
+    internal fun `GIVEN b2b upsell user with sentinel enabled WHEN observing THEN sentinel can be disabled`() =
+        runTest {
+            getUserPlan.setResult(Result.success(PlanTestFactory.basic()))
+            observeUserAccessData.sendValue(UserAccessDataTestFactory.create(b2bUpsell = true))
+            sentinelRepository.enableSentinel()
+
+            createViewModel().state.test {
+                val state = expectMostRecentItem()
+                assertThat(state.isSentinelEnabled).isTrue()
+                assertThat(state.isFreeUser).isFalse()
+            }
+        }
+
+    @Test
+    internal fun `GIVEN b2b upsell user with sentinel disabled WHEN observing THEN sentinel stays an upsell`() =
+        runTest {
+            getUserPlan.setResult(Result.success(PlanTestFactory.basic()))
+            observeUserAccessData.sendValue(UserAccessDataTestFactory.create(b2bUpsell = true))
+            sentinelRepository.disableSentinel()
+
+            createViewModel().state.test {
+                val state = expectMostRecentItem()
+                assertThat(state.isSentinelEnabled).isFalse()
+                assertThat(state.isFreeUser).isTrue()
+            }
+        }
+
+    @Test
+    internal fun `GIVEN paid user without b2b upsell WHEN observing THEN sentinel is not an upsell`() = runTest {
+        getUserPlan.setResult(Result.success(PlanTestFactory.basic()))
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(b2bUpsell = false))
+
+        createViewModel().state.test {
+            assertThat(expectMostRecentItem().isFreeUser).isFalse()
+        }
+    }
+
     private fun createViewModel() = SecurityCenterSentinelViewModel(
         observeIsSentinelEnabled = observeIsSentinelEnabled,
         enableSentinel = enableSentinel,
         disableSentinel = disableSentinel,
         snackbarDispatcher = snackbarDispatcher,
         observeUserPlan = getUserPlan,
+        observeUserAccessData = observeUserAccessData,
         observeCanEnableSentinel = observeCanEnableSentinel
     )
 

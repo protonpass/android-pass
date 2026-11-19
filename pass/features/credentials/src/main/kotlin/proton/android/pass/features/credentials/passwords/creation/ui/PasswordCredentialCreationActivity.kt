@@ -44,11 +44,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.appconfig.api.BuildFlavor.Companion.upgradeUrl
+import proton.android.pass.appconfig.api.PROTON_ADMIN_UPGRADE_URL
 import proton.android.pass.commonui.api.BrowserUtils
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.enableEdgeToEdgeProtonPass
 import proton.android.pass.composecomponents.impl.dialogs.WarningReloadAppDialog
 import proton.android.pass.composecomponents.impl.theme.isDark
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.features.credentials.passwords.creation.navigation.PasswordCredentialCreationNavEvent
 import proton.android.pass.features.credentials.passwords.creation.presentation.PasswordCredentialCreationEvent
 import proton.android.pass.features.credentials.passwords.creation.presentation.PasswordCredentialCreationRequest
@@ -155,8 +157,15 @@ internal class PasswordCredentialCreationActivity : FragmentActivity() {
             }
 
             PasswordCredentialCreationNavEvent.SendResponse -> onProceedCreationRequest()
-            PasswordCredentialCreationNavEvent.Upgrade -> {
-                if (state.canShowWarningReloadApp) {
+            PasswordCredentialCreationNavEvent.Upgrade -> when (state.upgradeAction) {
+                UpgradeAction.AdminWeb -> BrowserUtils.openWebsite(
+                    context = context,
+                    website = PROTON_ADMIN_UPGRADE_URL
+                )
+
+                UpgradeAction.ContactAdmin -> viewModel.onContactAdmin()
+
+                UpgradeAction.None, UpgradeAction.InApp -> if (state.canShowWarningReloadApp) {
                     onShowWarningReloadAppDialog()
                 } else {
                     openUpgradeWebsite(context)

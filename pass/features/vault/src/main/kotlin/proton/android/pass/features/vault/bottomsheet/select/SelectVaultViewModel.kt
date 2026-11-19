@@ -161,7 +161,7 @@ class SelectVaultViewModel @Inject constructor(
         foldersEnabled: Boolean,
         vaultFolders: Map<ShareId, PersistentList<FolderUiModel>>
     ): SelectVaultUiState {
-        val showUpgradeMessage = upgradeResult.getOrNull()?.isUpgradeAvailable ?: false
+        val showUpgradeMessage = upgradeResult.getOrNull()?.hasUpgradePath ?: false
 
         val shares = vaults.map { it.vault.shareId }
         return if (shares.contains(selected)) {

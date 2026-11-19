@@ -24,6 +24,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,13 +47,16 @@ import proton.android.pass.common.api.combineN
 import proton.android.pass.common.api.map
 import proton.android.pass.common.api.some
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
+import proton.android.pass.data.api.usecases.GetUserPlan
 import proton.android.pass.data.api.usecases.ObserveGlobalMonitorState
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.breach.AddBreachCustomEmail
 import proton.android.pass.data.api.usecases.breach.CustomEmailSuggestion
 import proton.android.pass.data.api.usecases.breach.ObserveBreachAliasEmails
 import proton.android.pass.data.api.usecases.breach.ObserveBreachCustomEmails
 import proton.android.pass.data.api.usecases.breach.ObserveBreachProtonEmails
 import proton.android.pass.data.api.usecases.breach.ObserveCustomEmailSuggestions
+import proton.android.pass.domain.CustomEmailLimit
 import proton.android.pass.domain.breach.AliasData
 import proton.android.pass.domain.breach.AliasKeyId
 import proton.android.pass.domain.breach.BreachCustomEmail
@@ -59,6 +64,9 @@ import proton.android.pass.domain.breach.BreachEmail
 import proton.android.pass.domain.breach.BreachEmailId
 import proton.android.pass.domain.breach.BreachId
 import proton.android.pass.domain.breach.BreachProtonEmail
+import proton.android.pass.domain.features.FeatureAccess
+import proton.android.pass.domain.features.PaidFeature
+import proton.android.pass.domain.features.resolveFeatureAccess
 import proton.android.pass.features.security.center.PassMonitorDisplayDarkWebMonitoring
 import proton.android.pass.features.security.center.customemail.presentation.SecurityCenterCustomEmailSnackbarMessage
 import proton.android.pass.features.security.center.shared.presentation.EmailBreachUiState
@@ -76,6 +84,8 @@ internal class DarkWebViewModel @Inject constructor(
     observeBreachAliasEmails: ObserveBreachAliasEmails,
     observeCustomEmailSuggestions: ObserveCustomEmailSuggestions,
     observeGlobalMonitorState: ObserveGlobalMonitorState,
+    observeUserAccessData: ObserveUserAccessData,
+    getUserPlan: GetUserPlan,
     telemetryManager: TelemetryManager,
     private val addBreachCustomEmail: AddBreachCustomEmail,
     private val snackbarDispatcher: SnackbarDispatcher
@@ -83,6 +93,13 @@ internal class DarkWebViewModel @Inject constructor(
 
     init {
         telemetryManager.sendEvent(PassMonitorDisplayDarkWebMonitoring)
+        viewModelScope.launch {
+            combine(getUserPlan(), observeUserAccessData()) { plan, access ->
+                resolveFeatureAccess(PaidFeature.DarkWebMonitoring, plan, access) == FeatureAccess.Allowed
+            }
+                .filter { hasAccess -> !hasAccess }
+                .collect { eventFlow.update { DarkWebEvent.OnUpsell } }
+        }
     }
 
     private val eventFlow: MutableStateFlow<DarkWebEvent> = MutableStateFlow(DarkWebEvent.Idle)
@@ -121,15 +138,20 @@ internal class DarkWebViewModel @Inject constructor(
             .asLoadingResult()
             .distinctUntilChanged()
 
+    private val customEmailLimitFlow: Flow<CustomEmailLimit> = observeUserAccessData()
+        .map { it?.customEmailLimit ?: CustomEmailLimit.Limited(0) }
+        .distinctUntilChanged()
+
     internal val state: StateFlow<DarkWebUiState> = combineN(
         protonEmailFlowIfEnabled,
         aliasEmailFlowIfEnabled,
         customEmailsFlow,
         customEmailSuggestionsFlow,
         eventFlow,
-        loadingSuggestionFlow
+        loadingSuggestionFlow,
+        customEmailLimitFlow
     ) { protonEmailResult, aliasEmailsResult, customEmailsResult, suggestionsResult,
-        event, loadingSuggestion ->
+        event, loadingSuggestion, customEmailLimit ->
         val protonEmail = getProtonEmailState(protonEmailResult)
         val aliasEmail = getAliasEmailState(aliasEmailsResult)
         val customEmails = getCustomEmailsState(
@@ -137,7 +159,8 @@ internal class DarkWebViewModel @Inject constructor(
             aliasEmailState = aliasEmail,
             customEmailsResult = customEmailsResult,
             suggestionsResult = suggestionsResult,
-            loadingSuggestion = loadingSuggestion
+            loadingSuggestion = loadingSuggestion,
+            customEmailLimit = customEmailLimit
         )
         val darkWebStatus = getDarkWebStatus(protonEmail, aliasEmail, customEmails.state)
 
@@ -148,6 +171,7 @@ internal class DarkWebViewModel @Inject constructor(
             darkWebStatus = darkWebStatus,
             lastCheckTime = None,
             canAddCustomEmails = customEmails.canAddCustomEmails,
+            customEmailLimit = customEmailLimit,
             event = event
         )
     }.stateIn(
@@ -157,6 +181,7 @@ internal class DarkWebViewModel @Inject constructor(
     )
 
     fun onAddSuggestion(suggestion: String) = viewModelScope.launch {
+        if (!state.value.canAddCustomEmails) return@launch
         loadingSuggestionFlow.update { suggestion.some() }
         runCatching {
             addBreachCustomEmail(email = suggestion)
@@ -283,7 +308,8 @@ internal class DarkWebViewModel @Inject constructor(
         aliasEmailState: DarkWebEmailBreachState,
         customEmailsResult: LoadingResult<List<BreachCustomEmail>>,
         suggestionsResult: LoadingResult<List<CustomEmailSuggestion>>,
-        loadingSuggestion: Option<String>
+        loadingSuggestion: Option<String>,
+        customEmailLimit: CustomEmailLimit
     ): CustomEmailsStatus {
 
         val alreadyAddedProtonEmails = when (protonEmailState) {
@@ -325,7 +351,7 @@ internal class DarkWebViewModel @Inject constructor(
         val (verified, unverified) = customEmails.partition { it.status is CustomEmailUiStatus.Verified }
 
         // If we have reached the limit, no suggestions should be shown
-        if (customEmails.size >= CUSTOM_EMAILS_LIMIT) {
+        if (!customEmailLimit.allowsAnother(customEmails.size)) {
             return CustomEmailsStatus(
                 state = DarkWebCustomEmailsState.Success(
                     emails = (verified + unverified).toImmutableList(),
@@ -409,6 +435,5 @@ internal class DarkWebViewModel @Inject constructor(
         private const val TAG = "DarkWebViewModel"
 
         private const val EMAIL_SUGGESTIONS_COUNT = 3
-        private const val CUSTOM_EMAILS_LIMIT = 10
     }
 }

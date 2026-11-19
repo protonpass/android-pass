@@ -27,10 +27,15 @@ class FakeRefreshUserAccess @Inject constructor() : RefreshUserAccess {
     var invocations: Int = 0
         private set
 
+    private val invoked: MutableList<UserId> = mutableListOf()
+
+    val invokedUserIds: List<UserId> get() = invoked
+
     var onInvoke: () -> Unit = {}
 
     override suspend fun invoke(userId: UserId) {
-        invocations++
         onInvoke()
+        invocations++
+        invoked.add(userId)
     }
 }

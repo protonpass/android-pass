@@ -36,5 +36,25 @@ data class UserAccessData(
     val folderAllowed: Boolean,
     val folderMaxCount: Int,
     val folderMaxChildren: Int,
-    val folderMaxDepth: Int
-)
+    val folderMaxDepth: Int,
+    val b2bUpsell: Boolean,
+    val canManageSubscription: Boolean,
+    val monitorInactive2FA: Boolean,
+    val monitorDarkWeb: Boolean,
+    val monitorCompromisedPasswords: Boolean,
+    val monitorDeduplication: Boolean,
+    val monitorReusedPasswords: Boolean,
+    val monitorMaxCustomEmails: Int,
+    val organizationPolicies: Boolean,
+    val organizationActivityLog: Boolean,
+    val organizationUserReports: Boolean?,
+    val itemSharing: Boolean,
+    val publicLinkCreationAllowed: Boolean,
+    val customFields: Boolean,
+    val creditCardType: Boolean,
+    val itemHistory: Boolean,
+    val folderSharing: Boolean
+) {
+
+    val customEmailLimit: CustomEmailLimit = CustomEmailLimit.fromBackendValue(monitorMaxCustomEmails)
+}

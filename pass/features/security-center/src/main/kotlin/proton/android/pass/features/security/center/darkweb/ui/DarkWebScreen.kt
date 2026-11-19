@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import proton.android.pass.common.api.None
+import proton.android.pass.domain.CustomEmailLimit
+import proton.android.pass.features.security.center.R
 import proton.android.pass.features.security.center.darkweb.navigation.DarkWebMonitorNavDestination
 import proton.android.pass.features.security.center.darkweb.presentation.DarkWebEvent
 import proton.android.pass.features.security.center.darkweb.presentation.DarkWebViewModel
@@ -40,6 +42,7 @@ internal fun DarkWebScreen(
     LaunchedEffect(state.event) {
         when (val event = state.event) {
             DarkWebEvent.Idle -> {}
+            DarkWebEvent.OnUpsell -> onNavigate(DarkWebMonitorNavDestination.Upsell)
             is DarkWebEvent.OnVerifyCustomEmail -> {
                 onNavigate(
                     DarkWebMonitorNavDestination.VerifyEmail(
@@ -81,7 +84,15 @@ internal fun DarkWebScreen(
                 DarkWebUiEvent.OnNewCustomEmailClick -> if (state.canAddCustomEmails) {
                     onNavigate(DarkWebMonitorNavDestination.AddEmail(None))
                 } else {
-                    onNavigate(DarkWebMonitorNavDestination.CannotAddCustomEmails)
+                    onNavigate(
+                        DarkWebMonitorNavDestination.CannotAddCustomEmails(
+                            textResId = if (state.customEmailLimit == CustomEmailLimit.Limited(0)) {
+                                R.string.dark_web_cannot_add_custom_emails_dialog_not_included
+                            } else {
+                                R.string.dark_web_cannot_add_custom_emails_dialog_subtitle
+                            }
+                        )
+                    )
                 }
 
                 DarkWebUiEvent.OnShowAllAliasEmailBreachClick ->

@@ -43,6 +43,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.appconfig.api.BuildFlavor.Companion.upgradeUrl
+import proton.android.pass.appconfig.api.PROTON_ADMIN_UPGRADE_URL
+import proton.android.pass.autofill.ui.UpgradeStep
+import proton.android.pass.autofill.ui.resolveUpgradeStep
 import proton.android.pass.autofill.DatasetBuilderOptions
 import proton.android.pass.autofill.DatasetUtils
 import proton.android.pass.autofill.di.UserPreferenceEntryPoint
@@ -117,17 +120,27 @@ class AutofillActivity : FragmentActivity() {
                                     AutofillNavigation.Cancel, AutofillNavigation.UserCancelled -> onAutofillCancel()
                                     is AutofillNavigation.SendResponse -> onAutofillSuccess(it.mappings)
                                     AutofillNavigation.Upgrade -> {
-                                        when {
-                                            autofillUiState.canShowWarningReloadApp -> {
-                                                showWarningReloadAppDialog = true
-                                            }
+                                        when (
+                                            resolveUpgradeStep(
+                                                upgradeAction = autofillUiState.upgradeAction,
+                                                supportPayment = autofillUiState.supportPayment,
+                                                canShowWarningReloadApp = autofillUiState.canShowWarningReloadApp
+                                            )
+                                        ) {
+                                            UpgradeStep.AdminWeb -> BrowserUtils.openWebsite(
+                                                context = context,
+                                                website = PROTON_ADMIN_UPGRADE_URL
+                                            )
 
-                                            else -> {
+                                            UpgradeStep.ContactAdmin -> viewModel.onContactAdmin()
+
+                                            UpgradeStep.ReloadWarning -> showWarningReloadAppDialog = true
+
+                                            UpgradeStep.InAppUpsell, UpgradeStep.ConsumerWeb ->
                                                 BrowserUtils.openWebsite(
                                                     context = context,
                                                     website = appConfig.flavor.upgradeUrl()
                                                 )
-                                            }
                                         }
                                     }
                                     is AutofillNavigation.ForceSignOut -> viewModel.signOut(it.userId)

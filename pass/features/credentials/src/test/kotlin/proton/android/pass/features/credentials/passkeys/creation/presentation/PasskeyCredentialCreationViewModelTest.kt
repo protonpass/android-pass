@@ -29,6 +29,7 @@ import proton.android.pass.commonuimodels.api.ItemUiModel
 import proton.android.pass.data.api.usecases.passkeys.StorePasskey
 import proton.android.pass.data.fakes.usecases.FakeDisableAccount
 import proton.android.pass.data.fakes.usecases.FakeGetReadyAccounts
+import proton.android.pass.data.fakes.usecases.FakeObserveUpgradeInfo
 import proton.android.pass.domain.ByteArrayWrapper
 import proton.android.pass.domain.ItemContents
 import proton.android.pass.domain.ItemId
@@ -71,6 +72,7 @@ internal class PasskeyCredentialCreationViewModelTest {
 
         viewModel = PasskeyCredentialCreationViewModel(
             needsBiometricAuth = FakeNeedsBiometricAuth(),
+            observeUpgradeInfo = FakeObserveUpgradeInfo(),
             userPreferenceRepository = FakePreferenceRepository(),
             appConfig = FakeAppConfig(),
             getReadyAccounts = FakeGetReadyAccounts(),

@@ -24,11 +24,17 @@ import proton.android.pass.data.impl.db.entities.UserAccessDataEntity
 import proton.android.pass.data.impl.local.LocalUserAccessDataDataSource
 import proton.android.pass.domain.UserId
 
-class FakeLocalUserAccessDataDataSource : LocalUserAccessDataDataSource {
+internal class FakeLocalUserAccessDataDataSource(
+    private val database: FakePassDatabase? = null
+) : LocalUserAccessDataDataSource {
 
     private val observeFlow: MutableStateFlow<UserAccessDataEntity?> = MutableStateFlow(null)
 
+    var wasStoredInTransaction: Boolean = false
+        private set
+
     override suspend fun store(entity: UserAccessDataEntity) {
+        wasStoredInTransaction = database?.isInTransaction == true
         observeFlow.emit(entity)
     }
 

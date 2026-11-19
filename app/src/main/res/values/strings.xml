@@ -4,6 +4,7 @@
     <string name="twenty_vaults">20 vaults</string>
     <string name="unlimited_email_alias">Unlimited email aliases</string>
     <string name="custom_fields">Custom fields</string>
+    <string name="upgrade_contact_admin">Contact your admin to upgrade your plan.</string>
     <string name="restart_to_complete_the_update">Restart to complete the update</string>
     <string name="action_restart">Restart</string>
     <string name="shortcut_share_logs_title">Share logs</string>

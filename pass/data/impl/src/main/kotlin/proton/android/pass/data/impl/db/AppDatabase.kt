@@ -259,7 +259,8 @@ import proton.android.pass.log.api.PassLogger
         AutoMigration(from = 91, to = 92),
         AutoMigration(from = 92, to = 93),
         AutoMigration(from = 94, to = 95),
-        AutoMigration(from = 95, to = 96)
+        AutoMigration(from = 95, to = 96),
+        AutoMigration(from = 96, to = 97)
     ],
     version = AppDatabase.VERSION,
     exportSchema = true
@@ -306,7 +307,7 @@ abstract class AppDatabase :
 
     companion object {
         private const val TAG = "AppDatabase"
-        const val VERSION = 96
+        const val VERSION = 97
 
         const val DB_NAME = "db-passkey"
 

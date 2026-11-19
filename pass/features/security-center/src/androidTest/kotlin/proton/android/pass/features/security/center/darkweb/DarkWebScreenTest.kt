@@ -28,12 +28,17 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import proton.android.pass.commonui.api.PassTheme
+import proton.android.pass.data.fakes.usecases.FakeGetUserPlan
 import proton.android.pass.data.fakes.usecases.FakeObserveItems
+import proton.android.pass.data.fakes.usecases.FakeObserveUserAccessData
+import proton.android.pass.domain.PlanType
 import proton.android.pass.features.security.center.R
 import proton.android.pass.features.security.center.darkweb.navigation.DarkWebMonitorNavDestination
 import proton.android.pass.features.security.center.darkweb.ui.DarkWebScreen
 import proton.android.pass.test.CallChecker
 import proton.android.pass.test.HiltComponentActivity
+import proton.android.pass.test.domain.UserAccessDataTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 import javax.inject.Inject
 
 @HiltAndroidTest
@@ -51,10 +56,19 @@ class DarkWebScreenTest {
     @Inject
     lateinit var observeItems: FakeObserveItems
 
+    @Inject
+    lateinit var observeUserAccessData: FakeObserveUserAccessData
+
+    @Inject
+    lateinit var getUserPlan: FakeGetUserPlan
+
     @Before
     fun setup() {
         hiltRule.inject()
         observeItems.emitValue(FakeObserveItems.defaultValues.asList())
+        val plusPlan = PlanTestFactory.create(planType = PlanType.Paid.Plus("plus", "Pass Plus"))
+        getUserPlan.setResult(Result.success(plusPlan))
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create())
     }
 
     @Test

@@ -26,6 +26,13 @@ import javax.inject.Singleton
 
 @Singleton
 class FakeAddBreachCustomEmail @Inject constructor() : AddBreachCustomEmail {
-    override suspend fun invoke(userId: UserId?, email: String): BreachCustomEmail =
-        BreachCustomEmailTestFactory.random()
+
+    private val addedEmails = mutableListOf<String>()
+
+    fun addedEmails(): List<String> = addedEmails.toList()
+
+    override suspend fun invoke(userId: UserId?, email: String): BreachCustomEmail {
+        addedEmails.add(email)
+        return BreachCustomEmailTestFactory.random()
+    }
 }

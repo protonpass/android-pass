@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import proton.android.pass.domain.features.PaidFeature
 import proton.android.pass.features.sharing.SharingNavigation
 
 @Composable
@@ -80,10 +79,6 @@ fun ShareFromItemBottomSheet(
                     onNavigateEvent(SharingNavigation.Upgrade)
                 }
 
-                ShareFromItemEvent.UpsellSecureLink -> SharingNavigation.Upsell(
-                    paidFeature = PaidFeature.SecureLinks
-                ).also(onNavigateEvent)
-
                 ShareFromItemEvent.ManageSharedVault -> SharingNavigation.ManageSharedVault(
                     sharedVaultId = state.shareId
                 ).also(onNavigateEvent)
@@ -96,10 +91,6 @@ fun ShareFromItemBottomSheet(
                 ShareFromItemEvent.ManageSharedItem -> SharingNavigation.ManageItem(
                     shareId = state.shareId,
                     itemId = state.itemId
-                ).also(onNavigateEvent)
-
-                ShareFromItemEvent.UpsellItemSharing -> SharingNavigation.Upsell(
-                    paidFeature = PaidFeature.ItemSharing
                 ).also(onNavigateEvent)
             }
         }

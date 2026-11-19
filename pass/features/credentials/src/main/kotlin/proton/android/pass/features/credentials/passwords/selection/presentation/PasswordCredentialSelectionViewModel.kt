@@ -25,10 +25,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,13 +48,16 @@ import proton.android.pass.data.api.repositories.AssetLinkRepository
 import proton.android.pass.data.api.repositories.ItemRepository
 import proton.android.pass.data.api.usecases.GetItemById
 import proton.android.pass.data.api.usecases.HasActiveAccount
+import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
 import proton.android.pass.data.api.usecases.SignOutAccount
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.data.api.usecases.VerifyDigitalAssetLinksForCredentialSharing
 import proton.android.pass.domain.ItemContents
 import proton.android.pass.domain.UserId
 import proton.android.pass.domain.entity.AppName
 import proton.android.pass.domain.entity.PackageInfo
 import proton.android.pass.domain.entity.PackageName
+import proton.android.pass.features.credentials.B2B_UPGRADE_ACTIONS
 import proton.android.pass.features.credentials.R
 import proton.android.pass.features.credentials.shared.passwords.search.PasswordCallerContext
 import proton.android.pass.features.credentials.shared.passwords.search.PasswordOriginResolver
@@ -81,9 +86,11 @@ internal class PasswordCredentialSelectionViewModel @Inject constructor(
     private val getItemById: GetItemById,
     private val hasActiveAccount: HasActiveAccount,
     private val itemRepository: ItemRepository,
-    private val storedPasswordAppAssociationAuthorizer: StoredPasswordAppAssociationAuthorizer,
-    private val passwordOriginResolver: PasswordOriginResolver
+    private val passwordOriginResolver: PasswordOriginResolver,
+    private val observeUpgradeInfo: ObserveUpgradeInfo
 ) : ViewModel() {
+
+    private val storedPasswordAppAssociationAuthorizer = StoredPasswordAppAssociationAuthorizer()
 
     private val closeScreenFlow = MutableStateFlow<Boolean>(value = false)
 
@@ -101,11 +108,17 @@ internal class PasswordCredentialSelectionViewModel @Inject constructor(
 
     private val associationCandidateFlow = MutableStateFlow<ItemUiModel?>(null)
 
+    private val upgradeActionFlow: Flow<UpgradeAction> = observeUpgradeInfo()
+        .map { it.upgradeAction }
+        .catch { emit(UpgradeAction.InApp) }
+        .distinctUntilChanged()
+
     private val paymentStateFlow = combine(
         flowOf(appConfig.flavor.supportPayment()),
-        internalSettingsRepository.hasShownReloadAppWarning()
-    ) { supportsPayment, hasShownWarning ->
-        supportsPayment to !hasShownWarning
+        internalSettingsRepository.hasShownReloadAppWarning(),
+        upgradeActionFlow
+    ) { supportsPayment, hasShownWarning, upgradeAction ->
+        Triple(supportsPayment, !hasShownWarning, upgradeAction)
     }
 
     private val eventAssociationAndPaymentFlow = combine(
@@ -124,7 +137,7 @@ internal class PasswordCredentialSelectionViewModel @Inject constructor(
         eventAssociationAndPaymentFlow
     ) { shouldCloseScreen, requestOption, themePreference, isBiometricAuthRequired,
         (event, associationCandidate, paymentState) ->
-        val (supportsPayment, canShowWarningReloadApp) = paymentState
+        val (supportsPayment, canShowWarningReloadApp, upgradeAction) = paymentState
         if (shouldCloseScreen) {
             return@combine PasswordCredentialSelectionState.Close
         }
@@ -140,8 +153,10 @@ internal class PasswordCredentialSelectionViewModel @Inject constructor(
                             request = request,
                             event = event,
                             associationCandidate = associationCandidate,
-                            supportPayment = supportsPayment,
-                            canShowWarningReloadApp = canShowWarningReloadApp
+                            supportPayment = supportsPayment &&
+                                upgradeAction !in B2B_UPGRADE_ACTIONS,
+                            canShowWarningReloadApp = canShowWarningReloadApp,
+                            upgradeAction = upgradeAction
                         )
                     }
                     ?: PasswordCredentialSelectionState.Close
@@ -346,6 +361,10 @@ internal class PasswordCredentialSelectionViewModel @Inject constructor(
 
     internal fun doNotDisplayReloadAppWarningDialog() {
         internalSettingsRepository.setHasShownReloadAppWarning(true)
+    }
+
+    internal fun onContactAdmin() {
+        toastManager.showToast(R.string.credential_contact_admin_to_upgrade)
     }
 
     internal fun onSignOut(userId: UserId) {

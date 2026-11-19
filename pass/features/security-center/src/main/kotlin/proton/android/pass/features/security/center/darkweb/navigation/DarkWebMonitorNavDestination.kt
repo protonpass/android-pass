@@ -27,6 +27,8 @@ sealed interface DarkWebMonitorNavDestination {
 
     data object Back : DarkWebMonitorNavDestination
 
+    data object Upsell : DarkWebMonitorNavDestination
+
     @JvmInline
     value class AddEmail(val email: Option<String>) : DarkWebMonitorNavDestination
 
@@ -61,6 +63,6 @@ sealed interface DarkWebMonitorNavDestination {
         @StringRes val textResId: Int
     ) : DarkWebMonitorNavDestination
 
-    data object CannotAddCustomEmails : DarkWebMonitorNavDestination
+    data class CannotAddCustomEmails(@StringRes val textResId: Int) : DarkWebMonitorNavDestination
 
 }

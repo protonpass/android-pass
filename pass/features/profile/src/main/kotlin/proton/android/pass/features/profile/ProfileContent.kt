@@ -164,7 +164,7 @@ internal fun ProfileContent(
                     }
 
                     ProfileSecureLinksSection(
-                        shouldShowPlusIcon = state.showUpgradeButton,
+                        shouldShowPlusIcon = state.secureLinksLocked,
                         secureLinksCount = state.secureLinksCount,
                         onClick = { onEvent(ProfileUiEvent.OnSecureLinksClicked) }
                     )

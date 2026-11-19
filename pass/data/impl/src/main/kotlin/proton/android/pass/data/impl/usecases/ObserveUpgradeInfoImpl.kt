@@ -29,12 +29,15 @@ import proton.android.pass.data.api.usecases.ObserveItemCount
 import proton.android.pass.data.api.usecases.ObserveMFACount
 import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
 import proton.android.pass.data.api.usecases.ObserveVaultCount
+import proton.android.pass.data.api.repositories.UserAccessDataRepository
 import proton.android.pass.data.api.usecases.UpgradeInfo
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.data.impl.repositories.PlanRepository
 import proton.android.pass.domain.Plan
 import proton.android.pass.domain.PlanLimit
 import proton.android.pass.domain.PlanType
 import proton.android.pass.domain.ShareSelection
+import proton.android.pass.domain.UserAccessData
 import proton.android.pass.domain.UserId
 import proton.android.pass.payments.api.Payments
 import javax.inject.Inject
@@ -45,7 +48,8 @@ class ObserveUpgradeInfoImpl @Inject constructor(
     private val observeItemCount: ObserveItemCount,
     private val payments: Payments,
     private val planRepository: PlanRepository,
-    private val observeVaultCount: ObserveVaultCount
+    private val observeVaultCount: ObserveVaultCount,
+    private val userAccessDataRepository: UserAccessDataRepository
 ) : ObserveUpgradeInfo {
     override fun invoke(userId: UserId?): Flow<UpgradeInfo> = getUserIdFlow(userId)
         .flatMapLatest { id ->
@@ -55,8 +59,10 @@ class ObserveUpgradeInfoImpl @Inject constructor(
                 observePlan(id),
                 observeTotpCount(),
                 observeAliasCount(),
-                observeVaultTotal(id)
-            ) { plan, totalTotp, totalAlias, totalVaults ->
+                observeVaultTotal(id),
+                observeUpsellAudience(id)
+            ) { plan, totalTotp, totalAlias, totalVaults, audience ->
+                val upsellAudience = if (plan.planType is PlanType.Unknown) UpsellAudience.None else audience
                 val isUpgradeAvailable = shouldDisplayUpgrade(plan)
                 UpgradeInfo(
                     isUpgradeAvailable = isUpgradeAvailable,
@@ -64,7 +70,8 @@ class ObserveUpgradeInfoImpl @Inject constructor(
                     plan = plan,
                     totalVaults = totalVaults,
                     totalAlias = totalAlias,
-                    totalTotp = totalTotp
+                    totalTotp = totalTotp,
+                    upsellAudience = upsellAudience
                 )
             }
         }
@@ -90,6 +97,16 @@ class ObserveUpgradeInfoImpl @Inject constructor(
 
     private fun observeVaultTotal(userId: UserId): Flow<Int> =
         observeVaultCount(userId, includeHidden = true).distinctUntilChanged()
+
+    private fun observeUpsellAudience(userId: UserId): Flow<UpsellAudience> = userAccessDataRepository.observe(userId)
+        .map { it.toUpsellAudience() }
+        .distinctUntilChanged()
+
+    private fun UserAccessData?.toUpsellAudience(): UpsellAudience = when {
+        this == null || !b2bUpsell -> UpsellAudience.None
+        canManageSubscription -> UpsellAudience.Admin
+        else -> UpsellAudience.Member
+    }
 
     private fun shouldDisplayUpgrade(plan: Plan): Boolean = !plan.hideUpgrade && !plan.isPaidPlan
 

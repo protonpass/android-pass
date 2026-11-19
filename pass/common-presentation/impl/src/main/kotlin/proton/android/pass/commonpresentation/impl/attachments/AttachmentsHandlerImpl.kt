@@ -67,6 +67,8 @@ import proton.android.pass.domain.attachments.AttachmentDownloadStatus
 import proton.android.pass.domain.attachments.AttachmentId
 import proton.android.pass.domain.attachments.DraftAttachment
 import proton.android.pass.domain.attachments.FileMetadata
+import proton.android.pass.domain.features.PaidFeature
+import proton.android.pass.domain.features.resolveFeatureAccess
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.network.api.NetworkMonitor
 import proton.android.pass.network.api.NetworkStatus
@@ -116,12 +118,13 @@ class AttachmentsHandlerImpl @Inject constructor(
         observeUserAccessData(),
         getUserPlan()
     ) { draftAttachments, attachments, loadingAttachments, userAccessData, plan ->
+        val needsUpgrade = userAccessData?.storageAllowed?.let { !it }
         AttachmentsState(
             draftAttachmentsList = draftAttachments,
             attachmentsList = attachments,
             loadingAttachments = loadingAttachments,
-            needsUpgrade = userAccessData?.storageAllowed?.let { !it }.toOption(),
-            canUpgrade = !plan.hideUpgrade
+            needsUpgrade = needsUpgrade.toOption(),
+            access = resolveFeatureAccess(PaidFeature.FileAttachments, plan, userAccessData)
         )
     }.distinctUntilChanged()
 

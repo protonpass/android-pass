@@ -19,7 +19,11 @@
 package proton.android.pass.features.security.center.sentinel.presentation
 
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
+import proton.android.pass.domain.Plan
 import proton.android.pass.domain.PlanType
+import proton.android.pass.domain.UserAccessData
+import proton.android.pass.test.domain.UserAccessDataTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 
 internal object SecurityCenterSentinelStateTestFactory {
 
@@ -27,14 +31,16 @@ internal object SecurityCenterSentinelStateTestFactory {
         isSentinelEnabled: Boolean = false,
         event: SecurityCenterSentinelEvent = SecurityCenterSentinelEvent.Idle,
         isLoadingState: IsLoadingState = IsLoadingState.NotLoading,
-        planType: PlanType = PlanType.Unknown(),
-        canEnableSentinel: Boolean = false
+        plan: Plan = PlanTestFactory.create(planType = PlanType.Unknown()),
+        canEnableSentinel: Boolean = false,
+        accessData: UserAccessData? = UserAccessDataTestFactory.create()
     ): SecurityCenterSentinelState = SecurityCenterSentinelState(
         isSentinelEnabled = isSentinelEnabled,
         event = event,
         isLoadingState = isLoadingState,
-        planType = planType,
-        canEnableSentinel = canEnableSentinel
+        plan = plan,
+        canEnableSentinel = canEnableSentinel,
+        accessData = accessData
     )
 
 }

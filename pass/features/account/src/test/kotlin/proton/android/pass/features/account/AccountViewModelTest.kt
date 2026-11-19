@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 import proton.android.pass.data.api.usecases.UpgradeInfo
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.data.fakes.usecases.FakeIsSecurityKeysEnabled
 import proton.android.pass.data.fakes.usecases.FakeObserveAccountStateChanges
 import proton.android.pass.data.fakes.usecases.FakeObserveCurrentUser
@@ -257,6 +258,81 @@ internal class AccountViewModelTest {
             assertThat(item.showRecoveryEmail).isFalse()
         }
     }
+
+    @Test
+    fun `admin sees the upgrade button routed to the web and no contact admin hint`() = runTest {
+        observeCurrentUser.sendUser(UserTestFactory.create(email = EMAIL))
+        getUpgradeInfo.setResult(upgradeInfo(UpsellAudience.Admin))
+
+        instance.state.test {
+            val item = awaitMatching { it.userId != null && it.showUpgradeButton }
+            assertThat(item.showAdminUpgrade).isTrue()
+            assertThat(item.showContactAdmin).isFalse()
+        }
+    }
+
+    @Test
+    fun `member sees the contact admin hint and no upgrade button`() = runTest {
+        observeCurrentUser.sendUser(UserTestFactory.create(email = EMAIL))
+        getUpgradeInfo.setResult(upgradeInfo(UpsellAudience.Member))
+
+        instance.state.test {
+            val item = awaitMatching { it.userId != null && it.showContactAdmin }
+            assertThat(item.showUpgradeButton).isFalse()
+        }
+    }
+
+    @Test
+    fun `sso admin does not see the upgrade button`() = runTest {
+        observeCurrentUser.sendUser(UserTestFactory.create(email = EMAIL, isSso = true))
+        getUpgradeInfo.setResult(upgradeInfo(UpsellAudience.Admin))
+
+        instance.state.test {
+            val item = awaitMatching { it.userId != null }
+            assertThat(item.showUpgradeButton).isFalse()
+            assertThat(item.showAdminUpgrade).isFalse()
+        }
+    }
+
+    @Test
+    fun `consumer upgrade is not routed to the web`() = runTest {
+        observeCurrentUser.sendUser(UserTestFactory.create(email = EMAIL))
+        getUpgradeInfo.setResult(upgradeInfo(UpsellAudience.None, isUpgradeAvailable = true))
+
+        instance.state.test {
+            val item = awaitMatching { it.userId != null && it.showUpgradeButton }
+            assertThat(item.showAdminUpgrade).isFalse()
+        }
+    }
+
+    @Test
+    fun `no audience shows neither the upgrade button nor the contact admin hint`() = runTest {
+        observeCurrentUser.sendUser(UserTestFactory.create(email = EMAIL))
+        getUpgradeInfo.setResult(upgradeInfo(UpsellAudience.None))
+
+        instance.state.test {
+            val item = awaitMatching { it.userId != null }
+            assertThat(item.showUpgradeButton).isFalse()
+            assertThat(item.showContactAdmin).isFalse()
+        }
+    }
+
+    private fun upgradeInfo(audience: UpsellAudience, isUpgradeAvailable: Boolean = false) = UpgradeInfo(
+        plan = Plan(
+            planType = PlanType.Paid.Plus(name = "internal", displayName = "testplan"),
+            vaultLimit = PlanLimit.Unlimited,
+            aliasLimit = PlanLimit.Unlimited,
+            totpLimit = PlanLimit.Unlimited,
+            updatedAt = 0,
+            hideUpgrade = !isUpgradeAvailable
+        ),
+        isUpgradeAvailable = isUpgradeAvailable,
+        isSubscriptionAvailable = false,
+        totalVaults = 0,
+        totalAlias = 0,
+        totalTotp = 0,
+        upsellAudience = audience
+    )
 
     private suspend fun ReceiveTurbine<AccountUiState>.awaitMatching(
         predicate: (AccountUiState) -> Boolean

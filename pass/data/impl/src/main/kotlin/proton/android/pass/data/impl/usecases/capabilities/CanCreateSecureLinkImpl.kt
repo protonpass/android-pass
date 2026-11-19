@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Some
-import proton.android.pass.data.api.usecases.GetUserPlan
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.capabilities.CanCreateSecureLink
 import proton.android.pass.data.api.usecases.organization.ObserveOrganizationSettings
 import proton.android.pass.domain.OrganizationSettings
@@ -32,18 +32,19 @@ import javax.inject.Singleton
 @Singleton
 class CanCreateSecureLinkImpl @Inject constructor(
     private val observeOrganizationSettings: ObserveOrganizationSettings,
-    private val getUserPlan: GetUserPlan
+    private val observeUserAccessData: ObserveUserAccessData
 ) : CanCreateSecureLink {
 
     override fun invoke(): Flow<Boolean> = combine(
         observeOrganizationSettings(),
-        getUserPlan()
-    ) { organizationSettingsOption, plan ->
+        observeUserAccessData()
+    ) { organizationSettingsOption, accessData ->
         when (organizationSettingsOption) {
             is None -> false
             is Some -> when (val settings = organizationSettingsOption.value) {
-                OrganizationSettings.NotAnOrganization -> plan.isPaidPlan
-                is OrganizationSettings.Organization -> settings.sharingPolicy.canShareSecureLinks
+                OrganizationSettings.NotAnOrganization -> accessData?.publicLinkCreationAllowed == true
+                is OrganizationSettings.Organization ->
+                    settings.sharingPolicy.canShareSecureLinks && accessData?.publicLinkCreationAllowed == true
             }
         }
     }

@@ -51,7 +51,8 @@ internal fun ExploreToolRow(
     @StringRes subtitleRes: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color = Color.Unspecified
+    iconTint: Color = Color.Unspecified,
+    isLocked: Boolean = false
 ) {
     Row(
         modifier = modifier
@@ -77,7 +78,7 @@ internal fun ExploreToolRow(
         }
         Icon.Default(
             modifier = Modifier.size(20.dp),
-            id = CoreR.drawable.ic_proton_chevron_right,
+            id = if (isLocked) CoreR.drawable.ic_proton_lock else CoreR.drawable.ic_proton_chevron_right,
             tint = PassTheme.colors.textWeak
         )
     }

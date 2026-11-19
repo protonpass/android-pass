@@ -49,6 +49,7 @@ import proton.android.pass.crypto.fakes.context.FakeEncryptionContextProvider
 import proton.android.pass.commonui.api.HomeListItem
 import proton.android.pass.data.api.SearchEntry
 import proton.android.pass.data.api.repositories.IndexedRow
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.data.fakes.repositories.FakeBulkMoveToVaultRepository
 import proton.android.pass.data.fakes.usecases.FakeChangeAliasStatus
 import proton.android.pass.data.fakes.usecases.FakeObserveEncryptedItems
@@ -206,6 +207,32 @@ internal class HomeViewModelTest {
     fun `emits Loading as initial state`() = runTest {
         instance.homeUiState.test {
             assertThat(awaitItem()).isEqualTo(HomeUiState.Loading)
+        }
+    }
+
+    @Test
+    fun `upgrade is available for b2b audiences even when consumer upgrade is hidden`() = runTest {
+        setupItems()
+        listOf(UpsellAudience.Admin, UpsellAudience.Member).forEach { audience ->
+            observeUpgradeInfo.setResult(
+                FakeObserveUpgradeInfo.DEFAULT.copy(isUpgradeAvailable = false, upsellAudience = audience)
+            )
+
+            instance.homeUiState.test {
+                assertThat(expectMostRecentItem().isUpgradeAvailable).isTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `upgrade is not available without audience or consumer upgrade`() = runTest {
+        setupItems()
+        observeUpgradeInfo.setResult(
+            FakeObserveUpgradeInfo.DEFAULT.copy(isUpgradeAvailable = false, upsellAudience = UpsellAudience.None)
+        )
+
+        instance.homeUiState.test {
+            assertThat(expectMostRecentItem().isUpgradeAvailable).isFalse()
         }
     }
 

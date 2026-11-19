@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Clock
 import proton.android.pass.data.api.repositories.UserAccessDataRepository
+import proton.android.pass.data.impl.db.PassDatabase
 import proton.android.pass.data.impl.db.entities.PlanEntity
 import proton.android.pass.data.impl.db.entities.UserAccessDataEntity
 import proton.android.pass.data.impl.local.LocalPlanDataSource
@@ -39,6 +40,7 @@ class UserAccessDataRepositoryImpl @Inject constructor(
     private val remoteUserAccessDataDataSource: RemoteUserAccessDataDataSource,
     private val localUserAccessDataDataSource: LocalUserAccessDataDataSource,
     private val localPlanDataSource: LocalPlanDataSource,
+    private val database: PassDatabase,
     private val clock: Clock
 ) : UserAccessDataRepository {
 
@@ -72,8 +74,10 @@ class UserAccessDataRepositoryImpl @Inject constructor(
             userId,
             clock.now().epochSeconds
         )
-        localPlanDataSource.storePlan(planEntity)
-        localUserAccessDataDataSource.store(userAccessDataEntity)
+        database.inTransaction("refreshUserAccessData") {
+            localPlanDataSource.storePlan(planEntity)
+            localUserAccessDataDataSource.store(userAccessDataEntity)
+        }
     }
 
     private fun PlanResponse.toEntity(userId: UserId, epochSeconds: Long): PlanEntity = PlanEntity(
@@ -107,7 +111,24 @@ class UserAccessDataRepositoryImpl @Inject constructor(
         folderAllowed = accessResponse.planResponse.folderAllowed,
         folderMaxCount = accessResponse.planResponse.folderMaxCount,
         folderMaxChildren = accessResponse.planResponse.folderMaxChildren,
-        folderMaxDepth = accessResponse.planResponse.folderMaxDepth
+        folderMaxDepth = accessResponse.planResponse.folderMaxDepth,
+        b2bUpsell = accessResponse.planResponse.b2bUpsell,
+        canManageSubscription = accessResponse.planResponse.manageSubscription,
+        monitorInactive2FA = accessResponse.planResponse.monitorInactive2FA,
+        monitorDarkWeb = accessResponse.planResponse.monitorDarkWeb,
+        monitorCompromisedPasswords = accessResponse.planResponse.monitorCompromisedPasswords,
+        monitorDeduplication = accessResponse.planResponse.monitorDeduplication,
+        monitorReusedPasswords = accessResponse.planResponse.monitorReusedPasswords,
+        monitorMaxCustomEmails = accessResponse.planResponse.monitorMaxCustomEmails,
+        organizationPolicies = accessResponse.planResponse.organizationPolicies,
+        organizationActivityLog = accessResponse.planResponse.organizationActivityLog,
+        organizationUserReports = accessResponse.planResponse.organizationUserReports,
+        itemSharing = accessResponse.planResponse.itemSharing,
+        publicLinkCreationAllowed = accessResponse.planResponse.publicLinkCreationAllowed,
+        customFields = accessResponse.planResponse.customFields,
+        creditCardType = accessResponse.planResponse.creditCardType,
+        itemHistory = accessResponse.planResponse.itemHistory,
+        folderSharing = accessResponse.planResponse.folderSharing
     )
 
     private fun UserAccessDataEntity.toDomain() = UserAccessData(
@@ -128,7 +149,24 @@ class UserAccessDataRepositoryImpl @Inject constructor(
         folderAllowed = folderAllowed,
         folderMaxCount = folderMaxCount ?: FolderLimits.MAX_FOLDERS_PER_VAULT,
         folderMaxChildren = folderMaxChildren ?: FolderLimits.MAX_FOLDER_WIDTH,
-        folderMaxDepth = folderMaxDepth ?: FolderLimits.MAX_FOLDER_DEPTH
+        folderMaxDepth = folderMaxDepth ?: FolderLimits.MAX_FOLDER_DEPTH,
+        b2bUpsell = b2bUpsell,
+        canManageSubscription = canManageSubscription,
+        monitorInactive2FA = monitorInactive2FA,
+        monitorDarkWeb = monitorDarkWeb,
+        monitorCompromisedPasswords = monitorCompromisedPasswords,
+        monitorDeduplication = monitorDeduplication,
+        monitorReusedPasswords = monitorReusedPasswords,
+        monitorMaxCustomEmails = monitorMaxCustomEmails,
+        organizationPolicies = organizationPolicies,
+        organizationActivityLog = organizationActivityLog,
+        organizationUserReports = organizationUserReports,
+        itemSharing = itemSharing,
+        publicLinkCreationAllowed = publicLinkCreationAllowed,
+        customFields = customFields,
+        creditCardType = creditCardType,
+        itemHistory = itemHistory,
+        folderSharing = folderSharing
     )
 
     private fun UserAccessData.toEntity(userId: UserId) = UserAccessDataEntity(
@@ -149,6 +187,23 @@ class UserAccessDataRepositoryImpl @Inject constructor(
         folderAllowed = folderAllowed,
         folderMaxCount = folderMaxCount,
         folderMaxChildren = folderMaxChildren,
-        folderMaxDepth = folderMaxDepth
+        folderMaxDepth = folderMaxDepth,
+        b2bUpsell = b2bUpsell,
+        canManageSubscription = canManageSubscription,
+        monitorInactive2FA = monitorInactive2FA,
+        monitorDarkWeb = monitorDarkWeb,
+        monitorCompromisedPasswords = monitorCompromisedPasswords,
+        monitorDeduplication = monitorDeduplication,
+        monitorReusedPasswords = monitorReusedPasswords,
+        monitorMaxCustomEmails = monitorMaxCustomEmails,
+        organizationPolicies = organizationPolicies,
+        organizationActivityLog = organizationActivityLog,
+        organizationUserReports = organizationUserReports,
+        itemSharing = itemSharing,
+        publicLinkCreationAllowed = publicLinkCreationAllowed,
+        customFields = customFields,
+        creditCardType = creditCardType,
+        itemHistory = itemHistory,
+        folderSharing = folderSharing
     )
 }

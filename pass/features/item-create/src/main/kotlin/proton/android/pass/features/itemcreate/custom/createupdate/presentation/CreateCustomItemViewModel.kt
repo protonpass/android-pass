@@ -55,7 +55,6 @@ import proton.android.pass.composecomponents.impl.item.toPasswordChecksUiState
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 import proton.android.pass.crypto.api.context.EncryptionContextProvider
 import proton.android.pass.data.api.usecases.ObservePrimaryUserId
-import proton.android.pass.data.api.usecases.CanPerformPaidAction
 import proton.android.pass.data.api.usecases.CreateItem
 import proton.android.pass.data.api.usecases.GetItemById
 import proton.android.pass.data.api.usecases.capabilities.CanCreateItemsInFolder
@@ -116,7 +115,6 @@ class CreateCustomItemViewModel @Inject constructor(
     private val encryptionContextProvider: EncryptionContextProvider,
     private val getItemById: GetItemById,
     private val setDefaultVault: SetDefaultVault,
-    canPerformPaidAction: CanPerformPaidAction,
     linkAttachmentsToItem: LinkAttachmentsToItem,
     attachmentsHandler: AttachmentsHandler,
     customFieldHandler: CustomFieldHandler,
@@ -137,7 +135,6 @@ class CreateCustomItemViewModel @Inject constructor(
     private val canCreateItemsInFolder: CanCreateItemsInFolder,
     private val settingsRepository: InternalSettingsRepository
 ) : BaseCustomItemViewModel(
-    canPerformPaidAction = canPerformPaidAction,
     linkAttachmentsToItem = linkAttachmentsToItem,
     snackbarDispatcher = snackbarDispatcher,
     attachmentsHandler = attachmentsHandler,

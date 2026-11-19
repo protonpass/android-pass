@@ -34,6 +34,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import proton.android.pass.data.api.usecases.GetUserPlan
 import proton.android.pass.data.api.usecases.ObserveLoginTotpEntries
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
+import proton.android.pass.domain.features.FeatureAccess
+import proton.android.pass.domain.features.PaidFeature
+import proton.android.pass.domain.features.resolveFeatureAccess
 import proton.android.pass.features.explore.navigation.ExploreNavDestination
 import proton.android.pass.features.explore.telemetry.PassExploreBusinessBannerClick
 import proton.android.pass.features.explore.telemetry.PassExploreDisplayHome
@@ -51,6 +55,7 @@ class ExploreViewModel @Inject constructor(
     private val observeProtonApps: ObserveProtonApps,
     getUserPlan: GetUserPlan,
     observeLoginTotpEntries: ObserveLoginTotpEntries,
+    observeUserAccessData: ObserveUserAccessData,
     private val openProtonApp: OpenProtonApp,
     private val telemetryManager: TelemetryManager
 ) : ViewModel() {
@@ -62,14 +67,17 @@ class ExploreViewModel @Inject constructor(
     val uiState: StateFlow<ExploreUiState> = combine(
         observeProtonApps(),
         getUserPlan(),
-        observeLoginTotpEntries().map { it.isNotEmpty() }
-    ) { apps, plan, hasTotp ->
+        observeLoginTotpEntries().map { it.isNotEmpty() },
+        observeUserAccessData()
+    ) { apps, plan, hasTotp, accessData ->
         ExploreUiState(
             isLoading = false,
             protonApps = apps.toImmutableList(),
             isBusinessUser = plan.isBusinessPlan,
             showPasswordHealth = SHOW_PASSWORD_HEALTH,
-            showCodes = hasTotp
+            showCodes = hasTotp,
+            isDarkWebLocked = resolveFeatureAccess(PaidFeature.DarkWebMonitoring, plan, accessData) ==
+                FeatureAccess.Upsell
         )
     }.stateIn(
         scope = viewModelScope,
@@ -91,7 +99,13 @@ class ExploreViewModel @Inject constructor(
             }
             ExploreUiEvent.DarkWebMonitorClicked -> {
                 telemetryManager.sendEvent(PassExploreToolClick(PassExploreToolClick.Tool.DarkWebMonitor))
-                emitNav(ExploreNavDestination.DarkWebMonitor)
+                emitNav(
+                    if (uiState.value.isDarkWebLocked) {
+                        ExploreNavDestination.Upsell(PaidFeature.DarkWebMonitoring)
+                    } else {
+                        ExploreNavDestination.DarkWebMonitor
+                    }
+                )
             }
             ExploreUiEvent.PasswordHealthClicked -> {
                 telemetryManager.sendEvent(PassExploreToolClick(PassExploreToolClick.Tool.PasswordHealth))

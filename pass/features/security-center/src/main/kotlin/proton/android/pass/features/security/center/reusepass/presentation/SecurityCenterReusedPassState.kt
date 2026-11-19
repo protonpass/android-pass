@@ -27,12 +27,19 @@ import proton.android.pass.domain.ShareIcon
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.Vault
 
+internal sealed interface SecurityCenterReusedPassEvent {
+    data object Idle : SecurityCenterReusedPassEvent
+
+    data object OnUpsell : SecurityCenterReusedPassEvent
+}
+
 @Stable
 internal data class SecurityCenterReusedPassState(
     internal val reusedPasswords: ImmutableList<SecurityCenterReusedPassGroup>,
     internal val isLoading: Boolean,
     internal val canLoadExternalImages: Boolean,
-    private val groupedVaults: Map<ShareId, Vault>
+    private val groupedVaults: Map<ShareId, Vault>,
+    internal val event: SecurityCenterReusedPassEvent
 ) {
 
     internal val shouldNavigateBack =
@@ -46,7 +53,8 @@ internal data class SecurityCenterReusedPassState(
             reusedPasswords = persistentListOf(),
             isLoading = true,
             canLoadExternalImages = false,
-            groupedVaults = emptyMap()
+            groupedVaults = emptyMap(),
+            event = SecurityCenterReusedPassEvent.Idle
         )
 
     }

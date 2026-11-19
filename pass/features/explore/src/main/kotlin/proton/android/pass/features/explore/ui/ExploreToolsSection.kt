@@ -41,6 +41,7 @@ import me.proton.core.presentation.R as CoreR
 internal fun ExploreToolsSection(
     showPasswordHealth: Boolean,
     showCodes: Boolean,
+    isDarkWebLocked: Boolean,
     onEvent: (ExploreUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -64,7 +65,8 @@ internal fun ExploreToolsSection(
                     iconRes = R.drawable.ic_explore_dark_web,
                     titleRes = R.string.explore_tool_dark_web_monitor_title,
                     subtitleRes = R.string.explore_tool_dark_web_monitor_subtitle,
-                    onClick = { onEvent(ExploreUiEvent.DarkWebMonitorClicked) }
+                    onClick = { onEvent(ExploreUiEvent.DarkWebMonitorClicked) },
+                    isLocked = isDarkWebLocked
                 )
                 if (showPasswordHealth) {
                     Divider(color = PassTheme.colors.inputBorderNorm)
@@ -102,7 +104,7 @@ internal fun ExploreToolsSection(
 internal fun ExploreToolsSectionPreview(@PreviewParameter(ThemePreviewProvider::class) isDark: Boolean) {
     PassTheme(isDark = isDark) {
         Surface {
-            ExploreToolsSection(showPasswordHealth = true, showCodes = true, onEvent = {})
+            ExploreToolsSection(showPasswordHealth = true, showCodes = true, isDarkWebLocked = false, onEvent = {})
         }
     }
 }

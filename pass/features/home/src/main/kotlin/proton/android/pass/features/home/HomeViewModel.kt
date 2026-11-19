@@ -877,7 +877,7 @@ class HomeViewModel @Inject constructor(
             canCreateItems = canCreateItems,
             canCreateAlias = canCreateAlias,
             hasShares = hasShares,
-            isUpgradeAvailable = upgradeInfo.getOrNull()?.isUpgradeAvailable ?: false,
+            isUpgradeAvailable = upgradeInfo.getOrNull()?.hasUpgradePath ?: false,
             isQuest = isQuest,
             canCreateItemsInFolder = canCreateItemsInFolder,
             isPaginationEnabled = isPaginationEnabled

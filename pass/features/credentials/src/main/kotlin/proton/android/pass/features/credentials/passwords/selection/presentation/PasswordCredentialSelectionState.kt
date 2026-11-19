@@ -20,6 +20,7 @@ package proton.android.pass.features.credentials.passwords.selection.presentatio
 
 import androidx.compose.runtime.Immutable
 import proton.android.pass.commonuimodels.api.ItemUiModel
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.features.selectitem.navigation.SelectItemState
 import proton.android.pass.preferences.ThemePreference
 
@@ -40,7 +41,8 @@ internal sealed interface PasswordCredentialSelectionState {
         internal val event: PasswordCredentialSelectionStateEvent,
         internal val associationCandidate: ItemUiModel?,
         internal val supportPayment: Boolean = false,
-        internal val canShowWarningReloadApp: Boolean = false
+        internal val canShowWarningReloadApp: Boolean = false,
+        internal val upgradeAction: UpgradeAction = UpgradeAction.None
     ) : PasswordCredentialSelectionState {
 
         internal val actionAfterAuth: PasswordCredentialSelectionActionAfterAuth = when (request) {

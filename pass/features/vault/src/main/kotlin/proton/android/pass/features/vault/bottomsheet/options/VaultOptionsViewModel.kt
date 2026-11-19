@@ -150,7 +150,7 @@ class VaultOptionsViewModel @Inject constructor(
             }
         }
 
-        val isUpgradeAvailable = upgradeResult.getOrNull()?.isUpgradeAvailable ?: false
+        val isUpgradeAvailable = upgradeResult.getOrNull()?.hasUpgradePath ?: false
         val canDelete = canDeleteVault(selectedVault)
 
         val canEdit = selectedVault.canBeUpdated

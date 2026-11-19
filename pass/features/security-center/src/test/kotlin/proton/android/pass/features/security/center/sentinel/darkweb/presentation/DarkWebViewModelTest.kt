@@ -28,6 +28,8 @@ import org.junit.Rule
 import org.junit.Test
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 import proton.android.pass.data.api.usecases.breach.CustomEmailSuggestion
+import proton.android.pass.data.fakes.usecases.FakeGetUserPlan
+import proton.android.pass.data.fakes.usecases.FakeObserveUserAccessData
 import proton.android.pass.data.fakes.usecases.breach.BreachCustomEmailTestFactory
 import proton.android.pass.data.fakes.usecases.breach.FakeAddBreachCustomEmail
 import proton.android.pass.data.fakes.usecases.breach.FakeObserveBreachAliasEmails
@@ -36,7 +38,9 @@ import proton.android.pass.data.fakes.usecases.breach.FakeObserveBreachProtonEma
 import proton.android.pass.data.fakes.usecases.breach.FakeObserveCustomEmailSuggestions
 import proton.android.pass.data.fakes.usecases.breach.FakeObserveGlobalMonitorState
 import proton.android.pass.domain.AddressId
+import proton.android.pass.domain.CustomEmailLimit
 import proton.android.pass.domain.ItemId
+import proton.android.pass.domain.PlanType
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.breach.AliasData
 import proton.android.pass.domain.breach.AliasKeyId
@@ -48,12 +52,15 @@ import proton.android.pass.features.security.center.darkweb.presentation.CustomE
 import proton.android.pass.features.security.center.darkweb.presentation.CustomEmailUiStatus
 import proton.android.pass.features.security.center.darkweb.presentation.DarkWebCustomEmailsState
 import proton.android.pass.features.security.center.darkweb.presentation.DarkWebEmailBreachState
+import proton.android.pass.features.security.center.darkweb.presentation.DarkWebEvent
 import proton.android.pass.features.security.center.darkweb.presentation.DarkWebViewModel
 import proton.android.pass.features.security.center.shared.presentation.EmailBreachUiState
 import proton.android.pass.features.security.center.shared.ui.DateUtils
 import proton.android.pass.notifications.fakes.FakeSnackbarDispatcher
 import proton.android.pass.telemetry.fakes.FakeTelemetryManager
 import proton.android.pass.test.MainDispatcherRule
+import proton.android.pass.test.domain.UserAccessDataTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 
 class DarkWebViewModelTest {
 
@@ -67,6 +74,9 @@ class DarkWebViewModelTest {
     private lateinit var observeCustomEmailSuggestions: FakeObserveCustomEmailSuggestions
     private lateinit var observeGlobalMonitorState: FakeObserveGlobalMonitorState
     private lateinit var observeBreachAliasEmails: FakeObserveBreachAliasEmails
+    private lateinit var observeUserAccessData: FakeObserveUserAccessData
+    private lateinit var getUserPlan: FakeGetUserPlan
+    private lateinit var addBreachCustomEmail: FakeAddBreachCustomEmail
 
     @Before
     fun setUp() {
@@ -75,14 +85,23 @@ class DarkWebViewModelTest {
         observeCustomEmailSuggestions = FakeObserveCustomEmailSuggestions()
         observeGlobalMonitorState = FakeObserveGlobalMonitorState()
         observeBreachAliasEmails = FakeObserveBreachAliasEmails()
+        observeUserAccessData = FakeObserveUserAccessData().apply {
+            sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = 10))
+        }
+        getUserPlan = FakeGetUserPlan().apply {
+            setResult(Result.success(PlanTestFactory.basic()))
+        }
+        addBreachCustomEmail = FakeAddBreachCustomEmail()
         instance = DarkWebViewModel(
             observeBreachProtonEmails = observeBreachProtonEmails,
             observeBreachAliasEmails = observeBreachAliasEmails,
             observeBreachCustomEmails = observeBreachCustomEmails,
             observeCustomEmailSuggestions = observeCustomEmailSuggestions,
             observeGlobalMonitorState = observeGlobalMonitorState,
+            observeUserAccessData = observeUserAccessData,
+            getUserPlan = getUserPlan,
             telemetryManager = FakeTelemetryManager(),
-            addBreachCustomEmail = FakeAddBreachCustomEmail(),
+            addBreachCustomEmail = addBreachCustomEmail,
             snackbarDispatcher = FakeSnackbarDispatcher()
         )
     }
@@ -465,6 +484,158 @@ class DarkWebViewModelTest {
             assertThat(state.customEmailState).isEqualTo(expectedCustomEmailsState)
         }
 
+    }
+
+    @Test
+    fun `cannot add custom emails when the plan allows none`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = 0))
+
+        instance.state.test {
+            assertThat(awaitItem().canAddCustomEmails).isFalse()
+        }
+    }
+
+    @Test
+    fun `cannot add custom emails when there is no access data`() = runTest {
+        observeUserAccessData.sendValue(null)
+
+        instance.state.test {
+            assertThat(awaitItem().canAddCustomEmails).isFalse()
+        }
+    }
+
+    @Test
+    fun `can add custom emails while below the plan limit`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = 3))
+        observeBreachCustomEmails.emit(List(2) { BreachCustomEmailTestFactory.random() })
+
+        instance.state.test {
+            assertThat(awaitItem().canAddCustomEmails).isTrue()
+        }
+    }
+
+    @Test
+    fun `cannot add custom emails and shows no suggestions once the plan limit is reached`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = 3))
+        observeBreachCustomEmails.emit(List(3) { BreachCustomEmailTestFactory.random() })
+        observeCustomEmailSuggestions.emitResult(listOf(CustomEmailSuggestion("suggested", 1)))
+
+        instance.state.test {
+            val state = awaitItem()
+            val customEmailState = state.customEmailState as DarkWebCustomEmailsState.Success
+            assertThat(state.canAddCustomEmails).isFalse()
+            assertThat(customEmailState.suggestions).isEmpty()
+        }
+    }
+
+    @Test
+    fun `the limit follows the plan rather than a fixed number`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = 15))
+        observeBreachCustomEmails.emit(List(10) { BreachCustomEmailTestFactory.random() })
+
+        instance.state.test {
+            assertThat(awaitItem().canAddCustomEmails).isTrue()
+        }
+    }
+
+    @Test
+    fun `a lower plan limit takes effect when access data changes`() = runTest {
+        observeBreachCustomEmails.emit(List(2) { BreachCustomEmailTestFactory.random() })
+
+        instance.state.test {
+            assertThat(awaitItem().canAddCustomEmails).isTrue()
+
+            observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = 2))
+
+            assertThat(awaitItem().canAddCustomEmails).isFalse()
+        }
+    }
+
+    @Test
+    fun `a negative plan limit means unlimited custom emails`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = -1))
+        observeBreachCustomEmails.emit(List(50) { BreachCustomEmailTestFactory.random() })
+
+        instance.state.test {
+            val state = awaitItem()
+            assertThat(state.canAddCustomEmails).isTrue()
+            assertThat(state.customEmailLimit).isEqualTo(CustomEmailLimit.Unlimited)
+        }
+    }
+
+    @Test
+    fun `a zero plan limit is exposed as limited to zero`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = 0))
+
+        instance.state.test {
+            assertThat(awaitItem().customEmailLimit).isEqualTo(CustomEmailLimit.Limited(0))
+        }
+    }
+
+    @Test
+    fun `adding a suggestion does nothing when custom emails cannot be added`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = 0))
+
+        instance.state.test {
+            assertThat(awaitItem().canAddCustomEmails).isFalse()
+
+            instance.onAddSuggestion("suggested@example.com").join()
+
+            assertThat(addBreachCustomEmail.addedEmails()).isEmpty()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `adding a suggestion adds the custom email when allowed`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorMaxCustomEmails = 3))
+
+        instance.state.test {
+            assertThat(awaitItem().canAddCustomEmails).isTrue()
+
+            instance.onAddSuggestion("suggested@example.com").join()
+
+            assertThat(addBreachCustomEmail.addedEmails()).containsExactly("suggested@example.com")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `emits no upsell event on paid plan with monitorDarkWeb`() = runTest {
+        instance.state.test {
+            assertThat(expectMostRecentItem().event).isEqualTo(DarkWebEvent.Idle)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `emits upsell event on paid plan without monitorDarkWeb`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorDarkWeb = false))
+
+        instance.state.test {
+            assertThat(expectMostRecentItem().event).isEqualTo(DarkWebEvent.OnUpsell)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `emits upsell event on free plan with monitorDarkWeb`() = runTest {
+        getUserPlan.setResult(Result.success(PlanTestFactory.create(planType = PlanType.Free("free", "Proton Free"))))
+
+        instance.state.test {
+            assertThat(expectMostRecentItem().event).isEqualTo(DarkWebEvent.OnUpsell)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `emits upsell event when user access data is unavailable`() = runTest {
+        observeUserAccessData.sendValue(null)
+
+        instance.state.test {
+            assertThat(expectMostRecentItem().event).isEqualTo(DarkWebEvent.OnUpsell)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
 }

@@ -70,6 +70,7 @@ dependencies {
     debugImplementation(libs.showkase)
     kspDebug(libs.showkaseProcessor)
 
+    implementation(projects.pass.appConfig.api)
     implementation(projects.pass.domain)
     implementation(projects.pass.commonUi.api)
     implementation(projects.pass.composeComponents.impl)

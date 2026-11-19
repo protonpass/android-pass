@@ -55,6 +55,7 @@ const val PASS_HORIZON_URL =
     "https://www.meta.com/en-gb/experiences/proton-pass-password-manager/25447164831535276/"
 
 const val PROTON_DEFAULT_UPGRADE_URL = "https://account.proton.me/pass/upgrade"
+const val PROTON_ADMIN_UPGRADE_URL = PROTON_DEFAULT_UPGRADE_URL
 const val PROTON_HORIZON_UPGRADE_URL =
     "https://go.getproton.me/aff_c?offer_id=48&aff_id=11853&url_id=1283"
 

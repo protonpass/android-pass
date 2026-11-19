@@ -30,6 +30,7 @@ import proton.android.pass.data.fakes.usecases.FakeDisableAccount
 import proton.android.pass.data.fakes.usecases.FakeGetPasskeyById
 import proton.android.pass.data.fakes.usecases.FakeGetReadyAccounts
 import proton.android.pass.data.fakes.usecases.FakeHasActiveAccount
+import proton.android.pass.data.fakes.usecases.FakeObserveUpgradeInfo
 import proton.android.pass.domain.ItemId
 import proton.android.pass.domain.PasskeyId
 import proton.android.pass.domain.ShareId
@@ -67,6 +68,7 @@ internal class PasskeyCredentialSelectionViewModelTest {
         viewModel = PasskeyCredentialSelectionViewModel(
             userPreferenceRepository = FakePreferenceRepository(),
             needsBiometricAuth = FakeNeedsBiometricAuth(),
+            observeUpgradeInfo = FakeObserveUpgradeInfo(),
             appConfig = FakeAppConfig(),
             getReadyAccounts = FakeGetReadyAccounts(),
             disableAccount = FakeDisableAccount(),
@@ -88,6 +90,7 @@ internal class PasskeyCredentialSelectionViewModelTest {
         val viewModelWithoutAccount = PasskeyCredentialSelectionViewModel(
             userPreferenceRepository = FakePreferenceRepository(),
             needsBiometricAuth = FakeNeedsBiometricAuth(),
+            observeUpgradeInfo = FakeObserveUpgradeInfo(),
             appConfig = FakeAppConfig(),
             getReadyAccounts = FakeGetReadyAccounts(),
             disableAccount = FakeDisableAccount(),

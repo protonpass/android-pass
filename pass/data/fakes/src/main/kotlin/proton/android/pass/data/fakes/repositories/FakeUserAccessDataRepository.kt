@@ -32,11 +32,17 @@ class FakeUserAccessDataRepository @Inject constructor() : UserAccessDataReposit
 
     private val flow: MutableSharedFlow<UserAccessData?> = testFlow()
 
+    private val userFlows: MutableMap<UserId, MutableSharedFlow<UserAccessData?>> = mutableMapOf()
+
     fun sendValue(value: UserAccessData?) {
         flow.tryEmit(value)
     }
 
-    override fun observe(userId: UserId): Flow<UserAccessData?> = flow
+    fun sendValue(userId: UserId, value: UserAccessData?) {
+        userFlows.getOrPut(userId) { testFlow() }.tryEmit(value)
+    }
+
+    override fun observe(userId: UserId): Flow<UserAccessData?> = userFlows[userId] ?: flow
 
     override suspend fun update(userId: UserId, userAccessData: UserAccessData) {
         sendValue(userAccessData)

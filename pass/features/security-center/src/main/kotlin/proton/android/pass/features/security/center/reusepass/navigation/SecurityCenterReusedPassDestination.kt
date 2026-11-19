@@ -27,6 +27,8 @@ sealed interface SecurityCenterReusedPassDestination {
 
     data object Empty : SecurityCenterReusedPassDestination
 
+    data object Upsell : SecurityCenterReusedPassDestination
+
     data class ItemDetails(
         val shareId: ShareId,
         val itemId: ItemId

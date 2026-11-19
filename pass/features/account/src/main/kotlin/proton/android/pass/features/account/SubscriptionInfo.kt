@@ -19,6 +19,7 @@
 package proton.android.pass.features.account
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -26,9 +27,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import proton.android.pass.commonui.api.PassTheme
+import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemePreviewProvider
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
 import proton.android.pass.composecomponents.impl.setting.SettingOption
+import proton.android.pass.composecomponents.impl.text.Text
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 
 @Composable
@@ -41,6 +44,12 @@ fun SubscriptionInfo(modifier: Modifier = Modifier, state: AccountUiState) {
                 text = state.plan.name(),
                 label = stringResource(R.string.account_subscription_label),
                 isLoading = state.plan.isLoading()
+            )
+        }
+        if (state.showContactAdmin) {
+            Text.Body2Weak(
+                modifier = Modifier.padding(Spacing.medium),
+                text = stringResource(R.string.account_contact_admin)
             )
         }
     }

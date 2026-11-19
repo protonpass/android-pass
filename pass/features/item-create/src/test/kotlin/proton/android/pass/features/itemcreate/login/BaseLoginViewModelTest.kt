@@ -21,6 +21,7 @@ package proton.android.pass.features.itemcreate.login
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -45,6 +46,9 @@ import proton.android.pass.data.fakes.repositories.FakeDraftRepository
 import proton.android.pass.data.fakes.usecases.FakeCanCreateAlias
 import proton.android.pass.data.fakes.usecases.FakeObserveCurrentUser
 import proton.android.pass.data.fakes.usecases.FakeObserveUpgradeInfo
+import proton.android.pass.data.fakes.usecases.FakeObserveUserAccessData
+import proton.android.pass.test.domain.UserAccessDataTestFactory
+import proton.android.pass.domain.UserAccessData
 import proton.android.pass.data.fakes.usecases.tooltips.FakeDisableTooltip
 import proton.android.pass.data.fakes.usecases.tooltips.FakeObserveTooltipEnabled
 import proton.android.pass.domain.attachments.DraftAttachment
@@ -76,6 +80,7 @@ internal class BaseLoginViewModelTest {
     private lateinit var passwordStrengthCalculator: FakePasswordStrengthCalculator
     private lateinit var emailValidator: FakeEmailValidator
     private lateinit var attachmentsHandler: FakeAttachmentHandler
+    private lateinit var observeUserAccessData: FakeObserveUserAccessData
 
     @Before
     fun setUp() {
@@ -87,6 +92,7 @@ internal class BaseLoginViewModelTest {
         passwordStrengthCalculator = FakePasswordStrengthCalculator()
         emailValidator = FakeEmailValidator()
         attachmentsHandler = FakeAttachmentHandler()
+        observeUserAccessData = FakeObserveUserAccessData()
         baseLoginViewModel = object : BaseLoginViewModel(
             observePrimaryUserId = FakeObservePrimaryUserId(),
             snackbarDispatcher = FakeSnackbarDispatcher(),
@@ -95,6 +101,7 @@ internal class BaseLoginViewModelTest {
             draftRepository = draftRepository,
             observeCurrentUser = observeCurrentUser,
             observeUpgradeInfo = FakeObserveUpgradeInfo(),
+            observeUserAccessData = observeUserAccessData,
             encryptionContextProvider = encryptionContextProvider,
             passwordScorer = FakePasswordScorer(),
             savedStateHandleProvider = FakeSavedStateHandleProvider(),
@@ -110,6 +117,32 @@ internal class BaseLoginViewModelTest {
             appDispatchers = FakeAppDispatchers(),
             canCreateAlias = FakeCanCreateAlias()
         ) {}
+    }
+
+    @Test
+    internal fun `GIVEN custom fields enabled WHEN observing the state THEN custom fields can be used`() = runTest {
+        assertThat(canUseCustomFieldsWith(UserAccessDataTestFactory.create(customFields = true))).isTrue()
+    }
+
+    @Test
+    internal fun `GIVEN custom fields disabled WHEN observing the state THEN custom fields cannot be used`() = runTest {
+        assertThat(canUseCustomFieldsWith(UserAccessDataTestFactory.create(customFields = false))).isFalse()
+    }
+
+    @Test
+    internal fun `GIVEN no access data WHEN observing the state THEN custom fields cannot be used`() = runTest {
+        assertThat(canUseCustomFieldsWith(null)).isFalse()
+    }
+
+    private suspend fun TestScope.canUseCustomFieldsWith(accessData: UserAccessData?): Boolean {
+        observeUserAccessData.sendValue(accessData)
+        var result = false
+        baseLoginViewModel.baseLoginUiState.test {
+            advanceUntilIdle()
+            result = expectMostRecentItem().canUseCustomFields
+            cancelAndIgnoreRemainingEvents()
+        }
+        return result
     }
 
     @Test

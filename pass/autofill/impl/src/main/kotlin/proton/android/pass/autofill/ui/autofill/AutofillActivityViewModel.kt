@@ -44,6 +44,9 @@ import proton.android.pass.biometry.NeedsBiometricAuth
 import proton.android.pass.common.api.combineN
 import proton.android.pass.data.api.usecases.DisableAccount
 import proton.android.pass.data.api.usecases.GetReadyAccounts
+import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
+import proton.android.pass.autofill.ui.observeUpgradeAction
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.domain.UserId
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.notifications.api.ToastManager
@@ -64,6 +67,7 @@ class AutofillActivityViewModel @Inject constructor(
     userPreferencesRepository: UserPreferencesRepository,
     needsBiometricAuth: NeedsBiometricAuth,
     appConfig: AppConfig,
+    observeUpgradeInfo: ObserveUpgradeInfo,
     private val settingsRepository: InternalSettingsRepository
 ) : ViewModel() {
 
@@ -77,6 +81,8 @@ class AutofillActivityViewModel @Inject constructor(
         .getThemePreference()
         .distinctUntilChanged()
 
+    private val upgradeActionFlow: Flow<UpgradeAction> = observeUpgradeInfo.observeUpgradeAction()
+
     internal val stateFlow: StateFlow<AutofillUiState> = combineN(
         themePreferenceState,
         needsBiometricAuth(),
@@ -84,9 +90,10 @@ class AutofillActivityViewModel @Inject constructor(
         closeScreenFlow,
         savedStateHandle.getStateFlow<Bundle?>(ARG_EXTRAS_BUNDLE, null),
         flowOf(appConfig.flavor.supportPayment()),
-        settingsRepository.hasShownReloadAppWarning()
+        settingsRepository.hasShownReloadAppWarning(),
+        upgradeActionFlow
     ) { themePreference, needsAuth, copyTotpToClipboard, closeScreen, extrasBundle,
-        supportPayment, hasShownReloadAppWarning ->
+        supportPayment, hasShownReloadAppWarning, upgradeAction ->
         when {
             closeScreen -> AutofillUiState.CloseScreen
             extrasBundle == null -> UninitialisedAutofillUiState
@@ -108,7 +115,8 @@ class AutofillActivityViewModel @Inject constructor(
                             copyTotpToClipboardPreference = copyTotpToClipboard.value(),
                             selectedAutofillItem = extras.second,
                             supportPayment = supportPayment,
-                            canShowWarningReloadApp = !hasShownReloadAppWarning
+                            canShowWarningReloadApp = !hasShownReloadAppWarning,
+                            upgradeAction = upgradeAction
                         )
                     }
                 }.fold(
@@ -141,6 +149,10 @@ class AutofillActivityViewModel @Inject constructor(
                 closeScreenFlow.update { true }
             }
         }
+    }
+
+    internal fun onContactAdmin() {
+        toastManager.showToast(R.string.autofill_contact_admin_to_upgrade)
     }
 
     internal fun doNotDisplayReloadAppWarningDialog() {

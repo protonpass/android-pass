@@ -63,6 +63,7 @@ import proton.android.pass.data.api.usecases.GetItemById
 import proton.android.pass.data.api.usecases.ObserveCurrentUser
 import proton.android.pass.data.api.usecases.ObserveItemById
 import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.capabilities.CanCreateAlias
 import proton.android.pass.data.api.usecases.capabilities.CanCreateItemsInFolder
 import proton.android.pass.data.api.usecases.UpdateItem
@@ -133,6 +134,7 @@ class UpdateLoginViewModel @AssistedInject constructor(
     clipboardManager: ClipboardManager,
     observeCurrentUser: ObserveCurrentUser,
     observeUpgradeInfo: ObserveUpgradeInfo,
+    observeUserAccessData: ObserveUserAccessData,
     draftRepository: DraftRepository,
     emailValidator: EmailValidator,
     observeTooltipEnabled: ObserveTooltipEnabled,
@@ -157,6 +159,7 @@ class UpdateLoginViewModel @AssistedInject constructor(
     totpManager = totpManager,
     observeCurrentUser = observeCurrentUser,
     observeUpgradeInfo = observeUpgradeInfo,
+    observeUserAccessData = observeUserAccessData,
     draftRepository = draftRepository,
     encryptionContextProvider = encryptionContextProvider,
     passwordScorer = passwordScorer,

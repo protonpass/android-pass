@@ -81,7 +81,13 @@ internal fun SecurityCenterHomeContent(
                     accentBackgroundColor = PassTheme.colors.interactionNormMinor2,
                     isClickable = true,
                     trailingContent = { PassPlusIcon() },
-                    onClick = { onUiEvent(SecurityCenterHomeUiEvent.OnShowSentinelBottomSheet) }
+                    onClick = {
+                        if (isSentinelUpsellDirect) {
+                            onUiEvent(SecurityCenterHomeUiEvent.OnUpsell(PaidFeature.SentinelFree))
+                        } else {
+                            onUiEvent(SecurityCenterHomeUiEvent.OnShowSentinelBottomSheet)
+                        }
+                    }
                 )
             } else {
                 SecurityCenterToggleRow(
@@ -106,14 +112,29 @@ internal fun SecurityCenterHomeContent(
                 onClick = { onUiEvent(SecurityCenterHomeUiEvent.OnShowWeakPasswords) }
             )
 
-            SecurityCenterCounterRow(
-                model = SecurityCenterCounterRowModel.Indicator(
+            if (isReusedPasswordsPaidFeature) {
+                CounterRow(
                     title = stringResource(id = R.string.security_center_home_row_reused_passwords_title),
                     subtitle = stringResource(id = R.string.security_center_home_row_reused_passwords_subtitle),
-                    count = reusedPasswordsCount
-                ),
-                onClick = { onUiEvent(SecurityCenterHomeUiEvent.OnShowReusedPasswords) }
-            )
+                    accentBackgroundColor = PassTheme.colors.interactionNormMinor2,
+                    isClickable = true,
+                    trailingContent = { PassPlusIcon() },
+                    onClick = {
+                        onUiEvent(SecurityCenterHomeUiEvent.OnUpsell(PaidFeature.ReusedPasswords))
+                    }
+                )
+            } else {
+                SecurityCenterCounterRow(
+                    model = SecurityCenterCounterRowModel.Indicator(
+                        title = stringResource(id = R.string.security_center_home_row_reused_passwords_title),
+                        subtitle = stringResource(
+                            id = R.string.security_center_home_row_reused_passwords_subtitle
+                        ),
+                        count = reusedPasswordsCount
+                    ),
+                    onClick = { onUiEvent(SecurityCenterHomeUiEvent.OnShowReusedPasswords) }
+                )
+            }
 
             if (isCompromisedPasswordsPaidFeature) {
                 CounterRow(
@@ -145,15 +166,26 @@ internal fun SecurityCenterHomeContent(
                 )
             }
 
-            SecurityCenterCounterRow(
-                model = SecurityCenterCounterRowModel.Standard(
+            if (isMissing2faPaidFeature) {
+                CounterRow(
                     title = stringResource(id = R.string.security_center_home_row_missing_tfa_title),
                     subtitle = stringResource(id = R.string.security_center_home_row_missing_tfa_subtitle),
-                    count = missing2faCount,
-                    showPassPlusIcon = false
-                ),
-                onClick = { onUiEvent(SecurityCenterHomeUiEvent.OnShowMissingSecondAuthFactors) }
-            )
+                    accentBackgroundColor = PassTheme.colors.interactionNormMinor2,
+                    isClickable = true,
+                    trailingContent = { PassPlusIcon() },
+                    onClick = { onUiEvent(SecurityCenterHomeUiEvent.OnUpsell(PaidFeature.ViewMissing2fa)) }
+                )
+            } else {
+                SecurityCenterCounterRow(
+                    model = SecurityCenterCounterRowModel.Standard(
+                        title = stringResource(id = R.string.security_center_home_row_missing_tfa_title),
+                        subtitle = stringResource(id = R.string.security_center_home_row_missing_tfa_subtitle),
+                        count = missing2faCount,
+                        showPassPlusIcon = false
+                    ),
+                    onClick = { onUiEvent(SecurityCenterHomeUiEvent.OnShowMissingSecondAuthFactors) }
+                )
+            }
 
             SecurityCenterCounterRow(
                 model = SecurityCenterCounterRowModel.Standard(

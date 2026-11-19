@@ -25,9 +25,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -44,10 +46,13 @@ import proton.android.pass.common.api.some
 import proton.android.pass.commonuimodels.api.ItemUiModel
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 import proton.android.pass.data.api.usecases.HasActiveAccount
+import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.data.api.usecases.passkeys.GetPasskeyById
 import proton.android.pass.domain.ItemContents
 import proton.android.pass.domain.Passkey
 import proton.android.pass.domain.UserId
+import proton.android.pass.features.credentials.B2B_UPGRADE_ACTIONS
 import proton.android.pass.features.credentials.R
 import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyCredentialsTelemetryEvent
 import proton.android.pass.features.credentials.shared.passkeys.events.PasskeyEntryRoute
@@ -79,7 +84,8 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
     private val getPasskeyById: GetPasskeyById,
     private val hasActiveAccount: HasActiveAccount,
     private val telemetryManager: TelemetryManager,
-    private val passkeyOperationMetricsFactory: PasskeyOperationMetricsFactory
+    private val passkeyOperationMetricsFactory: PasskeyOperationMetricsFactory,
+    private val observeUpgradeInfo: ObserveUpgradeInfo
 ) : ViewModel() {
 
     @Volatile private var operationMetrics: PasskeyOperationMetrics? = null
@@ -100,11 +106,17 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
         .getThemePreference()
         .distinctUntilChanged()
 
+    private val upgradeActionFlow: Flow<UpgradeAction> = observeUpgradeInfo()
+        .map { it.upgradeAction }
+        .catch { emit(UpgradeAction.InApp) }
+        .distinctUntilChanged()
+
     private val paymentStateFlow = combine(
         flowOf(appConfig.flavor.supportPayment()),
-        internalSettingsRepository.hasShownReloadAppWarning()
-    ) { supportsPayment, hasShownWarning ->
-        supportsPayment to !hasShownWarning
+        internalSettingsRepository.hasShownReloadAppWarning(),
+        upgradeActionFlow
+    ) { supportsPayment, hasShownWarning, upgradeAction ->
+        Triple(supportsPayment, !hasShownWarning, upgradeAction)
     }
 
     internal val stateFlow: StateFlow<PasskeyCredentialSelectionState> = combineN(
@@ -115,7 +127,7 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
         eventFlow,
         paymentStateFlow
     ) { shouldCloseScreen, requestOption, themePreference, isBiometricAuthRequired, event, paymentState ->
-        val (supportsPayment, canShowWarningReloadApp) = paymentState
+        val (supportsPayment, canShowWarningReloadApp, upgradeAction) = paymentState
         if (shouldCloseScreen) {
             return@combineN PasskeyCredentialSelectionState.Close
         }
@@ -130,8 +142,10 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
                             isBiometricAuthRequired = isBiometricAuthRequired,
                             request = request,
                             event = event,
-                            supportPayment = supportsPayment,
-                            canShowWarningReloadApp = canShowWarningReloadApp
+                            supportPayment = supportsPayment &&
+                                upgradeAction !in B2B_UPGRADE_ACTIONS,
+                            canShowWarningReloadApp = canShowWarningReloadApp,
+                            upgradeAction = upgradeAction
                         )
                     }
                     ?: PasskeyCredentialSelectionState.Close
@@ -186,6 +200,10 @@ internal class PasskeyCredentialSelectionViewModel @Inject constructor(
 
     internal fun doNotDisplayReloadAppWarningDialog() {
         internalSettingsRepository.setHasShownReloadAppWarning(true)
+    }
+
+    internal fun onContactAdmin() {
+        toastManager.showToast(R.string.credential_contact_admin_to_upgrade)
     }
 
     internal fun onAuthPerformed(request: PasskeyCredentialSelectionRequest) {

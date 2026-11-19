@@ -21,5 +21,8 @@ package proton.android.pass.data.impl.migration
 interface Migrator {
     val migrationName: String
 
+    val runsInTransaction: Boolean
+        get() = true
+
     suspend fun migrate()
 }

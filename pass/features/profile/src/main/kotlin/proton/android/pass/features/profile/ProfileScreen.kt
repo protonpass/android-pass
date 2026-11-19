@@ -123,7 +123,7 @@ fun ProfileScreen(
                 ProfileUiEvent.OnChangePinClick -> onNavigateEvent(ProfileNavigation.EnterPin)
                 ProfileUiEvent.OnTutorialClick -> openWebsite(context, PASS_TUTORIAL)
                 ProfileUiEvent.OnSecureLinksClicked -> {
-                    if (state.showUpgradeButton) {
+                    if (state.secureLinksLocked) {
                         ProfileNavigation.UpsellSecureLinks(PaidFeature.SecureLinks)
                     } else {
                         ProfileNavigation.SecureLinks

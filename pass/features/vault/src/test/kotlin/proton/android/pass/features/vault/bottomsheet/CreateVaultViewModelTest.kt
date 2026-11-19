@@ -32,6 +32,7 @@ import proton.android.pass.crypto.fakes.context.FakeEncryptionContext
 import proton.android.pass.crypto.fakes.context.FakeEncryptionContextProvider
 import proton.android.pass.data.api.errors.CannotCreateMoreVaultsError
 import proton.android.pass.data.api.repositories.MigrateItemsResult
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.data.fakes.usecases.FakeCreateVault
 import proton.android.pass.data.fakes.usecases.FakeDeleteVault
 import proton.android.pass.data.fakes.usecases.FakeMigrateItems
@@ -50,6 +51,7 @@ import proton.android.pass.test.MainDispatcherRule
 import proton.android.pass.test.TestConstants
 import proton.android.pass.test.domain.ItemTestFactory
 import proton.android.pass.test.domain.ShareTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 
 class CreateVaultViewModelTest {
 
@@ -216,6 +218,64 @@ class CreateVaultViewModelTest {
         instance.createState.test {
             val item = awaitItem()
             assertThat(item.displayNeedUpgrade).isFalse()
+        }
+    }
+
+    @Test
+    fun `displays upgrade ui for b2b audience at vault limit even when consumer upgrade is hidden`() = runTest {
+        UpsellAudience.entries.filter { it != UpsellAudience.None }.forEach { audience ->
+            getUpgradeInfo.setResult(
+                FakeObserveUpgradeInfo.DEFAULT.copy(
+                    isUpgradeAvailable = false,
+                    upsellAudience = audience,
+                    plan = Plan(
+                        planType = TestConstants.FreePlanType,
+                        vaultLimit = PlanLimit.Limited(1),
+                        aliasLimit = PlanLimit.Limited(10),
+                        totpLimit = PlanLimit.Unlimited,
+                        updatedAt = 0,
+                        hideUpgrade = true
+                    ),
+                    totalVaults = 1
+                )
+            )
+            instance.createState.test {
+                assertThat(awaitItem().displayNeedUpgrade).isTrue()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @Test
+    fun `pass basic displays upgrade ui at its single vault for admin and member`() = runTest {
+        listOf(UpsellAudience.Admin, UpsellAudience.Member).forEach { audience ->
+            getUpgradeInfo.setResult(
+                FakeObserveUpgradeInfo.DEFAULT.copy(
+                    isUpgradeAvailable = false,
+                    upsellAudience = audience,
+                    plan = PlanTestFactory.basic(),
+                    totalVaults = 1
+                )
+            )
+            instance.createState.test {
+                assertThat(awaitItem().displayNeedUpgrade).isTrue()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @Test
+    fun `pass basic does not display upgrade ui before its single vault is created`() = runTest {
+        getUpgradeInfo.setResult(
+            FakeObserveUpgradeInfo.DEFAULT.copy(
+                isUpgradeAvailable = false,
+                upsellAudience = UpsellAudience.Admin,
+                plan = PlanTestFactory.basic(),
+                totalVaults = 0
+            )
+        )
+        instance.createState.test {
+            assertThat(awaitItem().displayNeedUpgrade).isFalse()
         }
     }
 

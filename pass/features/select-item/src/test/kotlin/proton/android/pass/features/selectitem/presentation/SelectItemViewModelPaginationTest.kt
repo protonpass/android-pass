@@ -32,6 +32,7 @@ import proton.android.pass.common.fakes.FakeAppDispatchers
 import proton.android.pass.crypto.fakes.context.FakeEncryptionContextProvider
 import proton.android.pass.data.api.repositories.ItemTypeCounts
 import proton.android.pass.data.api.usecases.Suggestion
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.data.fakes.usecases.FakeGetSuggestedAutofillItems
 import proton.android.pass.data.fakes.usecases.FakeGetUserPlan
 import proton.android.pass.data.fakes.usecases.FakeObserveIndexingStatus
@@ -69,6 +70,7 @@ internal class SelectItemViewModelPaginationTest {
     private lateinit var observeItemTypeCounts: FakeObserveItemTypeCounts
     private lateinit var observeIndexingStatus: FakeObserveIndexingStatus
     private lateinit var featureFlags: FakeFeatureFlagsPreferenceRepository
+    private lateinit var observeUpgradeInfo: FakeObserveUpgradeInfo
 
     @Before
     fun setup() {
@@ -78,6 +80,7 @@ internal class SelectItemViewModelPaginationTest {
         observeItemTypeCounts = FakeObserveItemTypeCounts()
         observeIndexingStatus = FakeObserveIndexingStatus()
         featureFlags = FakeFeatureFlagsPreferenceRepository()
+        observeUpgradeInfo = FakeObserveUpgradeInfo()
 
         featureFlags.set(FeatureFlag.ENABLE_PAGINATION, true)
         observeReadyAccounts.emitAccounts(
@@ -106,7 +109,7 @@ internal class SelectItemViewModelPaginationTest {
             observePinnedItems = FakeObservePinnedItems(),
             autofillSearchOptionsRepository = FakeAutofillSearchOptionsRepository(),
             observeAutofillShares = observeAutofillShares,
-            observeUpgradeInfo = FakeObserveUpgradeInfo(),
+            observeUpgradeInfo = observeUpgradeInfo,
             getUserPlan = FakeGetUserPlan(),
             observePagedItems = observePagedItems,
             observeItemTypeCounts = observeItemTypeCounts,
@@ -188,6 +191,45 @@ internal class SelectItemViewModelPaginationTest {
 
         instance.setInitialState(SelectItemState.Autofill.Identity(title = "title"))
         assertDisplayedItemCount(expected = 6)
+    }
+
+    @Test
+    fun `can upgrade for b2b audiences even when consumer upgrade is hidden`() = runTest {
+        listOf(UpsellAudience.Admin, UpsellAudience.Member).forEach { audience ->
+            givenUpgradeInfo(isUpgradeAvailable = false, audience = audience)
+
+            assertCanUpgrade(expected = true)
+        }
+    }
+
+    @Test
+    fun `cannot upgrade without audience or consumer upgrade`() = runTest {
+        givenUpgradeInfo(isUpgradeAvailable = false, audience = UpsellAudience.None)
+
+        assertCanUpgrade(expected = false)
+    }
+
+    @Test
+    fun `can upgrade in app for consumer plans`() = runTest {
+        givenUpgradeInfo(isUpgradeAvailable = true, audience = UpsellAudience.None)
+
+        assertCanUpgrade(expected = true)
+    }
+
+    private fun givenUpgradeInfo(isUpgradeAvailable: Boolean, audience: UpsellAudience) {
+        observeUpgradeInfo.setResult(
+            FakeObserveUpgradeInfo.DEFAULT.copy(
+                isUpgradeAvailable = isUpgradeAvailable,
+                upsellAudience = audience
+            )
+        )
+    }
+
+    private suspend fun assertCanUpgrade(expected: Boolean) {
+        val state = withTimeout(TIMEOUT_MILLIS) {
+            instance.uiState.first { it.listUiState.canUpgrade == expected }
+        }
+        assertThat(state.listUiState.canUpgrade).isEqualTo(expected)
     }
 
     private suspend fun assertDisplayedItemCount(expected: Int) {

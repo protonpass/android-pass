@@ -25,6 +25,9 @@ import proton.android.pass.domain.PlanType
 
 object PlanTestFactory {
 
+    const val BASIC_INTERNAL_NAME = "passbasic2026"
+    const val BASIC_DISPLAY_NAME = "Pass Basic"
+
     fun create(
         planType: PlanType = PlanTypeTestFactory.random(),
         hideUpgrade: Boolean = false,
@@ -39,6 +42,15 @@ object PlanTestFactory {
         aliasLimit = aliasLimit,
         totpLimit = totpLimit,
         updatedAt = updatedAt
+    )
+
+    fun basic(): Plan = Plan(
+        planType = PlanType.Paid.Plus(name = BASIC_INTERNAL_NAME, displayName = BASIC_DISPLAY_NAME),
+        hideUpgrade = true,
+        vaultLimit = PlanLimit.Limited(1),
+        aliasLimit = PlanLimit.Limited(10),
+        totpLimit = PlanLimit.Unlimited,
+        updatedAt = 0
     )
 
 }

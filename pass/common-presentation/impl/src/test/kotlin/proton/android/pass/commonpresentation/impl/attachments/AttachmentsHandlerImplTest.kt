@@ -40,21 +40,28 @@ import proton.android.pass.data.fakes.usecases.attachments.FakeObserveUpdateItem
 import proton.android.pass.data.fakes.usecases.attachments.FakeUploadAttachment
 import proton.android.pass.domain.attachments.AttachmentType
 import proton.android.pass.domain.attachments.FileMetadata
+import proton.android.pass.domain.features.FeatureAccess
 import proton.android.pass.network.fakes.FakeNetworkMonitor
 import proton.android.pass.notifications.api.SnackbarMessage
 import proton.android.pass.notifications.fakes.FakeSnackbarDispatcher
+import proton.android.pass.test.domain.UserAccessDataTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 import java.net.URI
 
 class AttachmentsHandlerImplTest {
 
     private lateinit var uploadAttachment: FakeUploadAttachment
     private lateinit var snackbarDispatcher: FakeSnackbarDispatcher
+    private lateinit var observeUserAccessData: FakeObserveUserAccessData
+    private lateinit var getUserPlan: FakeGetUserPlan
     private lateinit var instance: AttachmentsHandlerImpl
 
     @Before
     fun setup() {
         uploadAttachment = FakeUploadAttachment()
         snackbarDispatcher = FakeSnackbarDispatcher()
+        observeUserAccessData = FakeObserveUserAccessData()
+        getUserPlan = FakeGetUserPlan()
         instance = AttachmentsHandlerImpl(
             draftAttachmentRepository = FakeDraftAttachmentRepository(),
             pendingAttachmentLinkRepository = FakePendingAttachmentLinkRepository(),
@@ -68,8 +75,8 @@ class AttachmentsHandlerImplTest {
             snackbarDispatcher = snackbarDispatcher,
             authOverrideState = FakeAuthOverrideState(),
             networkMonitor = FakeNetworkMonitor(),
-            observeUserAccessData = FakeObserveUserAccessData(),
-            getUserPlan = FakeGetUserPlan()
+            observeUserAccessData = observeUserAccessData,
+            getUserPlan = getUserPlan
         )
     }
 
@@ -98,6 +105,44 @@ class AttachmentsHandlerImplTest {
         instance.uploadNewAttachment(FILE_METADATA)
 
         assertThat(lastMessage()).isEqualTo(AttachmentSnackbarMessages.UploadAttachmentsError)
+    }
+
+    @Test
+    fun `basic user sees the attachments section behind the upsell`() = runTest {
+        getUserPlan.setResult(Result.success(PlanTestFactory.basic()))
+        observeUserAccessData.sendValue(
+            UserAccessDataTestFactory.create(b2bUpsell = true, storageAllowed = false)
+        )
+
+        val state = instance.attachmentState.first()
+
+        assertThat(state.canShowAttachmentSection(isDetail = false)).isTrue()
+        assertThat(state.needsUpgrade).isEqualTo(Some(true))
+    }
+
+    @Test
+    fun `b2b user with storage allowed keeps the unlimited behaviour`() = runTest {
+        getUserPlan.setResult(Result.success(PlanTestFactory.basic()))
+        observeUserAccessData.sendValue(
+            UserAccessDataTestFactory.create(b2bUpsell = true, storageAllowed = true)
+        )
+
+        val state = instance.attachmentState.first()
+
+        assertThat(state.access).isEqualTo(FeatureAccess.Allowed)
+        assertThat(state.canShowAttachmentSection(isDetail = false)).isTrue()
+    }
+
+    @Test
+    fun `hidden upgrade without b2b upsell and without storage hides the section`() = runTest {
+        getUserPlan.setResult(Result.success(PlanTestFactory.create(hideUpgrade = true)))
+        observeUserAccessData.sendValue(
+            UserAccessDataTestFactory.create(b2bUpsell = false, storageAllowed = false)
+        )
+
+        val state = instance.attachmentState.first()
+
+        assertThat(state.canShowAttachmentSection(isDetail = false)).isFalse()
     }
 
     private suspend fun lastMessage(): SnackbarMessage? = (snackbarDispatcher.snackbarMessage.first() as? Some)?.value

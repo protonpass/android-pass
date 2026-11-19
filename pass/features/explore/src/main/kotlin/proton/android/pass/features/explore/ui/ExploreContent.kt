@@ -68,6 +68,7 @@ internal fun ExploreContent(
                     modifier = Modifier.padding(horizontal = Spacing.medium),
                     showPasswordHealth = state.showPasswordHealth,
                     showCodes = state.showCodes,
+                    isDarkWebLocked = state.isDarkWebLocked,
                     onEvent = onEvent
                 )
             }

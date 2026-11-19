@@ -50,6 +50,7 @@ import proton.android.pass.data.fakes.usecases.FakeObserveCurrentUser
 import proton.android.pass.data.fakes.usecases.FakeCanCreateItemsInFolder
 import proton.android.pass.data.fakes.usecases.FakeObserveDefaultVault
 import proton.android.pass.data.fakes.usecases.FakeObserveUpgradeInfo
+import proton.android.pass.data.fakes.usecases.FakeObserveUserAccessData
 import proton.android.pass.data.fakes.usecases.FakeObserveVaultsWithItemCount
 import proton.android.pass.data.fakes.usecases.FakeSetDefaultVault
 import proton.android.pass.data.fakes.usecases.attachments.FakeLinkAttachmentsToItem
@@ -149,6 +150,7 @@ internal class CreateLoginNavItemViewModelTest {
             telemetryManager = telemetryManager,
             draftRepository = FakeDraftRepository(),
             observeUpgradeInfo = observeUpgradeInfo,
+            observeUserAccessData = FakeObserveUserAccessData().apply { sendValue(null) },
             inAppReviewTriggerMetrics = FakeInAppReviewTriggerMetrics(),
             observeDefaultVault = FakeObserveDefaultVault(),
             setDefaultVault = setDefaultVault,

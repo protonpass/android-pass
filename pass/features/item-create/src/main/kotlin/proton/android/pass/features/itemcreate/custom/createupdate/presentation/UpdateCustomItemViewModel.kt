@@ -41,7 +41,6 @@ import proton.android.pass.composecomponents.impl.item.toPasswordChecksUiState
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 import proton.android.pass.crypto.api.context.EncryptionContextProvider
 import proton.android.pass.data.api.repositories.PendingAttachmentLinkRepository
-import proton.android.pass.data.api.usecases.CanPerformPaidAction
 import proton.android.pass.data.api.usecases.GetItemById
 import proton.android.pass.data.api.usecases.GetPrimaryUserId
 import proton.android.pass.data.api.usecases.ObserveItemById
@@ -89,7 +88,6 @@ class UpdateCustomItemViewModel @Inject constructor(
     private val pendingAttachmentLinkRepository: PendingAttachmentLinkRepository,
     customFieldHandler: CustomFieldHandler,
     customItemFormProcessor: CustomItemFormProcessor,
-    canPerformPaidAction: CanPerformPaidAction,
     linkAttachmentsToItem: LinkAttachmentsToItem,
     userPreferencesRepository: UserPreferencesRepository,
     customFieldDraftRepository: CustomFieldDraftRepository,
@@ -103,7 +101,6 @@ class UpdateCustomItemViewModel @Inject constructor(
     featureFlagsPreferencesRepository: FeatureFlagsPreferencesRepository,
     private val settingsRepository: InternalSettingsRepository
 ) : BaseCustomItemViewModel(
-    canPerformPaidAction = canPerformPaidAction,
     linkAttachmentsToItem = linkAttachmentsToItem,
     attachmentsHandler = attachmentsHandler,
     customFieldHandler = customFieldHandler,

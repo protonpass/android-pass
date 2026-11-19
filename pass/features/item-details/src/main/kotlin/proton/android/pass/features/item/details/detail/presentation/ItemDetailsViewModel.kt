@@ -53,7 +53,7 @@ import proton.android.pass.commonuimodels.api.items.ItemDetailState
 import proton.android.pass.commonuimodels.api.items.MonitorCheck
 import proton.android.pass.data.api.usecases.GetItemActions
 import proton.android.pass.data.api.usecases.GetItemById
-import proton.android.pass.data.api.usecases.GetUserPlan
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.shares.ObserveShare
 import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemFlags
@@ -73,7 +73,7 @@ class ItemDetailsViewModel @Inject constructor(
     savedStateHandleProvider: SavedStateHandleProvider,
     getItemActions: GetItemActions,
     private val getItemById: GetItemById,
-    getUserPlan: GetUserPlan,
+    observeUserAccessData: ObserveUserAccessData,
     observeShare: ObserveShare,
     telemetryManager: TelemetryManager,
     private val itemDetailsHandler: ItemDetailsHandler
@@ -139,9 +139,9 @@ class ItemDetailsViewModel @Inject constructor(
         }
     }
 
-    private val itemFeaturesFlow: Flow<IdentityItemFeatures> = getUserPlan().map { userPlan ->
+    private val itemFeaturesFlow: Flow<IdentityItemFeatures> = observeUserAccessData().map { userAccessData ->
         IdentityItemFeatures(
-            isHistoryEnabled = userPlan.isPaidPlan
+            isHistoryEnabled = userAccessData?.itemHistory == true
         )
     }
 

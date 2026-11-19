@@ -55,6 +55,7 @@ import me.proton.core.telemetry.presentation.ProductMetricsDelegate
 import me.proton.core.telemetry.presentation.ProductMetricsDelegateOwner
 import me.proton.core.telemetry.presentation.compose.LocalProductMetricsDelegateOwner
 import proton.android.pass.appconfig.api.AppConfig
+import proton.android.pass.appconfig.api.PROTON_ADMIN_UPGRADE_URL
 import proton.android.pass.appconfig.api.BuildFlavor.Companion.upgradeUrl
 import proton.android.pass.autofill.di.UserPreferenceEntryPoint
 import proton.android.pass.commonui.api.BrowserUtils
@@ -202,6 +203,13 @@ class MainActivity : FragmentActivity(), ProductMetricsDelegateOwner {
                                             else -> Unit // handled by PassAppContent → UpsellV2NavItem
                                         }
                                     }
+
+                                    is AppNavigation.UpsellFeature -> Unit
+
+                                    is AppNavigation.AdminUpgrade -> BrowserUtils.openWebsite(
+                                        context = context,
+                                        website = PROTON_ADMIN_UPGRADE_URL
+                                    )
 
                                     is AppNavigation.Restart -> restartApp()
                                     is AppNavigation.PasswordManagement -> launcherViewModel.passwordManagement()

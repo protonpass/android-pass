@@ -41,6 +41,7 @@ import me.proton.core.compose.theme.ProtonTheme
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemePreviewProvider
+import proton.android.pass.composecomponents.impl.R as CompR
 import proton.android.pass.composecomponents.impl.buttons.Button
 import proton.android.pass.composecomponents.impl.buttons.LongUpgradeButton
 import proton.android.pass.composecomponents.impl.icon.Icon
@@ -65,6 +66,11 @@ internal fun HomeDrawerContent(
         if (needsToUpgrade) {
             LongUpgradeButton(
                 modifier = Modifier.padding(horizontal = Spacing.medium),
+                textId = if (isInAppUpgrade) {
+                    CompR.string.upgrade_to_pass_plus
+                } else {
+                    CompR.string.upgrade
+                },
                 onUpgradeClick = {
                     onUiEvent(HomeDrawerUiEvent.OnUpgradeClick)
                 }

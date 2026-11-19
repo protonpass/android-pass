@@ -29,15 +29,20 @@ import org.junit.Test
 import proton.android.pass.common.fakes.FakeAppDispatchers
 import proton.android.pass.crypto.fakes.context.FakeEncryptionContext
 import proton.android.pass.crypto.fakes.context.FakeEncryptionContextProvider
+import proton.android.pass.data.fakes.usecases.FakeGetUserPlan
+import proton.android.pass.data.fakes.usecases.FakeObserveUserAccessData
 import proton.android.pass.data.fakes.usecases.items.FakeObserveMonitoredItems
 import proton.android.pass.data.fakes.usecases.vaults.FakeObserveVaultsGroupedByShareId
 import proton.android.pass.domain.ItemId
+import proton.android.pass.domain.PlanType
 import proton.android.pass.preferences.FakePreferenceRepository
 import proton.android.pass.securitycenter.api.passwords.RepeatedPasswordsReport
 import proton.android.pass.securitycenter.fakes.passwords.FakeRepeatedPasswordChecker
 import proton.android.pass.telemetry.fakes.FakeTelemetryManager
 import proton.android.pass.test.MainDispatcherRule
 import proton.android.pass.test.domain.ItemTestFactory
+import proton.android.pass.test.domain.UserAccessDataTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 
 internal class SecurityCenterReusedPassViewModelTest {
 
@@ -50,6 +55,8 @@ internal class SecurityCenterReusedPassViewModelTest {
     private lateinit var observeVaultsGroupedByShareId: FakeObserveVaultsGroupedByShareId
     private lateinit var repeatedPasswordChecker: FakeRepeatedPasswordChecker
     private lateinit var userPreferencesRepository: FakePreferenceRepository
+    private lateinit var observeUserAccessData: FakeObserveUserAccessData
+    private lateinit var getUserPlan: FakeGetUserPlan
     private lateinit var telemetryManager: FakeTelemetryManager
     private lateinit var appDispatchers: FakeAppDispatchers
     private lateinit var encryptionContextProvider: FakeEncryptionContextProvider
@@ -57,9 +64,16 @@ internal class SecurityCenterReusedPassViewModelTest {
     @Before
     internal fun setUp() {
         observeMonitoredItems = FakeObserveMonitoredItems()
-        observeVaultsGroupedByShareId = FakeObserveVaultsGroupedByShareId()
+        observeMonitoredItems.emitMonitoredItems(emptyList())
+        observeVaultsGroupedByShareId = FakeObserveVaultsGroupedByShareId().apply { emitDefault() }
         repeatedPasswordChecker = FakeRepeatedPasswordChecker()
         userPreferencesRepository = FakePreferenceRepository()
+        observeUserAccessData = FakeObserveUserAccessData().apply {
+            sendValue(UserAccessDataTestFactory.create(monitorReusedPasswords = true))
+        }
+        getUserPlan = FakeGetUserPlan().apply {
+            setResult(Result.success(PlanTestFactory.basic()))
+        }
         telemetryManager = FakeTelemetryManager()
         appDispatchers = FakeAppDispatchers.withTestDispatcher(testDispatcher)
         encryptionContextProvider = FakeEncryptionContextProvider()
@@ -110,11 +124,73 @@ internal class SecurityCenterReusedPassViewModelTest {
             }
         }
 
+    @Test
+    internal fun `GIVEN reused passwords flag on WHEN observing THEN no upsell event is emitted`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.state.test {
+            assertThat(expectMostRecentItem().event).isEqualTo(SecurityCenterReusedPassEvent.Idle)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    internal fun `GIVEN reused passwords flag off WHEN observing THEN upsell event is emitted`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorReusedPasswords = false))
+        val viewModel = createViewModel()
+
+        viewModel.state.test {
+            assertThat(expectMostRecentItem().event).isEqualTo(SecurityCenterReusedPassEvent.OnUpsell)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    internal fun `GIVEN free plan WHEN observing THEN no upsell event is emitted`() = runTest {
+        getUserPlan.setResult(
+            Result.success(PlanTestFactory.create(planType = PlanType.Free("free", "Proton Free")))
+        )
+        val viewModel = createViewModel()
+
+        viewModel.state.test {
+            assertThat(expectMostRecentItem().event).isEqualTo(SecurityCenterReusedPassEvent.Idle)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    internal fun `GIVEN no access data WHEN observing THEN no upsell event is emitted`() = runTest {
+        observeUserAccessData.sendValue(null)
+        val viewModel = createViewModel()
+
+        viewModel.state.test {
+            assertThat(expectMostRecentItem().event).isEqualTo(SecurityCenterReusedPassEvent.Idle)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    internal fun `GIVEN upsell event WHEN consumed THEN event goes back to idle`() = runTest {
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorReusedPasswords = false))
+        val viewModel = createViewModel()
+
+        viewModel.state.test {
+            assertThat(expectMostRecentItem().event).isEqualTo(SecurityCenterReusedPassEvent.OnUpsell)
+
+            viewModel.consumeEvent(SecurityCenterReusedPassEvent.OnUpsell)
+
+            assertThat(expectMostRecentItem().event).isEqualTo(SecurityCenterReusedPassEvent.Idle)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun createViewModel() = SecurityCenterReusedPassViewModel(
         observeMonitoredItems = observeMonitoredItems,
         observeVaultsGroupedByShareId = observeVaultsGroupedByShareId,
         repeatedPasswordChecker = repeatedPasswordChecker,
         userPreferencesRepository = userPreferencesRepository,
+        observeUserAccessData = observeUserAccessData,
+        getUserPlan = getUserPlan,
         telemetryManager = telemetryManager,
         appDispatchers = appDispatchers,
         encryptionContextProvider = encryptionContextProvider

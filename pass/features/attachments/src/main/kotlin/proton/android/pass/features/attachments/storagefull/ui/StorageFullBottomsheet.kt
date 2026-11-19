@@ -25,11 +25,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.annotations.VisibleForTesting
+import proton.android.pass.appconfig.api.PROTON_ADMIN_UPGRADE_URL
 import proton.android.pass.commonui.api.BrowserUtils.openWebsite
 import proton.android.pass.commonui.api.bottomSheet
 import proton.android.pass.features.attachments.storagefull.navigation.StorageFullNavigation
+import proton.android.pass.features.attachments.storagefull.presentation.StorageFullClickAction
 import proton.android.pass.features.attachments.storagefull.presentation.StorageFullState
 import proton.android.pass.features.attachments.storagefull.presentation.StorageFullViewmodel
+import proton.android.pass.features.attachments.storagefull.presentation.clickAction
 
 @Composable
 fun StorageFullBottomsheet(
@@ -50,10 +53,11 @@ fun StorageFullBottomsheet(
                     openWebsite(context, UPGRADE_OVER_QUOTA)
                 }
                 is StorageFullState.Success -> {
-                    if ((state as StorageFullState.Success).canUpgrade) {
-                        onNavigate(StorageFullNavigation.Upgrade)
-                    } else {
-                        openWebsite(context, UPGRADE_OVER_QUOTA)
+                    when ((state as StorageFullState.Success).clickAction()) {
+                        StorageFullClickAction.None -> Unit
+                        StorageFullClickAction.InAppUpgrade -> onNavigate(StorageFullNavigation.Upgrade)
+                        StorageFullClickAction.AdminWeb -> openWebsite(context, PROTON_ADMIN_UPGRADE_URL)
+                        StorageFullClickAction.ConsumerWeb -> openWebsite(context, UPGRADE_OVER_QUOTA)
                     }
                 }
             }
@@ -63,4 +67,3 @@ fun StorageFullBottomsheet(
 
 @VisibleForTesting
 const val UPGRADE_OVER_QUOTA = "https://account.proton.me/pass/dashboard"
-

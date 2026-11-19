@@ -26,9 +26,11 @@ import org.junit.Rule
 import org.junit.Test
 import proton.android.pass.data.fakes.usecases.FakeGetUserPlan
 import proton.android.pass.data.fakes.usecases.FakeObserveLoginTotpEntries
+import proton.android.pass.data.fakes.usecases.FakeObserveUserAccessData
 import proton.android.pass.domain.Plan
 import proton.android.pass.domain.PlanLimit
 import proton.android.pass.domain.PlanType
+import proton.android.pass.domain.features.PaidFeature
 import proton.android.pass.features.explore.navigation.ExploreNavDestination
 import proton.android.pass.features.explore.telemetry.PassExploreBusinessBannerClick
 import proton.android.pass.features.explore.telemetry.PassExploreDisplayHome
@@ -41,6 +43,8 @@ import proton.android.pass.protonapps.fakes.FakeObserveProtonApps
 import proton.android.pass.protonapps.fakes.FakeOpenProtonApp
 import proton.android.pass.telemetry.fakes.FakeTelemetryManager
 import proton.android.pass.test.MainDispatcherRule
+import proton.android.pass.test.domain.UserAccessDataTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 
 internal class ExploreViewModelTest {
 
@@ -50,6 +54,7 @@ internal class ExploreViewModelTest {
     private lateinit var observeProtonApps: FakeObserveProtonApps
     private lateinit var getUserPlan: FakeGetUserPlan
     private lateinit var observeLoginTotpEntries: FakeObserveLoginTotpEntries
+    private lateinit var observeUserAccessData: FakeObserveUserAccessData
     private lateinit var openProtonApp: FakeOpenProtonApp
     private lateinit var telemetryManager: FakeTelemetryManager
 
@@ -62,6 +67,9 @@ internal class ExploreViewModelTest {
             setResult(Result.success(freePlan()))
         }
         observeLoginTotpEntries = FakeObserveLoginTotpEntries().apply { emit(emptyList()) }
+        observeUserAccessData = FakeObserveUserAccessData().apply {
+            sendValue(UserAccessDataTestFactory.create(monitorDarkWeb = false))
+        }
         openProtonApp = FakeOpenProtonApp()
         telemetryManager = FakeTelemetryManager()
         createViewModel()
@@ -72,6 +80,7 @@ internal class ExploreViewModelTest {
             observeProtonApps = observeProtonApps,
             getUserPlan = getUserPlan,
             observeLoginTotpEntries = observeLoginTotpEntries,
+            observeUserAccessData = observeUserAccessData,
             openProtonApp = openProtonApp,
             telemetryManager = telemetryManager
         )
@@ -91,6 +100,47 @@ internal class ExploreViewModelTest {
         }
         assertThat(telemetryManager.getMemory())
             .contains(PassExploreToolClick(PassExploreToolClick.Tool.PasswordGenerator))
+    }
+
+    @Test
+    fun `DarkWebMonitorClicked opens upsell when flag is off`() = runTest {
+        assertDarkWebClick(
+            expectedLocked = true,
+            expected = ExploreNavDestination.Upsell(PaidFeature.DarkWebMonitoring)
+        )
+    }
+
+    @Test
+    fun `DarkWebMonitorClicked opens upsell for basic plan without flag`() = runTest {
+        getUserPlan.setResult(Result.success(PlanTestFactory.basic()))
+        assertDarkWebClick(
+            expectedLocked = true,
+            expected = ExploreNavDestination.Upsell(PaidFeature.DarkWebMonitoring)
+        )
+    }
+
+    @Test
+    fun `DarkWebMonitorClicked opens dark web when plan and flag allow it`() = runTest {
+        getUserPlan.setResult(
+            Result.success(
+                freePlan().copy(planType = PlanType.Paid.Plus("pass2023", "Pass Plus"))
+            )
+        )
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorDarkWeb = true))
+        assertDarkWebClick(expectedLocked = false, expected = ExploreNavDestination.DarkWebMonitor)
+    }
+
+    private suspend fun assertDarkWebClick(expectedLocked: Boolean, expected: ExploreNavDestination) {
+        instance.uiState.test {
+            var state = awaitItem()
+            while (state.isLoading) state = awaitItem()
+            assertThat(state.isDarkWebLocked).isEqualTo(expectedLocked)
+            instance.navEvents.test {
+                instance.onEvent(ExploreUiEvent.DarkWebMonitorClicked)
+                assertThat(awaitItem()).isEqualTo(expected)
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

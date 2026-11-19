@@ -43,6 +43,7 @@ internal data class UpsellState(
         PaidFeature.SentinelFree,
         PaidFeature.FileAttachments,
         PaidFeature.ViewMissing2fa,
+        PaidFeature.ReusedPasswords,
         PaidFeature.CompromisedPasswords -> true
     }
 
@@ -56,6 +57,7 @@ internal data class UpsellState(
         PaidFeature.SecureLinks,
         PaidFeature.FileAttachments,
         PaidFeature.ViewMissing2fa,
+        PaidFeature.ReusedPasswords,
         PaidFeature.CompromisedPasswords -> R.drawable.logo_feature_pass_plus
     }
 
@@ -69,6 +71,7 @@ internal data class UpsellState(
         PaidFeature.SentinelFree,
         PaidFeature.SecureLinks,
         PaidFeature.ViewMissing2fa,
+        PaidFeature.ReusedPasswords,
         PaidFeature.CompromisedPasswords -> R.string.upsell_monitor_title
     }
 
@@ -84,6 +87,8 @@ internal data class UpsellState(
 
         PaidFeature.CompromisedPasswords -> R.string.upsell_compromised_passwords_subtitle
 
+        PaidFeature.ReusedPasswords -> R.string.upsell_reused_passwords_subtitle
+
         PaidFeature.ViewMissing2fa -> R.string.upsell_missing_2fa_subtitle
     }
 
@@ -97,6 +102,7 @@ internal data class UpsellState(
         PaidFeature.SecureLinks,
         PaidFeature.FileAttachments,
         PaidFeature.ViewMissing2fa,
+        PaidFeature.ReusedPasswords,
         PaidFeature.CompromisedPasswords -> R.string.upsell_button_upgrade
     }
 
@@ -121,6 +127,7 @@ internal data class UpsellState(
         PaidFeature.SentinelFree,
         PaidFeature.FileAttachments,
         PaidFeature.ViewMissing2fa,
+        PaidFeature.ReusedPasswords,
         PaidFeature.CompromisedPasswords -> buildList {
             add(CoreR.drawable.ic_proton_paper_clip to R.string.upsell_paid_feature_file_attachments)
             add(CompR.drawable.ic_shield_union to R.string.upsell_paid_feature_dark_web_monitoring)

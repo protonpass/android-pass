@@ -29,6 +29,7 @@ import proton.android.pass.common.api.asLoadingResult
 import proton.android.pass.common.api.getOrNull
 import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
 import proton.android.pass.data.api.usecases.ObserveUserAccessData
+import proton.android.pass.data.api.usecases.UpsellAudience
 import javax.inject.Inject
 
 @HiltViewModel
@@ -44,12 +45,14 @@ class StorageFullViewmodel @Inject constructor(
         upgradeInfoFlow
     ) { userData, upgradeInfoResult ->
         val upgradeInfo = upgradeInfoResult.getOrNull()
+        val upsellAudience = upgradeInfo?.upsellAudience ?: UpsellAudience.None
         val isUpgradeAvailable = upgradeInfo?.isUpgradeAvailable ?: false
 
         StorageFullState.Success(
             used = userData.storageUsed,
             quota = userData.storageQuota,
-            canUpgrade = isUpgradeAvailable
+            canUpgrade = isUpgradeAvailable,
+            upsellAudience = upsellAudience
         )
     }.stateIn(
         scope = viewModelScope,

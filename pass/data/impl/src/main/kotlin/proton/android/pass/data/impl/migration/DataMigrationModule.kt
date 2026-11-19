@@ -26,6 +26,8 @@ import proton.android.pass.data.impl.migration.itemhaspasskey.ItemHasPasskeyMigr
 import proton.android.pass.data.impl.migration.itemhaspasskey.ItemHasPasskeyMigratorImpl
 import proton.android.pass.data.impl.migration.itemhastotp.ItemHasTotpMigrator
 import proton.android.pass.data.impl.migration.itemhastotp.ItemHasTotpMigratorImpl
+import proton.android.pass.data.impl.migration.useraccessrefresh.RefreshUserAccessMigrator
+import proton.android.pass.data.impl.migration.useraccessrefresh.RefreshUserAccessMigratorImpl
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -42,4 +44,7 @@ abstract class DataMigrationModule {
 
     @Binds
     abstract fun bindItemHasPasskeyMigrator(impl: ItemHasPasskeyMigratorImpl): ItemHasPasskeyMigrator
+
+    @Binds
+    abstract fun bindRefreshUserAccessMigrator(impl: RefreshUserAccessMigratorImpl): RefreshUserAccessMigrator
 }

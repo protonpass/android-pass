@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import proton.android.pass.appconfig.api.PROTON_ADMIN_UPGRADE_URL
 import proton.android.pass.commonui.api.BrowserUtils.openWebsite
 
 @Composable
@@ -54,6 +55,7 @@ fun AccountScreen(
                 AccountContentEvent.PasswordManagement -> onNavigate(AccountNavigation.PasswordManagement)
                 AccountContentEvent.RecoveryEmail -> onNavigate(AccountNavigation.RecoveryEmail)
                 AccountContentEvent.Upgrade -> onNavigate(AccountNavigation.Upgrade)
+                AccountContentEvent.AdminUpgrade -> openWebsite(context, PROTON_ADMIN_UPGRADE_URL)
                 AccountContentEvent.DeleteAccount -> openWebsite(context, PASS_DELETE_ACCOUNT)
                 AccountContentEvent.ManageAccount -> openWebsite(context, PASS_MANAGE_ACCOUNT)
                 is AccountContentEvent.SignOut -> onNavigate(AccountNavigation.SignOut(it.userId))

@@ -18,6 +18,7 @@
 
 package proton.android.pass.features.security.center.darkweb.ui.customemails.dialog
 
+import androidx.annotation.StringRes
 import androidx.compose.material.AlertDialog
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
@@ -28,12 +29,16 @@ import proton.android.pass.features.security.center.R
 import me.proton.core.presentation.R as CoreR
 
 @Composable
-fun CannotAddCustomEmailsDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit) {
+fun CannotAddCustomEmailsDialog(
+    @StringRes textResId: Int,
+    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit
+) {
     AlertDialog(
         modifier = modifier,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dark_web_cannot_add_custom_emails_dialog_title)) },
-        text = { Text(stringResource(R.string.dark_web_cannot_add_custom_emails_dialog_subtitle)) },
+        text = { Text(stringResource(textResId)) },
         confirmButton = {
             TextButton(
                 onClick = { onDismiss() }

@@ -22,6 +22,7 @@ enum class PaidFeature {
     AdvanceAliasManagement,
     CompromisedPasswords,
     DarkWebMonitoring,
+    ReusedPasswords,
     ItemSharing,
     SecureLinks,
     SentinelEssential,

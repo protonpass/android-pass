@@ -26,14 +26,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.runBlocking
 import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.appconfig.api.BuildFlavor.Companion.isQuest
@@ -54,11 +56,14 @@ import proton.android.pass.data.api.usecases.SeedAppLockStore
 import proton.android.pass.data.api.usecases.inappmessages.ChangeInAppMessageStatus
 import proton.android.pass.data.api.usecases.inappmessages.ObserveDeliverableBannerInAppMessages
 import proton.android.pass.data.api.usecases.simplelogin.ObserveSimpleLoginSyncStatus
+import proton.android.pass.domain.PlanType
 import proton.android.pass.domain.UserId
 import proton.android.pass.domain.inappmessages.InAppMessage
 import proton.android.pass.domain.inappmessages.InAppMessageId
 import proton.android.pass.domain.inappmessages.InAppMessageKey
 import proton.android.pass.domain.inappmessages.InAppMessageStatus
+import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.features.home.localinappmessages.LocalInAppMessagesEvent
 import proton.android.pass.features.inappmessages.InAppMessagesChange
 import proton.android.pass.features.inappmessages.InAppMessagesClick
@@ -100,7 +105,8 @@ class AppViewModel @Inject constructor(
     notificationManager: NotificationManager,
     observeDeliverableBannerInAppMessages: ObserveDeliverableBannerInAppMessages,
     observeSimpleLoginSyncStatus: ObserveSimpleLoginSyncStatus,
-    observeShouldShowExploreTab: ObserveShouldShowExploreTab
+    observeShouldShowExploreTab: ObserveShouldShowExploreTab,
+    private val observeUpgradeInfo: ObserveUpgradeInfo
 ) : ViewModel() {
 
     private val networkStatus: Flow<NetworkStatus> = networkMonitor
@@ -218,6 +224,13 @@ class AppViewModel @Inject constructor(
         )
     )
 
+    suspend fun awaitUpgradeAction(): UpgradeAction = withTimeoutOrNull(UPGRADE_INFO_TIMEOUT_MILLIS) {
+        observeUpgradeInfo()
+            .catch { }
+            .firstOrNull { it.plan.planType !is PlanType.Unknown }
+            ?.upgradeAction
+    } ?: UpgradeAction.InApp
+
     fun onForceSignOutDispatched() = viewModelScope.launch {
         observeReadyAccounts().first { readyAccounts -> readyAccounts.isEmpty() }
         PassLogger.i(TAG, "Forced sign out completed, releasing re-auth lock")
@@ -325,5 +338,6 @@ class AppViewModel @Inject constructor(
     companion object {
         private const val TAG = "AppViewModel"
         private const val MAX_VISIBLE_BANNERS = 3
+        private const val UPGRADE_INFO_TIMEOUT_MILLIS = 3_000L
     }
 }

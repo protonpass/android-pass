@@ -19,9 +19,11 @@
 package proton.android.pass.ui
 
 import proton.android.pass.domain.UserId
+import proton.android.pass.domain.features.PaidFeature
 
 sealed interface AppNavigation {
     data object Upgrade : AppNavigation
+    data object AdminUpgrade : AppNavigation
     data object Finish : AppNavigation
     data object Restart : AppNavigation
     data object PasswordManagement : AppNavigation
@@ -29,6 +31,9 @@ sealed interface AppNavigation {
     data object SecurityKeys : AppNavigation
     data object AddAccount : AppNavigation
     data object ForceSignOutAllUsers : AppNavigation
+
+    @JvmInline
+    value class UpsellFeature(val paidFeature: PaidFeature) : AppNavigation
 
     @JvmInline
     value class ForceSignOut(val userId: UserId) : AppNavigation

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import proton.android.pass.features.security.center.reusepass.navigation.SecurityCenterReusedPassDestination
+import proton.android.pass.features.security.center.reusepass.presentation.SecurityCenterReusedPassEvent
 import proton.android.pass.features.security.center.reusepass.presentation.SecurityCenterReusedPassViewModel
 
 @Composable
@@ -32,6 +33,15 @@ fun SecurityCenterReusedPassScreen(
     viewModel: SecurityCenterReusedPassViewModel = hiltViewModel()
 ) = with(viewModel) {
     val state by state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.event) {
+        when (state.event) {
+            SecurityCenterReusedPassEvent.Idle -> {}
+            SecurityCenterReusedPassEvent.OnUpsell ->
+                onNavigated(SecurityCenterReusedPassDestination.Upsell)
+        }
+        consumeEvent(state.event)
+    }
 
     LaunchedEffect(state.shouldNavigateBack) {
         if (state.shouldNavigateBack) {

@@ -44,7 +44,24 @@ object UserAccessDataTestFactory {
         folderAllowed: Boolean = false,
         folderMaxCount: Int = FolderLimits.MAX_FOLDERS_PER_VAULT,
         folderMaxChildren: Int = FolderLimits.MAX_FOLDER_WIDTH,
-        folderMaxDepth: Int = FolderLimits.MAX_FOLDER_DEPTH
+        folderMaxDepth: Int = FolderLimits.MAX_FOLDER_DEPTH,
+        b2bUpsell: Boolean = false,
+        canManageSubscription: Boolean = false,
+        monitorInactive2FA: Boolean = true,
+        monitorDarkWeb: Boolean = true,
+        monitorCompromisedPasswords: Boolean = true,
+        monitorDeduplication: Boolean = true,
+        monitorReusedPasswords: Boolean = true,
+        monitorMaxCustomEmails: Int = 10,
+        organizationPolicies: Boolean = false,
+        organizationActivityLog: Boolean = false,
+        organizationUserReports: Boolean? = null,
+        itemSharing: Boolean = true,
+        publicLinkCreationAllowed: Boolean = true,
+        customFields: Boolean = true,
+        creditCardType: Boolean = true,
+        itemHistory: Boolean = true,
+        folderSharing: Boolean = true
     ): UserAccessData = UserAccessData(
         pendingInvites = pendingInvites,
         waitingNewUserInvites = waitingNewUserInvites,
@@ -63,7 +80,37 @@ object UserAccessDataTestFactory {
         folderAllowed = folderAllowed,
         folderMaxCount = folderMaxCount,
         folderMaxChildren = folderMaxChildren,
-        folderMaxDepth = folderMaxDepth
+        folderMaxDepth = folderMaxDepth,
+        b2bUpsell = b2bUpsell,
+        canManageSubscription = canManageSubscription,
+        monitorInactive2FA = monitorInactive2FA,
+        monitorDarkWeb = monitorDarkWeb,
+        monitorCompromisedPasswords = monitorCompromisedPasswords,
+        monitorDeduplication = monitorDeduplication,
+        monitorReusedPasswords = monitorReusedPasswords,
+        monitorMaxCustomEmails = monitorMaxCustomEmails,
+        organizationPolicies = organizationPolicies,
+        organizationActivityLog = organizationActivityLog,
+        organizationUserReports = organizationUserReports,
+        itemSharing = itemSharing,
+        publicLinkCreationAllowed = publicLinkCreationAllowed,
+        customFields = customFields,
+        creditCardType = creditCardType,
+        itemHistory = itemHistory,
+        folderSharing = folderSharing
+    )
+
+    fun basic(itemSharing: Boolean = true, publicLinkCreationAllowed: Boolean = true): UserAccessData = create(
+        b2bUpsell = true,
+        canManageSubscription = true,
+        monitorInactive2FA = false,
+        monitorDarkWeb = false,
+        monitorCompromisedPasswords = false,
+        monitorDeduplication = false,
+        monitorReusedPasswords = true,
+        monitorMaxCustomEmails = 0,
+        itemSharing = itemSharing,
+        publicLinkCreationAllowed = publicLinkCreationAllowed
     )
 
     fun random(): UserAccessData = UserAccessData(
@@ -84,6 +131,23 @@ object UserAccessDataTestFactory {
         folderAllowed = Random.nextBoolean(),
         folderMaxCount = Random.nextInt(1, 500),
         folderMaxChildren = Random.nextInt(1, 50),
-        folderMaxDepth = Random.nextInt(1, 10)
+        folderMaxDepth = Random.nextInt(1, 10),
+        b2bUpsell = Random.nextBoolean(),
+        canManageSubscription = Random.nextBoolean(),
+        monitorInactive2FA = Random.nextBoolean(),
+        monitorDarkWeb = Random.nextBoolean(),
+        monitorCompromisedPasswords = Random.nextBoolean(),
+        monitorDeduplication = Random.nextBoolean(),
+        monitorReusedPasswords = Random.nextBoolean(),
+        monitorMaxCustomEmails = Random.nextInt(0, 20),
+        organizationPolicies = Random.nextBoolean(),
+        organizationActivityLog = Random.nextBoolean(),
+        organizationUserReports = Random.nextBoolean(),
+        itemSharing = Random.nextBoolean(),
+        publicLinkCreationAllowed = Random.nextBoolean(),
+        customFields = Random.nextBoolean(),
+        creditCardType = Random.nextBoolean(),
+        itemHistory = Random.nextBoolean(),
+        folderSharing = Random.nextBoolean()
     )
 }

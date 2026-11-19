@@ -36,7 +36,6 @@ import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.heroNorm
 import proton.android.pass.composecomponents.impl.buttons.PassCircleButton
-import proton.android.pass.domain.features.PaidFeature
 import proton.android.pass.features.security.center.R
 import proton.android.pass.features.security.center.sentinel.presentation.SecurityCenterSentinelState
 import proton.android.pass.composecomponents.impl.R as CompR
@@ -82,25 +81,7 @@ internal fun SecurityCenterSentinelBottomSheetContent(
                 } else {
                     R.string.security_center_sentinel_button_enable
                 }.let { textResId -> stringResource(id = textResId) },
-                onClick = {
-                    when {
-                        isFreeUser -> onUiEvent(
-                            SecurityCenterSentinelUiEvent.OnUpsell(PaidFeature.SentinelFree)
-                        )
-
-                        canEnableSentinel == true -> if (isSentinelEnabled) {
-                            onUiEvent(SecurityCenterSentinelUiEvent.OnDisableSentinel)
-                        } else {
-                            onUiEvent(SecurityCenterSentinelUiEvent.OnEnableSentinel)
-                        }
-
-                        canEnableSentinel == false -> onUiEvent(
-                            SecurityCenterSentinelUiEvent.OnUpsell(PaidFeature.SentinelEssential)
-                        )
-
-                        else -> {}
-                    }
-                },
+                onClick = { primaryUiEvent?.let(onUiEvent) },
                 isLoading = isLoadingState.value()
             )
 

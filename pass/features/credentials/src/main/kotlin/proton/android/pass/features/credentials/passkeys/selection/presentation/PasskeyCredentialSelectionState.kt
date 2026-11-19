@@ -19,6 +19,7 @@
 package proton.android.pass.features.credentials.passkeys.selection.presentation
 
 import androidx.compose.runtime.Immutable
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.preferences.ThemePreference
 
 @Immutable
@@ -37,7 +38,8 @@ internal sealed interface PasskeyCredentialSelectionState {
         internal val request: PasskeyCredentialSelectionRequest,
         internal val event: PasskeyCredentialSelectionStateEvent,
         internal val supportPayment: Boolean = false,
-        internal val canShowWarningReloadApp: Boolean = false
+        internal val canShowWarningReloadApp: Boolean = false,
+        internal val upgradeAction: UpgradeAction = UpgradeAction.None
     ) : PasskeyCredentialSelectionState {
 
         internal val actionAfterAuth: PasskeyCredentialSelectionActionAfterAuth = when (request) {

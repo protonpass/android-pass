@@ -40,7 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import proton.android.pass.appconfig.api.PROTON_ADMIN_UPGRADE_URL
 import proton.android.pass.appconfig.api.upgradeUrl
+import proton.android.pass.autofill.ui.UpgradeStep
 import proton.android.pass.commonpresentation.api.snackbar.SnackbarViewModel
 import proton.android.pass.commonpresentation.impl.snackbar.SnackBarViewModelImpl
 import proton.android.pass.commonui.api.BrowserUtils
@@ -95,14 +97,21 @@ fun AutoSaveApp(
                         onClearSelectedItemForUpdate = viewModel::onClearSelectedItemForUpdate,
                         onNavigate = { nav ->
                             when {
-                                nav == AutosaveNavigation.Upgrade && state.canShowWarningReloadApp -> {
-                                    showWarningReloadAppDialog = true
-                                }
-                                nav == AutosaveNavigation.Upgrade -> {
-                                    BrowserUtils.openWebsite(
+                                nav == AutosaveNavigation.Upgrade -> when (state.upgradeStep) {
+                                    UpgradeStep.AdminWeb -> BrowserUtils.openWebsite(
                                         context = context,
-                                        website = upgradeUrl(isQuest = state.isQuest)
+                                        website = PROTON_ADMIN_UPGRADE_URL
                                     )
+
+                                    UpgradeStep.ContactAdmin -> viewModel.onContactAdmin()
+
+                                    UpgradeStep.ReloadWarning -> showWarningReloadAppDialog = true
+
+                                    UpgradeStep.InAppUpsell, UpgradeStep.ConsumerWeb ->
+                                        BrowserUtils.openWebsite(
+                                            context = context,
+                                            website = upgradeUrl(isQuest = state.isQuest)
+                                        )
                                 }
                                 nav == AutosaveNavigation.Success -> {
                                     viewModel.onItemAutoSaved()

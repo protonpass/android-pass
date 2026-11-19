@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -36,6 +37,8 @@ import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.data.api.usecases.DisableAccount
 import proton.android.pass.data.api.usecases.GetReadyAccounts
 import proton.android.pass.data.api.usecases.ObserveAccounts
+import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.appconfig.api.BuildFlavor.Companion.supportPayment
 import proton.android.pass.biometry.NeedsBiometricAuth
 import proton.android.pass.common.api.None
@@ -45,6 +48,7 @@ import proton.android.pass.common.api.combineN
 import proton.android.pass.common.api.toOption
 import proton.android.pass.domain.UserId
 import proton.android.pass.domain.account.AccountState
+import proton.android.pass.features.credentials.B2B_UPGRADE_ACTIONS
 import proton.android.pass.features.credentials.R
 import proton.android.pass.features.credentials.shared.passwords.events.PasswordCredentialsTelemetryEvent
 import proton.android.pass.notifications.api.ToastManager
@@ -64,7 +68,8 @@ internal class PasswordCredentialCreationViewModel @Inject constructor(
     private val disableAccount: DisableAccount,
     private val internalSettingsRepository: InternalSettingsRepository,
     private val telemetryManager: TelemetryManager,
-    private val toastManager: ToastManager
+    private val toastManager: ToastManager,
+    private val observeUpgradeInfo: ObserveUpgradeInfo
 ) : ViewModel() {
 
     private val closeScreenFlow = MutableStateFlow<Boolean>(value = false)
@@ -81,11 +86,17 @@ internal class PasswordCredentialCreationViewModel @Inject constructor(
         value = PasswordCredentialCreationStateEvent.Idle
     )
 
+    private val upgradeActionFlow: Flow<UpgradeAction> = observeUpgradeInfo()
+        .map { it.upgradeAction }
+        .catch { emit(UpgradeAction.InApp) }
+        .distinctUntilChanged()
+
     private val paymentStateFlow = combine(
         flowOf(appConfig.flavor.supportPayment()),
-        internalSettingsRepository.hasShownReloadAppWarning()
-    ) { supportsPayment, hasShownWarning ->
-        supportsPayment to !hasShownWarning
+        internalSettingsRepository.hasShownReloadAppWarning(),
+        upgradeActionFlow
+    ) { supportsPayment, hasShownWarning, upgradeAction ->
+        Triple(supportsPayment, !hasShownWarning, upgradeAction)
     }
 
     internal val stateFlow: StateFlow<PasswordCredentialCreationState> = combineN(
@@ -97,7 +108,7 @@ internal class PasswordCredentialCreationViewModel @Inject constructor(
         eventFlow,
         paymentStateFlow
     ) { shouldCloseScreen, requestOption, themePreference, isBiometricAuthRequired, accounts, event, paymentState ->
-        val (supportsPayment, canShowWarningReloadApp) = paymentState
+        val (supportsPayment, canShowWarningReloadApp, upgradeAction) = paymentState
         if (shouldCloseScreen) {
             return@combineN PasswordCredentialCreationState.Close
         }
@@ -113,8 +124,10 @@ internal class PasswordCredentialCreationViewModel @Inject constructor(
                             isBiometricAuthRequired = isBiometricAuthRequired,
                             hasSingleAccount = accounts.size == 1,
                             event = event,
-                            supportPayment = supportsPayment,
-                            canShowWarningReloadApp = canShowWarningReloadApp
+                            supportPayment = supportsPayment &&
+                                upgradeAction !in B2B_UPGRADE_ACTIONS,
+                            canShowWarningReloadApp = canShowWarningReloadApp,
+                            upgradeAction = upgradeAction
                         )
                     }
                     ?: PasswordCredentialCreationState.Close
@@ -139,6 +152,10 @@ internal class PasswordCredentialCreationViewModel @Inject constructor(
 
     internal fun doNotDisplayReloadAppWarningDialog() {
         internalSettingsRepository.setHasShownReloadAppWarning(true)
+    }
+
+    internal fun onContactAdmin() {
+        toastManager.showToast(R.string.credential_contact_admin_to_upgrade)
     }
 
     internal fun onSignOut(userId: UserId) {

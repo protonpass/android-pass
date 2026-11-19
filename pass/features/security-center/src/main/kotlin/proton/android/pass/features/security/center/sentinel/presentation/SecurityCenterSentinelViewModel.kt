@@ -34,6 +34,7 @@ import proton.android.pass.common.api.asLoadingResult
 import proton.android.pass.common.api.getOrNull
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 import proton.android.pass.data.api.usecases.GetUserPlan
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.notifications.api.SnackbarDispatcher
 import proton.android.pass.securitycenter.api.sentinel.DisableSentinel
 import proton.android.pass.securitycenter.api.sentinel.EnableSentinel
@@ -46,6 +47,7 @@ class SecurityCenterSentinelViewModel @Inject constructor(
     observeIsSentinelEnabled: ObserveIsSentinelEnabled,
     observeCanEnableSentinel: ObserveCanEnableSentinel,
     observeUserPlan: GetUserPlan,
+    observeUserAccessData: ObserveUserAccessData,
     private val enableSentinel: EnableSentinel,
     private val disableSentinel: DisableSentinel,
     private val snackbarDispatcher: SnackbarDispatcher
@@ -57,13 +59,16 @@ class SecurityCenterSentinelViewModel @Inject constructor(
     private val isLoadingFlow: MutableStateFlow<IsLoadingState> =
         MutableStateFlow(IsLoadingState.NotLoading)
 
+    private val planAndAccessFlow = combine(observeUserPlan(), observeUserAccessData(), ::Pair)
+
     internal val state: StateFlow<SecurityCenterSentinelState> = combine(
         observeIsSentinelEnabled(),
         observeCanEnableSentinel().asLoadingResult(),
         eventFlow,
         isLoadingFlow,
-        observeUserPlan()
-    ) { isSentinelEnabled, canEnableSentinelResult, event, isLoading, userPlan ->
+        planAndAccessFlow
+    ) { isSentinelEnabled, canEnableSentinelResult, event, isLoading, planAndAccess ->
+        val (userPlan, access) = planAndAccess
         val isLoadingState = IsLoadingState.from(
             isLoading.value() ||
                 IsLoadingState.from(canEnableSentinelResult is LoadingResult.Loading).value()
@@ -72,8 +77,9 @@ class SecurityCenterSentinelViewModel @Inject constructor(
             isSentinelEnabled = isSentinelEnabled,
             event = event,
             isLoadingState = isLoadingState,
-            planType = userPlan.planType,
-            canEnableSentinel = canEnableSentinelResult.getOrNull()
+            plan = userPlan,
+            canEnableSentinel = canEnableSentinelResult.getOrNull(),
+            accessData = access
         )
     }.stateIn(
         scope = viewModelScope,

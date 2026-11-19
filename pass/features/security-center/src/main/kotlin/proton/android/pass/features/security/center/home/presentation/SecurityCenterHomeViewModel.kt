@@ -34,6 +34,7 @@ import proton.android.pass.common.api.asLoadingResult
 import proton.android.pass.data.api.usecases.GetUserPlan
 import proton.android.pass.data.api.usecases.ItemTypeFilter
 import proton.android.pass.data.api.usecases.ObserveItems
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.breach.ObserveAllBreachByUserId
 import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemExclusionCheckFlags
@@ -58,6 +59,7 @@ class SecurityCenterHomeViewModel @Inject constructor(
     observeSecurityAnalysis: ObserveSecurityAnalysis,
     observeIsSentinelEnabled: ObserveIsSentinelEnabled,
     getUserPlan: GetUserPlan,
+    observeUserAccessData: ObserveUserAccessData,
     telemetryManager: TelemetryManager,
     featureFlagsPreferencesRepository: FeatureFlagsPreferencesRepository,
     private val snackbarDispatcher: SnackbarDispatcher
@@ -100,13 +102,16 @@ class SecurityCenterHomeViewModel @Inject constructor(
             }
         }
 
+    private val planAndAccessFlow = combine(getUserPlan(), observeUserAccessData(), ::Pair)
+
     internal val state: StateFlow<SecurityCenterHomeState> = combine(
         observeIsSentinelEnabled(),
         observeBreachesFlow,
         observeSecurityAnalysis(),
         excludedLoginItemsFlow.asLoadingResult(),
-        getUserPlan()
-    ) { isSentinelEnabled, breachLoadingResult, securityAnalysis, excludedLoginItemsLoadingResult, userPlan ->
+        planAndAccessFlow
+    ) { isSentinelEnabled, breachLoadingResult, securityAnalysis, excludedLoginItemsLoadingResult, planAndAccess ->
+        val (userPlan, access) = planAndAccess
         SecurityCenterHomeState(
             isSentinelEnabled = isSentinelEnabled,
             breachLoadingResult = breachLoadingResult,
@@ -115,7 +120,8 @@ class SecurityCenterHomeViewModel @Inject constructor(
             missing2faResult = securityAnalysis.missing2fa,
             compromisedPasswordsLoadingResult = securityAnalysis.compromisedPasswords,
             excludedLoginItemsLoadingResult = excludedLoginItemsLoadingResult,
-            planType = userPlan.planType
+            plan = userPlan,
+            accessData = access
         )
     }.stateIn(
         scope = viewModelScope,

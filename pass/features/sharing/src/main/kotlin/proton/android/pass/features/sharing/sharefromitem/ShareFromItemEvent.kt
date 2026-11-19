@@ -30,14 +30,10 @@ internal sealed interface ShareFromItemEvent {
 
     data object ShareSecureLink : ShareFromItemEvent
 
-    data object UpsellSecureLink : ShareFromItemEvent
-
     data object ManageSharedVault : ShareFromItemEvent
 
     data object ShareItem : ShareFromItemEvent
 
     data object ManageSharedItem : ShareFromItemEvent
-
-    data object UpsellItemSharing : ShareFromItemEvent
 
 }

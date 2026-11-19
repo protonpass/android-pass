@@ -22,6 +22,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +34,7 @@ import proton.android.pass.commonui.fakes.FakeSavedStateHandleProvider
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 import proton.android.pass.crypto.fakes.context.FakeEncryptionContextProvider
 import proton.android.pass.data.api.errors.CannotCreateMoreAliasesError
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.data.fakes.repositories.FakeDraftRepository
 import proton.android.pass.data.fakes.usecases.FakeCanPerformPaidAction
 import proton.android.pass.data.fakes.usecases.FakeCreateAlias
@@ -46,6 +48,7 @@ import proton.android.pass.data.fakes.usecases.folders.FakeObserveFolder
 import proton.android.pass.data.fakes.usecases.folders.FakeObserveFoldersByParentId
 import proton.android.pass.data.fakes.usecases.shares.FakeObserveShare
 import proton.android.pass.domain.AliasOptions
+import proton.android.pass.domain.Plan
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.UserId
 import proton.android.pass.domain.VaultWithItemCount
@@ -73,6 +76,7 @@ import proton.android.pass.test.MainDispatcherRule
 import proton.android.pass.test.domain.ItemTestFactory
 import proton.android.pass.test.domain.ShareTestFactory
 import proton.android.pass.test.domain.VaultTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 import proton.android.pass.totp.fakes.FakeTotpManager
 
 class CreateAliasViewModelTest {
@@ -115,6 +119,37 @@ class CreateAliasViewModelTest {
         setDefaultVault = FakeSetDefaultVault()
     }
 
+
+    @Test
+    fun `can upgrade for b2b audiences even when consumer upgrade is hidden`() = runTest {
+        listOf(UpsellAudience.Admin, UpsellAudience.Member).forEach { audience ->
+            givenUpgradeInfo(isUpgradeAvailable = false, audience = audience)
+            viewModel = createAliasViewModel()
+            setupAliasOptions()
+
+            assertThat(awaitLoadedState().baseAliasUiState.canUpgrade).isTrue()
+        }
+    }
+
+    @Test
+    fun `pass basic can upgrade for admin and member when consumer upgrade is unavailable`() = runTest {
+        listOf(UpsellAudience.Admin, UpsellAudience.Member).forEach { audience ->
+            givenUpgradeInfo(isUpgradeAvailable = false, audience = audience, plan = PlanTestFactory.basic())
+            viewModel = createAliasViewModel()
+            setupAliasOptions()
+
+            assertThat(awaitLoadedState().baseAliasUiState.canUpgrade).isTrue()
+        }
+    }
+
+    @Test
+    fun `cannot upgrade without audience or consumer upgrade`() = runTest {
+        givenUpgradeInfo(isUpgradeAvailable = false, audience = UpsellAudience.None)
+        viewModel = createAliasViewModel()
+        setupAliasOptions()
+
+        assertThat(awaitLoadedState().baseAliasUiState.canUpgrade).isFalse()
+    }
 
     @Test
     fun `title alias sync`() = runTest {
@@ -349,6 +384,24 @@ class CreateAliasViewModelTest {
         setDraftStatus(isDraft)
     }
 
+    private suspend fun awaitLoadedState(): CreateAliasUiState = withTimeout(TIMEOUT_MILLIS) {
+        viewModel.createAliasUiState.first { it.baseAliasUiState.isLoadingState is IsLoadingState.NotLoading }
+    }
+
+    private fun givenUpgradeInfo(
+        isUpgradeAvailable: Boolean,
+        audience: UpsellAudience,
+        plan: Plan = FakeObserveUpgradeInfo.DEFAULT.plan
+    ) {
+        observeUpgradeInfo.setResult(
+            FakeObserveUpgradeInfo.DEFAULT.copy(
+                isUpgradeAvailable = isUpgradeAvailable,
+                upsellAudience = audience,
+                plan = plan
+            )
+        )
+    }
+
     private fun setupContentsForCreation() {
         viewModel.onTitleChange(TEST_ALIAS_TITLE)
         viewModel.onPrefixChange(TEST_ALIAS_PREFIX)
@@ -379,6 +432,8 @@ class CreateAliasViewModelTest {
     }
 
     companion object {
+        private const val TIMEOUT_MILLIS = 5_000L
+
         private val SHARE_ID = ShareId("123")
         private const val TEST_ALIAS_TITLE = "title"
         private const val TEST_ALIAS_PREFIX = "prefix"

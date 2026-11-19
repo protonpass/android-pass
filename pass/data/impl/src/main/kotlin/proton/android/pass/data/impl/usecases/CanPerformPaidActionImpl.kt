@@ -19,18 +19,20 @@
 package proton.android.pass.data.impl.usecases
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import proton.android.pass.data.api.usecases.CanPerformPaidAction
-import proton.android.pass.data.api.usecases.GetUserPlan
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class CanPerformPaidActionImpl @Inject constructor(
-    private val getUserPlan: GetUserPlan
+    private val observeUserAccessData: ObserveUserAccessData
 ) : CanPerformPaidAction {
 
-    override fun invoke(): Flow<Boolean> = getUserPlan()
-        .map { userPlan -> userPlan.isPaidPlan }
+    override fun invoke(): Flow<Boolean> = observeUserAccessData()
+        .map { accessData -> accessData?.customFields == true }
+        .distinctUntilChanged()
 
 }

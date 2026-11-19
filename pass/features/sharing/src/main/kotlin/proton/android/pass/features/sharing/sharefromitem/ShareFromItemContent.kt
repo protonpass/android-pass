@@ -30,7 +30,6 @@ internal fun ShareFromItemContent(
     if (state.isSingleSharingAvailable) {
         ShareFromItemOptions(
             modifier = modifier,
-            canUsePaidFeatures = state.canUsePaidFeatures,
             canShareViaItemSharing = state.canShareViaItemSharing,
             canShareViaSecureLink = state.canShareViaSecureLink,
             canManageAccess = state.canManageAccess,

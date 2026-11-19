@@ -83,6 +83,7 @@ fun PassApp(
         onLocalInAppMessageEventConsumed = appViewModel::clearLocalInAppMessageEvent,
         onNotificationPermissionChanged = appViewModel::onNotificationPermissionChanged,
         onNotificationPermissionDenied = appViewModel::onNotificationPermissionDenied,
-        supportPayment = supportPayment
+        supportPayment = supportPayment,
+        resolveUpgradeAction = appViewModel::awaitUpgradeAction
     )
 }

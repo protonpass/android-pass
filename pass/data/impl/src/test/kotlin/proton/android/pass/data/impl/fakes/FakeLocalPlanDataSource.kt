@@ -24,10 +24,18 @@ import proton.android.pass.data.impl.db.entities.PlanEntity
 import proton.android.pass.data.impl.local.LocalPlanDataSource
 import proton.android.pass.domain.UserId
 
-class FakeLocalPlanDataSource : LocalPlanDataSource {
+internal class FakeLocalPlanDataSource(
+    private val database: FakePassDatabase? = null
+) : LocalPlanDataSource {
 
     private val planFlow = testFlow<PlanEntity?>()
     private var storePlanResult: Result<Unit> = Result.success(Unit)
+
+    var lastStoredPlan: PlanEntity? = null
+        private set
+
+    var wasStoredInTransaction: Boolean = false
+        private set
 
     fun emitPlan(planEntity: PlanEntity?) {
         planFlow.tryEmit(planEntity)
@@ -41,5 +49,7 @@ class FakeLocalPlanDataSource : LocalPlanDataSource {
 
     override suspend fun storePlan(planEntity: PlanEntity) {
         storePlanResult.getOrThrow()
+        wasStoredInTransaction = database?.isInTransaction == true
+        lastStoredPlan = planEntity
     }
 }

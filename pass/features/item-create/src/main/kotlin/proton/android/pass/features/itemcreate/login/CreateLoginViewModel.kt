@@ -81,6 +81,7 @@ import proton.android.pass.data.api.usecases.popularservices.GetPopularServices
 import proton.android.pass.data.api.usecases.popularservices.PopularService
 import proton.android.pass.data.api.usecases.ObserveCurrentUser
 import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.ObserveVaultsWithItemCount
 import proton.android.pass.data.api.usecases.attachments.LinkAttachmentsToItem
 import proton.android.pass.data.api.usecases.capabilities.CanCreateAlias
@@ -169,6 +170,7 @@ class CreateLoginViewModel @Inject constructor(
     totpManager: TotpManager,
     observeCurrentUser: ObserveCurrentUser,
     observeUpgradeInfo: ObserveUpgradeInfo,
+    observeUserAccessData: ObserveUserAccessData,
     observeVaults: ObserveVaultsWithItemCount,
     observeDefaultVault: ObserveDefaultVault,
     emailValidator: EmailValidator,
@@ -194,6 +196,7 @@ class CreateLoginViewModel @Inject constructor(
     totpManager = totpManager,
     observeCurrentUser = observeCurrentUser,
     observeUpgradeInfo = observeUpgradeInfo,
+    observeUserAccessData = observeUserAccessData,
     draftRepository = draftRepository,
     encryptionContextProvider = encryptionContextProvider,
     passwordScorer = passwordScorer,

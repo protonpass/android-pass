@@ -46,6 +46,7 @@ import proton.android.pass.composecomponents.impl.buttons.Button
 import proton.android.pass.composecomponents.impl.icon.Icon
 import proton.android.pass.composecomponents.impl.image.Image
 import proton.android.pass.composecomponents.impl.text.Text
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.features.attachments.R
 import proton.android.pass.features.attachments.storagefull.presentation.StorageFullState
 import me.proton.core.presentation.R as CoreR
@@ -76,17 +77,22 @@ fun StorageFullContent(
         }
 
         Text.Headline(stringResource(R.string.storage_full_title))
-        Text.Body1Weak(stringResource(R.string.storage_full_body))
-        Button.Circular(
-            modifier = Modifier
-                .padding(horizontal = Spacing.medium)
-                .fillMaxWidth(),
-            color = PassTheme.colors.interactionNormMajor2,
-            contentPadding = PaddingValues(Spacing.mediumSmall),
-            elevation = ButtonDefaults.elevation(0.dp),
-            onClick = { onClick() }
-        ) {
-            Text.Body1Regular(stringResource(R.string.storage_full_upgrade))
+        val isMember = state is StorageFullState.Success && state.upsellAudience == UpsellAudience.Member
+        if (isMember) {
+            Text.Body1Weak(stringResource(R.string.storage_full_contact_admin))
+        } else {
+            Text.Body1Weak(stringResource(R.string.storage_full_body))
+            Button.Circular(
+                modifier = Modifier
+                    .padding(horizontal = Spacing.medium)
+                    .fillMaxWidth(),
+                color = PassTheme.colors.interactionNormMajor2,
+                contentPadding = PaddingValues(Spacing.mediumSmall),
+                elevation = ButtonDefaults.elevation(0.dp),
+                onClick = { onClick() }
+            ) {
+                Text.Body1Regular(stringResource(R.string.storage_full_upgrade))
+            }
         }
     }
 }

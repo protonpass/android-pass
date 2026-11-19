@@ -22,18 +22,27 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import proton.android.pass.common.api.AppDispatchers
 import proton.android.pass.common.api.removeAccents
 import proton.android.pass.commonui.api.toUiModel
 import proton.android.pass.crypto.api.context.EncryptionContextProvider
+import proton.android.pass.data.api.usecases.GetUserPlan
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.items.ObserveMonitoredItems
 import proton.android.pass.data.api.usecases.vaults.ObserveVaultsGroupedByShareId
 import proton.android.pass.domain.Item
+import proton.android.pass.domain.features.FeatureAccess
+import proton.android.pass.domain.features.PaidFeature
+import proton.android.pass.domain.features.resolveFeatureAccess
 import proton.android.pass.features.security.center.PassMonitorDisplayReusedPasswords
 import proton.android.pass.preferences.UserPreferencesRepository
 import proton.android.pass.preferences.value
@@ -47,21 +56,34 @@ class SecurityCenterReusedPassViewModel @Inject constructor(
     observeVaultsGroupedByShareId: ObserveVaultsGroupedByShareId,
     repeatedPasswordChecker: RepeatedPasswordChecker,
     userPreferencesRepository: UserPreferencesRepository,
+    observeUserAccessData: ObserveUserAccessData,
+    getUserPlan: GetUserPlan,
     telemetryManager: TelemetryManager,
     private val appDispatchers: AppDispatchers,
     private val encryptionContextProvider: EncryptionContextProvider
 ) : ViewModel() {
 
+    private val eventFlow: MutableStateFlow<SecurityCenterReusedPassEvent> =
+        MutableStateFlow(SecurityCenterReusedPassEvent.Idle)
+
     init {
         telemetryManager.sendEvent(PassMonitorDisplayReusedPasswords)
+        viewModelScope.launch {
+            combine(getUserPlan(), observeUserAccessData()) { plan, access ->
+                resolveFeatureAccess(PaidFeature.ReusedPasswords, plan, access) == FeatureAccess.Allowed
+            }
+                .filter { hasAccess -> !hasAccess }
+                .collect { eventFlow.update { SecurityCenterReusedPassEvent.OnUpsell } }
+        }
     }
 
     internal val state: StateFlow<SecurityCenterReusedPassState> =
         combine(
             observeMonitoredItems(includeHiddenVaults = false),
             userPreferencesRepository.getUseFaviconsPreference(),
-            observeVaultsGroupedByShareId(includeHidden = false)
-        ) { monitoredItems, useFavIconsPreference, groupedVaults ->
+            observeVaultsGroupedByShareId(includeHidden = false),
+            eventFlow
+        ) { monitoredItems, useFavIconsPreference, groupedVaults, event ->
 
             val reusedPasswords = repeatedPasswordChecker(monitoredItems)
 
@@ -75,13 +97,18 @@ class SecurityCenterReusedPassViewModel @Inject constructor(
                 }.toPersistentList(),
                 isLoading = false,
                 canLoadExternalImages = useFavIconsPreference.value(),
-                groupedVaults = groupedVaults
+                groupedVaults = groupedVaults,
+                event = event
             )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
             initialValue = SecurityCenterReusedPassState.Initial
         )
+
+    internal fun consumeEvent(event: SecurityCenterReusedPassEvent) {
+        eventFlow.compareAndSet(event, SecurityCenterReusedPassEvent.Idle)
+    }
 
     private suspend fun List<Item>.toUiModels() = withContext(appDispatchers.default) {
         encryptionContextProvider.withEncryptionContext {

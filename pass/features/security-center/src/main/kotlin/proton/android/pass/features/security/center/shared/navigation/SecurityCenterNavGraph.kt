@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavGraphBuilder
 import me.proton.core.compose.navigation.requireArguments
 import proton.android.pass.domain.breach.BreachEmailId
+import proton.android.pass.domain.features.PaidFeature
 import proton.android.pass.features.security.center.addressoptions.navigation.SecurityCenterAddressOptionsNavDestination
 import proton.android.pass.features.security.center.addressoptions.navigation.SecurityCenterAliasAddressOptionsNavItem
 import proton.android.pass.features.security.center.addressoptions.navigation.SecurityCenterCustomAddressOptionsNavItem
@@ -44,6 +45,7 @@ import proton.android.pass.features.security.center.customemail.ui.SecurityCente
 import proton.android.pass.features.security.center.darkweb.navigation.CustomEmailOptionsNavDestination
 import proton.android.pass.features.security.center.darkweb.navigation.CustomEmailOptionsNavItem
 import proton.android.pass.features.security.center.darkweb.navigation.DarkWebCannotAddCustomEmailNavItem
+import proton.android.pass.features.security.center.darkweb.navigation.DarkWebCannotAddCustomEmailTextNavArgId
 import proton.android.pass.features.security.center.darkweb.navigation.DarkWebMonitorNavDestination
 import proton.android.pass.features.security.center.darkweb.navigation.DarkWebMonitorNavItem
 import proton.android.pass.features.security.center.darkweb.navigation.help.DarkWebHelpNavItem
@@ -182,6 +184,11 @@ fun NavGraphBuilder.securityCenterNavGraph(onNavigated: (SecurityCenterNavDestin
                     )
 
                     SecurityCenterReusedPassDestination.Empty -> SecurityCenterNavDestination.Empty
+
+                    SecurityCenterReusedPassDestination.Upsell -> {
+                        onNavigated(SecurityCenterNavDestination.Back(force = true))
+                        SecurityCenterNavDestination.Upsell(PaidFeature.ReusedPasswords)
+                    }
                 }.also(onNavigated)
             }
         )
@@ -226,6 +233,10 @@ fun NavGraphBuilder.securityCenterNavGraph(onNavigated: (SecurityCenterNavDestin
                     )
 
                     DarkWebMonitorNavDestination.Back -> onNavigated(SecurityCenterNavDestination.Back())
+                    DarkWebMonitorNavDestination.Upsell -> {
+                        onNavigated(SecurityCenterNavDestination.Back(force = true))
+                        onNavigated(SecurityCenterNavDestination.Upsell(PaidFeature.DarkWebMonitoring))
+                    }
                     is DarkWebMonitorNavDestination.VerifyEmail -> onNavigated(
                         SecurityCenterNavDestination.VerifyEmail(
                             id = destination.id,
@@ -267,8 +278,8 @@ fun NavGraphBuilder.securityCenterNavGraph(onNavigated: (SecurityCenterNavDestin
                         )
                     )
 
-                    DarkWebMonitorNavDestination.CannotAddCustomEmails ->
-                        onNavigated(SecurityCenterNavDestination.CannotAddCustomEmails)
+                    is DarkWebMonitorNavDestination.CannotAddCustomEmails ->
+                        onNavigated(SecurityCenterNavDestination.CannotAddCustomEmails(destination.textResId))
                 }
             }
         )
@@ -439,8 +450,9 @@ fun NavGraphBuilder.securityCenterNavGraph(onNavigated: (SecurityCenterNavDestin
         )
     }
 
-    dialog(DarkWebCannotAddCustomEmailNavItem) {
+    dialog(DarkWebCannotAddCustomEmailNavItem) { navBackStackEntry ->
         CannotAddCustomEmailsDialog(
+            textResId = navBackStackEntry.requireArguments().getInt(DarkWebCannotAddCustomEmailTextNavArgId.key),
             onDismiss = { onNavigated(SecurityCenterNavDestination.Back()) }
         )
     }

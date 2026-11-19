@@ -104,6 +104,7 @@ import proton.android.pass.test.HiltComponentActivity
 import proton.android.pass.test.TestConstants
 import proton.android.pass.test.domain.ItemTestFactory
 import proton.android.pass.test.domain.UserTestFactory
+import proton.android.pass.test.domain.UserAccessDataTestFactory
 import proton.android.pass.test.waitUntilExists
 import proton.android.pass.test.writeTextAndWait
 import proton.android.pass.totp.api.TotpSpec
@@ -179,7 +180,7 @@ class CreateLoginScreenTest {
         )
         totpManager.setParseResult(Result.success(totpSpec))
         observeVaults.sendResult(Result.success(listOf(TEST_VAULT)))
-        observeUserAccessData.sendValue(null)
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create())
     }
 
 

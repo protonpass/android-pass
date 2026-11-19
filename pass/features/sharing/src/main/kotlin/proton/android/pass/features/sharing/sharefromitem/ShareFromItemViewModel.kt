@@ -40,7 +40,7 @@ import proton.android.pass.commonui.api.require
 import proton.android.pass.data.api.repositories.BulkMoveToVaultRepository
 import proton.android.pass.data.api.repositories.ParentContainer
 import proton.android.pass.data.api.usecases.GetItemById
-import proton.android.pass.data.api.usecases.GetUserPlan
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.capabilities.CanCreateSecureLink
 import proton.android.pass.data.api.usecases.organization.ObserveOrganizationSettings
 import proton.android.pass.data.api.usecases.shares.ObserveShare
@@ -56,7 +56,7 @@ import javax.inject.Inject
 class ShareFromItemViewModel @Inject constructor(
     private val bulkMoveToVaultRepository: BulkMoveToVaultRepository,
     savedStateHandleProvider: SavedStateHandleProvider,
-    getUserPlan: GetUserPlan,
+    observeUserAccessData: ObserveUserAccessData,
     private val getItemById: GetItemById,
     observeShare: ObserveShare,
     observeOrganizationSettings: ObserveOrganizationSettings,
@@ -84,16 +84,17 @@ class ShareFromItemViewModel @Inject constructor(
 
     internal val stateFlow: StateFlow<ShareFromItemUiState> = combineN(
         navEventState,
-        getUserPlan().map { it.isPaidPlan },
+        observeUserAccessData().map { it?.itemSharing == true },
         itemFlow,
         observeShare(shareId = shareId),
         observeOrganizationSettings(),
         canCreateSecureLink()
-    ) { event, canUsePaidFeatures, item, share, organizationSettings, canCreateSecureLinks ->
+    ) { event, isItemSharingEnabled, item, share, organizationSettings, canCreateSecureLinks ->
 
         val isItemSharingAllowed = when (val settings = organizationSettings.value()) {
-            OrganizationSettings.NotAnOrganization -> canUsePaidFeatures
-            is OrganizationSettings.Organization -> settings.sharingPolicy.canShareItems
+            OrganizationSettings.NotAnOrganization -> isItemSharingEnabled
+            is OrganizationSettings.Organization ->
+                isItemSharingEnabled && settings.sharingPolicy.canShareItems
             null -> false
         }
 
@@ -101,7 +102,6 @@ class ShareFromItemViewModel @Inject constructor(
             shareId = shareId,
             itemId = itemId,
             event = event,
-            canUsePaidFeatures = canUsePaidFeatures,
             itemOption = item?.some() ?: None,
             shareOption = share.some(),
             isItemSharingAllowed = isItemSharingAllowed,

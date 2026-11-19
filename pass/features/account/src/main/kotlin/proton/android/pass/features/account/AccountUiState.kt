@@ -58,7 +58,9 @@ data class AccountUiState(
     val showSubscriptionButton: Boolean,
     val showExtraPasswordButton: Boolean,
     val isExtraPasswordEnabled: Boolean,
-    val registeredSecurityKeys: List<SecurityKey>?
+    val registeredSecurityKeys: List<SecurityKey>?,
+    val showContactAdmin: Boolean = false,
+    val showAdminUpgrade: Boolean = false
 ) {
     companion object {
         val Initial = AccountUiState(

@@ -19,6 +19,7 @@
 package proton.android.pass.autofill.ui.autofill
 
 import androidx.compose.runtime.Immutable
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.autofill.entities.AutofillAppState
 import proton.android.pass.autofill.entities.AutofillItem
 import proton.android.pass.common.api.Option
@@ -34,7 +35,8 @@ internal sealed interface AutofillUiState {
         val copyTotpToClipboardPreference: Boolean,
         val selectedAutofillItem: Option<AutofillItem>,
         val supportPayment: Boolean,
-        val canShowWarningReloadApp: Boolean
+        val canShowWarningReloadApp: Boolean,
+        val upgradeAction: UpgradeAction = UpgradeAction.InApp
     ) : AutofillUiState
 
     @Immutable

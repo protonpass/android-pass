@@ -18,12 +18,15 @@
 
 package proton.android.pass.features.attachments.storagefull.presentation
 
+import proton.android.pass.data.api.usecases.UpsellAudience
+
 sealed interface StorageFullState {
     data object Loading : StorageFullState
     data class Success(
         val used: Long,
         val quota: Long,
-        val canUpgrade: Boolean = false
+        val canUpgrade: Boolean = false,
+        val upsellAudience: UpsellAudience = UpsellAudience.None
     ) : StorageFullState
 }
 

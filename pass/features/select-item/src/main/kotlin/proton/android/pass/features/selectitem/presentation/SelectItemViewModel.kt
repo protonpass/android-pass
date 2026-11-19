@@ -628,7 +628,7 @@ class SelectItemViewModel @Inject constructor(
             }
         }
 
-        val canUpgrade = upgradeInfo.getOrNull()?.isUpgradeAvailable == true
+        val canUpgrade = upgradeInfo.getOrNull()?.hasUpgradePath == true
         val hasVaults = shares.values.any { it.isNotEmpty() }
         val showCreateButton = selectItemState.map { it.showCreateButton }.value() == true
         val isPasswordCredential =

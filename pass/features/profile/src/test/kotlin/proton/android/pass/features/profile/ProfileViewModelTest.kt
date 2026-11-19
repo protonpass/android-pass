@@ -35,6 +35,7 @@ import proton.android.pass.biometry.FakeBiometryManager
 import proton.android.pass.clipboard.fakes.FakeClipboardManager
 import proton.android.pass.data.api.ItemCountSummary
 import proton.android.pass.data.api.usecases.SetAppLockType
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.data.fakes.usecases.FakeCanCreateAlias
 import proton.android.pass.data.api.repositories.ItemSyncStatus
 import proton.android.pass.data.api.repositories.SyncMode
@@ -54,6 +55,9 @@ import proton.android.pass.domain.ForceLockSeconds
 import proton.android.pass.domain.OrganizationSettings
 import proton.android.pass.domain.UserId
 import proton.android.pass.domain.OrganizationShareMode
+import proton.android.pass.domain.Plan
+import proton.android.pass.domain.PlanLimit
+import proton.android.pass.domain.PlanType
 import proton.android.pass.domain.organizations.OrganizationAliasMode
 import proton.android.pass.domain.organizations.OrganizationItemShareMode
 import proton.android.pass.domain.organizations.OrganizationPasswordPolicy
@@ -71,6 +75,7 @@ import proton.android.pass.preferences.FakePreferenceRepository
 import proton.android.pass.preferences.UserPreferencesRepository
 import proton.android.pass.searchoptions.fakes.FakeHomeSearchOptionsRepository
 import proton.android.pass.test.MainDispatcherRule
+import proton.android.pass.test.domain.UserAccessDataTestFactory
 
 class ProfileViewModelTest {
 
@@ -84,6 +89,8 @@ class ProfileViewModelTest {
     private lateinit var observeEnforcedLock: FakeObserveAnyAccountHasEnforcedLock
     private lateinit var performSync: FakePerformSync
     private lateinit var itemSyncStatusRepository: FakeItemSyncStatusRepository
+    private lateinit var observeUpgradeInfo: FakeObserveUpgradeInfo
+    private lateinit var observeUserAccessData: FakeObserveUserAccessData
     private lateinit var viewModel: ProfileViewModel
 
     @Before
@@ -95,11 +102,12 @@ class ProfileViewModelTest {
         pendingAppLockChangeHolder = PendingAppLockChangeHolder()
         setAppLockType = RecordingSetAppLockType(preferenceRepository)
         observeEnforcedLock = FakeObserveAnyAccountHasEnforcedLock()
+        observeUpgradeInfo = FakeObserveUpgradeInfo()
         val observeItemCount = FakeObserveItemCount().apply {
             sendResult(Result.success(EMPTY_ITEM_COUNT))
         }
         val observeMFACount = FakeObserveMFACount().apply { emitResult(0) }
-        val observeUserAccessData = FakeObserveUserAccessData().apply { sendValue(null) }
+        observeUserAccessData = FakeObserveUserAccessData().apply { sendValue(null) }
         viewModel = ProfileViewModel(
             userPreferencesRepository = preferenceRepository,
             autofillManager = FakeAutofillManager(),
@@ -119,7 +127,7 @@ class ProfileViewModelTest {
             observePrimaryAccount = FakeObservePrimaryAccount(),
             observeItemCount = observeItemCount,
             observeMFACount = observeMFACount,
-            observeUpgradeInfo = FakeObserveUpgradeInfo(),
+            observeUpgradeInfo = observeUpgradeInfo,
             observeAnyAccountHasEnforcedLock = observeEnforcedLock,
             observeSecureLinksCount = FakeObserveSecureLinksCount(),
             observeUserAccessData = observeUserAccessData,
@@ -333,6 +341,98 @@ class ProfileViewModelTest {
         assertThat(setAppLockType.invoked).isEmpty()
     }
 
+    @Test
+    fun `paid basic plan with admin audience shows plan star and upgrade with limits`() = runTest {
+        givenBasicPlan(UpsellAudience.Admin)
+
+        val uiState = viewModel.state.first { it.showUpgradeButton }
+
+        assertThat(uiState.accountType).isInstanceOf(PlanInfo.Unlimited::class.java)
+        assertThat(uiState.itemSummaryUiState.aliasLimit).isEqualTo(BASIC_ALIAS_LIMIT)
+    }
+
+    @Test
+    fun `paid basic plan with member audience shows plan star and upgrade with limits`() = runTest {
+        givenBasicPlan(UpsellAudience.Member)
+
+        val uiState = viewModel.state.first { it.showUpgradeButton }
+
+        assertThat(uiState.accountType).isInstanceOf(PlanInfo.Unlimited::class.java)
+        assertThat(uiState.itemSummaryUiState.aliasLimit).isEqualTo(BASIC_ALIAS_LIMIT)
+    }
+
+    @Test
+    fun `free plan hides the plan star`() = runTest {
+        observeUpgradeInfo.setResult(
+            FakeObserveUpgradeInfo.DEFAULT.copy(
+                isUpgradeAvailable = true,
+                plan = Plan(
+                    planType = PlanType.Free("free", "Proton Free"),
+                    vaultLimit = PlanLimit.Limited(1),
+                    aliasLimit = PlanLimit.Limited(BASIC_ALIAS_LIMIT),
+                    totpLimit = PlanLimit.Limited(3),
+                    updatedAt = 0,
+                    hideUpgrade = false
+                )
+            )
+        )
+
+        val uiState = viewModel.state.first { it.showUpgradeButton }
+
+        assertThat(uiState.accountType).isEqualTo(PlanInfo.Hide)
+    }
+
+    @Test
+    fun `paid plan without audience keeps unlimited label and no upgrade`() = runTest {
+        givenBasicPlan(UpsellAudience.None, planName = "pass2023", displayName = "Pass Plus")
+
+        val uiState = viewModel.state.first { it.accountType is PlanInfo.Unlimited }
+
+        assertThat(uiState.showUpgradeButton).isFalse()
+        assertThat(uiState.itemSummaryUiState.aliasLimit).isNull()
+    }
+
+    @Test
+    fun `secure links entry is unlocked for a Basic plan that allows public links`() = runTest {
+        givenBasicPlan(UpsellAudience.Admin)
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.basic(publicLinkCreationAllowed = true))
+
+        val uiState = viewModel.state.first { it.showUpgradeButton }
+
+        assertThat(uiState.secureLinksLocked).isFalse()
+    }
+
+    @Test
+    fun `secure links entry is locked when the backend disallows public links`() = runTest {
+        givenBasicPlan(UpsellAudience.Admin)
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.basic(publicLinkCreationAllowed = false))
+
+        val uiState = viewModel.state.first { it.showUpgradeButton && it.secureLinksLocked }
+
+        assertThat(uiState.secureLinksLocked).isTrue()
+    }
+
+    private fun givenBasicPlan(
+        audience: UpsellAudience,
+        planName: String = "passbasic2026",
+        displayName: String = "Pass Basic"
+    ) {
+        observeUpgradeInfo.setResult(
+            FakeObserveUpgradeInfo.DEFAULT.copy(
+                isUpgradeAvailable = false,
+                upsellAudience = audience,
+                plan = Plan(
+                    planType = PlanType.Paid.Plus(name = planName, displayName = displayName),
+                    vaultLimit = PlanLimit.Limited(1),
+                    aliasLimit = PlanLimit.Limited(BASIC_ALIAS_LIMIT),
+                    totpLimit = PlanLimit.Unlimited,
+                    updatedAt = 0,
+                    hideUpgrade = true
+                )
+            )
+        )
+    }
+
     private fun givenBiometricLock(systemLock: BiometricSystemLockPreference, biometricsOnly: Boolean) {
         preferenceRepository.setAppLockTypePreference(AppLockTypePreference.Biometrics)
         preferenceRepository.setBiometricSystemLockPreference(systemLock)
@@ -348,6 +448,7 @@ class ProfileViewModelTest {
         preferenceRepository.getBiometricSystemLockPreference().first()
 
     private companion object {
+        const val BASIC_ALIAS_LIMIT = 10
         val EMPTY_ITEM_COUNT = ItemCountSummary(
             login = 0,
             loginWithMFA = 0,

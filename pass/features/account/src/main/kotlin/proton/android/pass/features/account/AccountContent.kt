@@ -56,7 +56,15 @@ internal fun AccountContent(
                         UpgradeButton(
                             modifier = Modifier
                                 .testTag(AccountContentTestTag.UPGRADE),
-                            onUpgradeClick = { onEvent(AccountContentEvent.Upgrade) }
+                            onUpgradeClick = {
+                                onEvent(
+                                    if (state.showAdminUpgrade) {
+                                        AccountContentEvent.AdminUpgrade
+                                    } else {
+                                        AccountContentEvent.Upgrade
+                                    }
+                                )
+                            }
                         )
                     }
                 },

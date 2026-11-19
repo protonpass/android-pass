@@ -52,6 +52,7 @@ import proton.android.pass.data.api.usecases.CanDisplayTotp
 import proton.android.pass.data.api.usecases.GetItemByAliasEmail
 import proton.android.pass.data.api.usecases.GetItemById
 import proton.android.pass.data.api.usecases.GetUserPlan
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.compromisedpassword.ObserveCompromisedPasswords
 import proton.android.pass.data.api.usecases.folders.GetFolderHierarchy
 import proton.android.pass.data.api.usecases.items.UpdateItemFlag
@@ -75,6 +76,9 @@ import proton.android.pass.domain.TotpState
 import proton.android.pass.domain.UserId
 import proton.android.pass.domain.attachments.Attachment
 import proton.android.pass.domain.entity.PackageInfo
+import proton.android.pass.domain.features.FeatureAccess
+import proton.android.pass.domain.features.PaidFeature
+import proton.android.pass.domain.features.resolveFeatureAccess
 import proton.android.pass.domain.hasSkippedMonitorChecks
 import proton.android.pass.domain.isCheckSkipped
 import proton.android.pass.features.item.details.detail.navigation.ItemDetailScopeNavArgId
@@ -116,6 +120,7 @@ class LoginItemDetailsHandlerObserverImpl @Inject constructor(
     private val getItemByAliasEmail: GetItemByAliasEmail,
     private val getItemById: GetItemById,
     private val getUserPlan: GetUserPlan,
+    private val observeUserAccessData: ObserveUserAccessData,
     private val updateItemFlag: UpdateItemFlag,
     private val snackbarDispatcher: SnackbarDispatcher
 ) : ItemDetailsHandlerObserver<ItemContents.Login, ItemDetailsFieldType.LoginItemAction>(
@@ -208,12 +213,13 @@ class LoginItemDetailsHandlerObserverImpl @Inject constructor(
 
         return combine(
             observeCompromisedPasswords(userId, item.shareId, item.id),
-            getUserPlan(),
+            combine(getUserPlan(), observeUserAccessData(), ::Pair),
             pendingMonitorChecksFlow,
             observeItemFlags(userId = userId, item = item),
             perCheckExclusionEnabledFlow
-        ) { isItemCompromised, userPlan, pendingChecks, itemFlags,
+        ) { isItemCompromised, planAndAccess, pendingChecks, itemFlags,
             isPerCheckExclusionEnabled ->
+            val (userPlan, accessData) = planAndAccess
             sendTelemetry(scope)
             val isFullyExcluded = itemFlags.hasSkippedHealthCheck() && !itemFlags.hasSkippedMonitorChecks()
             fun isCheckExcluded(hasSkippedCheck: Boolean): Boolean = if (isPerCheckExclusionEnabled) {
@@ -266,7 +272,10 @@ class LoginItemDetailsHandlerObserverImpl @Inject constructor(
                 canEdit = canEdit,
                 pendingChecks = pendingChecks,
                 isPerCheckExclusionEnabled = isPerCheckExclusionEnabled
-            ).applyCompromisedPasswordGating(userPlan.isPaidPlan)
+            ).applyCompromisedPasswordGating(
+                resolveFeatureAccess(PaidFeature.CompromisedPasswords, userPlan, accessData) ==
+                    FeatureAccess.Allowed
+            )
         }
     }
 

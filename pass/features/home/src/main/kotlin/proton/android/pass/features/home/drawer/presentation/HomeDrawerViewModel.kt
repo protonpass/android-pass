@@ -45,6 +45,7 @@ import proton.android.pass.data.api.usecases.ObserveCurrentUser
 import proton.android.pass.data.api.usecases.ObserveItemCount
 import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
 import proton.android.pass.data.api.usecases.ObserveVaultsWithItemCount
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.data.api.usecases.capabilities.CanCreateFolder
 import proton.android.pass.data.api.usecases.capabilities.CanCreateVault
 import proton.android.pass.data.api.usecases.capabilities.CanOrganiseVaults
@@ -123,7 +124,7 @@ class HomeDrawerViewModel @Inject constructor(
 
     private val folderCapabilitiesFlow: Flow<FolderCapabilities> = combine(
         vaultShareKeysFlow,
-        observeUpgradeInfo().map { it.isUpgradeAvailable }
+        observeUpgradeInfo().map { it.hasUpgradePath }
     ) { keys, isUpgradeAvailable ->
         keys to isUpgradeAvailable
     }.flatMapLatest { (keys, isUpgradeAvailable) ->
@@ -178,7 +179,8 @@ class HomeDrawerViewModel @Inject constructor(
             canOrganiseVaults = canOrganiseVaults,
             vaultSelectionOption = vaultSelectionOption,
             itemCountSummaryOption = itemCountSummaryOption,
-            isUpgradeAvailable = upgradeInfo.getOrNull()?.isUpgradeAvailable ?: false
+            isUpgradeAvailable = upgradeInfo.getOrNull()?.hasUpgradePath ?: false,
+            isInAppUpgrade = upgradeInfo.getOrNull()?.upgradeAction == UpgradeAction.InApp
         )
     }.stateIn(
         scope = viewModelScope,
@@ -217,7 +219,8 @@ class HomeDrawerViewModel @Inject constructor(
         canOrganiseVaults: Boolean,
         vaultSelectionOption: VaultSelectionOption,
         itemCountSummaryOption: Some<ItemCountSummary>,
-        isUpgradeAvailable: Boolean
+        isUpgradeAvailable: Boolean,
+        isInAppUpgrade: Boolean
     ): HomeDrawerState = HomeDrawerState(
         vaultShares = vaultsWithFolders.vaultShares,
         vaultFolders = vaultsWithFolders.vaultFolders,
@@ -229,7 +232,8 @@ class HomeDrawerViewModel @Inject constructor(
         canOrganiseVaults = canOrganiseVaults,
         vaultSelectionOption = vaultSelectionOption,
         itemCountSummaryOption = itemCountSummaryOption,
-        needsToUpgrade = isUpgradeAvailable
+        needsToUpgrade = isUpgradeAvailable,
+        isInAppUpgrade = isInAppUpgrade
     )
 
     private fun observeVaultFolders(

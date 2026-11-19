@@ -24,11 +24,14 @@ import kotlinx.collections.immutable.persistentListOf
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Option
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
+import proton.android.pass.domain.CustomEmailLimit
 import proton.android.pass.domain.breach.CustomEmailId
 import proton.android.pass.features.security.center.shared.presentation.EmailBreachUiState
 
 internal sealed interface DarkWebEvent {
     data object Idle : DarkWebEvent
+
+    data object OnUpsell : DarkWebEvent
 
     data class OnVerifyCustomEmail(
         val email: String,
@@ -132,6 +135,7 @@ internal data class DarkWebUiState(
     internal val darkWebStatus: DarkWebStatus,
     internal val lastCheckTime: Option<String>,
     internal val canAddCustomEmails: Boolean,
+    internal val customEmailLimit: CustomEmailLimit,
     internal val event: DarkWebEvent
 ) {
 
@@ -144,6 +148,7 @@ internal data class DarkWebUiState(
             darkWebStatus = DarkWebStatus.Loading,
             lastCheckTime = None,
             canAddCustomEmails = false,
+            customEmailLimit = CustomEmailLimit.Limited(0),
             event = DarkWebEvent.Idle
         )
 

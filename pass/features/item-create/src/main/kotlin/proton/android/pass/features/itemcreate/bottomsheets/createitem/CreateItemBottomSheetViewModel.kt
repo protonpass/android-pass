@@ -126,7 +126,7 @@ class CreateItemBottomSheetViewModel @Inject constructor(
             folderId = folderId,
             mode = mode,
             createItemAliasUIState = CreateItemAliasUIState(
-                canUpgrade = upgradeInfo.isUpgradeAvailable,
+                canUpgrade = upgradeInfo.hasUpgradePath,
                 aliasCount = upgradeInfo.totalAlias,
                 aliasLimit = upgradeInfo.plan.aliasLimit.limitOrNull() ?: 0
             ),

@@ -92,6 +92,7 @@ import proton.android.pass.features.searchoptions.SearchOptionsBottomsheetNavIte
 import proton.android.pass.features.searchoptions.SortingBottomsheetNavItem
 import proton.android.pass.features.security.center.home.navigation.SecurityCenterHomeNavItem
 import proton.android.pass.features.sl.sync.settings.navigation.SimpleLoginSyncSettingsNavItem
+import proton.android.pass.features.upsell.v1.navigation.UpsellNavItem
 import proton.android.pass.features.upsell.v2.navigation.UpsellV2NavItem
 import proton.android.pass.inappupdates.api.InAppUpdateState
 import proton.android.pass.log.api.PassLogger
@@ -100,6 +101,7 @@ import proton.android.pass.navigation.api.NavItem
 import proton.android.pass.navigation.api.rememberAppNavigator
 import proton.android.pass.navigation.api.rememberBottomSheetNavigator
 import proton.android.pass.network.api.NetworkStatus
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.notifications.api.SnackbarType
 import proton.android.pass.ui.internal.InternalDrawerState
 import proton.android.pass.ui.internal.InternalDrawerValue
@@ -129,10 +131,12 @@ fun PassAppContent(
     onNotificationPermissionDenied: () -> Unit,
     needsAuth: Boolean,
     forceReauth: Boolean,
-    supportPayment: Boolean
+    supportPayment: Boolean,
+    resolveUpgradeAction: suspend () -> UpgradeAction
 ) {
     val context = LocalContext.current
     val coroutineScope: CoroutineScope = rememberCoroutineScope()
+    val upgradeRouteLauncher = remember { UpgradeRouteLauncher() }
     val bottomSheetState = rememberModalBottomSheetState(
         initialValue = ModalBottomSheetValue.Hidden,
         skipHalfExpanded = true
@@ -153,6 +157,7 @@ fun PassAppContent(
 
     val scaffoldState = rememberScaffoldState()
     val passSnackbarHostState = rememberPassSnackbarHostState(scaffoldState.snackbarHostState)
+    val contactAdminMessage = stringResource(R.string.upgrade_contact_admin)
     val isSnackbarVisible by remember { derivedStateOf { scaffoldState.snackbarHostState.currentSnackbarData != null } }
     val bannerBottomPadding by animateDpAsState(
         targetValue = if (isSnackbarVisible) 72.dp else Spacing.medium,
@@ -358,21 +363,48 @@ fun PassAppContent(
                                         modifier = Modifier.fillMaxSize(),
                                         appNavigator = appNavigator,
                                         graph = {
+                                            val routeUpgrade: (onInApp: (UpgradeRoute) -> Unit) -> Unit = { onInApp ->
+                                                upgradeRouteLauncher.launch(coroutineScope) {
+                                                    val route = resolveUpgradeRoute(
+                                                        action = resolveUpgradeAction(),
+                                                        supportPayment = supportPayment
+                                                    )
+                                                    when (route) {
+                                                        UpgradeRoute.AdminWeb -> onNavigate(AppNavigation.AdminUpgrade)
+                                                        UpgradeRoute.ContactAdmin -> passSnackbarHostState.showSnackbar(
+                                                            message = contactAdminMessage,
+                                                            type = SnackbarType.NORM
+                                                        )
+
+                                                        else -> onInApp(route)
+                                                    }
+                                                }
+                                            }
                                             appGraph(
                                                 appNavigator = appNavigator,
                                                 onNavigate = {
                                                     when (it) {
-                                                        is AppNavigation.Upgrade -> {
-                                                            if (supportPayment) {
-                                                                appNavigator.navigate(
+                                                        is AppNavigation.Upgrade -> routeUpgrade { route ->
+                                                            when (route) {
+                                                                UpgradeRoute.InAppUpsell -> appNavigator.navigate(
                                                                     destination = UpsellV2NavItem,
                                                                     force = true,
                                                                     route = UpsellV2NavItem.createRoute(
                                                                         manualDisplay = true
                                                                     )
                                                                 )
-                                                            } else {
-                                                                onNavigate(it)
+
+                                                                else -> onNavigate(it)
+                                                            }
+                                                        }
+
+                                                        is AppNavigation.UpsellFeature -> {
+                                                            val paidFeature = it.paidFeature
+                                                            routeUpgrade {
+                                                                appNavigator.navigate(
+                                                                    destination = UpsellNavItem,
+                                                                    route = UpsellNavItem.createNavRoute(paidFeature)
+                                                                )
                                                             }
                                                         }
 

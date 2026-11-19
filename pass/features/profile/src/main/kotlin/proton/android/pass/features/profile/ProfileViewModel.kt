@@ -71,6 +71,7 @@ import proton.android.pass.data.api.usecases.PerformSync
 import proton.android.pass.data.api.usecases.SetAppLockType
 import proton.android.pass.data.api.usecases.SetPasswordOnlyLock
 import proton.android.pass.data.api.usecases.UpgradeInfo
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.data.api.usecases.capabilities.CanCreateAlias
 import proton.android.pass.data.api.usecases.organization.ObserveAnyAccountHasEnforcedLock
 import proton.android.pass.data.api.usecases.securelink.ObserveSecureLinksCount
@@ -212,7 +213,7 @@ class ProfileViewModel @Inject constructor(
     ) { itemCountResult, mfaCount, upgradeInfoResult ->
         val itemCount = itemCountResult.getOrNull()
         val upgradeInfo = upgradeInfoResult.getOrNull()
-        val isUpgradeAvailable = upgradeInfo?.isUpgradeAvailable ?: false
+        val isUpgradeAvailable = upgradeInfo?.hasUpgradePath ?: false
 
         val aliasLimit = if (isUpgradeAvailable) {
             upgradeInfo.plan.aliasLimit.limitOrNull()
@@ -298,10 +299,17 @@ class ProfileViewModel @Inject constructor(
     ) { userAccessData, upgradeInfo ->
         DataStorageState(
             shouldDisplay = userAccessData?.storageAllowed ?: false,
-            canUpgrade = upgradeInfo.getOrNull()?.isUpgradeAvailable ?: false,
+            canUpgrade = upgradeInfo.getOrNull()?.hasUpgradePath ?: false,
             used = userAccessData?.storageUsed ?: 0,
             quota = userAccessData?.storageQuota ?: 0
         )
+    }
+
+    private val secureLinksFlow = combine(
+        observeSecureLinksCount(),
+        observeUserAccessData()
+    ) { count, userAccessData ->
+        count to (userAccessData?.publicLinkCreationAllowed == false)
     }
 
     internal val state: StateFlow<ProfileUiState> = combineN(
@@ -311,13 +319,13 @@ class ProfileViewModel @Inject constructor(
         upgradeInfoFlow,
         eventFlow,
         passkeySupportFlow,
-        observeSecureLinksCount(),
+        secureLinksFlow,
         dataStorageStateFlow,
         accountsFlow,
         flowOf(appConfig.flavor.isQuest()),
         canCreateAlias()
     ) { appLockSectionState, autofillStatus, itemSummaryUiState, upgradeInfo, event,
-        passkey, secureLinksCount, dataStorage, accounts, isQuest, canCreateAliases ->
+        passkey, secureLinks, dataStorage, accounts, isQuest, canCreateAliases ->
 
         val (accountType, showUpgradeButton) = processUpgradeInfo(upgradeInfo)
         ProfileUiState(
@@ -329,7 +337,8 @@ class ProfileViewModel @Inject constructor(
             event = event,
             showUpgradeButton = showUpgradeButton,
             passkeySupport = passkey,
-            secureLinksCount = secureLinksCount,
+            secureLinksCount = secureLinks.first,
+            secureLinksLocked = secureLinks.second,
             canCreateAlias = canCreateAliases,
             accounts = accounts,
             dataStorageState = dataStorage,
@@ -356,13 +365,13 @@ class ProfileViewModel @Inject constructor(
         is LoadingResult.Success -> {
             val info = upgradeInfo.data
             when (val plan = info.plan.planType) {
-                is PlanType.Free -> PlanInfo.Hide to info.isUpgradeAvailable
+                is PlanType.Free -> PlanInfo.Hide to info.hasUpgradePath
                 is PlanType.Paid -> PlanInfo.Unlimited(
                     planName = plan.humanReadableName,
                     accountType = AccountType.Unlimited
-                ) to false
+                ) to (info.upsellAudience != UpsellAudience.None && info.hasUpgradePath)
 
-                is PlanType.Unknown -> PlanInfo.Hide to info.isUpgradeAvailable
+                is PlanType.Unknown -> PlanInfo.Hide to info.hasUpgradePath
             }
         }
     }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import proton.android.pass.common.api.AppDispatchers
+import proton.android.pass.data.api.repositories.UserAccessDataRepository
 import proton.android.pass.data.api.usecases.GetReadyAccounts
 import proton.android.pass.data.api.usecases.GetUserPlan
 import proton.android.pass.data.api.usecases.ItemTypeFilter
@@ -39,6 +40,7 @@ import proton.android.pass.domain.ItemFlag
 import proton.android.pass.domain.ItemState
 import proton.android.pass.domain.Share
 import proton.android.pass.domain.ShareSelection
+import proton.android.pass.domain.UserAccessData
 import proton.android.pass.domain.UserId
 import proton.android.pass.securitycenter.api.SecurityCheck
 import proton.android.pass.securitycenter.api.isCheckExcluded
@@ -49,6 +51,7 @@ import javax.inject.Inject
 
 class SendUserMonitorCredentialsReportImpl @Inject constructor(
     private val getReadyAccounts: GetReadyAccounts,
+    private val userAccessDataRepository: UserAccessDataRepository,
     private val getUserPlan: GetUserPlan,
     private val remoteOrganizationReportDataSource: RemoteOrganizationReportDataSource,
     private val repeatedPasswordChecker: RepeatedPasswordChecker,
@@ -64,9 +67,9 @@ class SendUserMonitorCredentialsReportImpl @Inject constructor(
         val accounts = getReadyAccounts()
         val reports = accounts
             .map { account ->
-                account.userId to getUserPlan(account.userId).first()
+                account.userId to userAccessDataRepository.observe(account.userId).first()
             }
-            .filter { (_, plan) -> plan.isBusinessPlan }
+            .filter { (userId, accessData) -> canSendReport(userId, accessData) }
             .associate { (userId, _) ->
                 val shares = observeAllShares(userId, includeHidden = true)
                     .map { it.filter(Share::isOwner).map(Share::id) }
@@ -107,6 +110,11 @@ class SendUserMonitorCredentialsReportImpl @Inject constructor(
                 remoteOrganizationReportDataSource.request(userId = userId, report = report)
             }
         )
+    }
+
+    private suspend fun canSendReport(userId: UserId, accessData: UserAccessData?): Boolean {
+        if (accessData == null) return false
+        return accessData.organizationUserReports ?: getUserPlan(userId).first().isBusinessPlan
     }
 
     private suspend fun countCompromisedPasswords(userId: UserId, monitoredItems: List<Item>): Int {

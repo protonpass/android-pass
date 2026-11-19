@@ -27,6 +27,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import proton.android.pass.data.api.ItemCountSummary
 import proton.android.pass.data.api.usecases.UpgradeInfo
+import proton.android.pass.data.api.usecases.UpsellAudience
+import proton.android.pass.data.fakes.repositories.FakeUserAccessDataRepository
 import proton.android.pass.data.fakes.usecases.FakeObserveCurrentUser
 import proton.android.pass.data.fakes.usecases.FakeObserveItemCount
 import proton.android.pass.data.fakes.usecases.FakeObserveMFACount
@@ -37,6 +39,7 @@ import proton.android.pass.domain.PlanLimit
 import proton.android.pass.domain.PlanType
 import proton.android.pass.domain.UserId
 import proton.android.pass.payments.fakes.FakePayments
+import proton.android.pass.test.domain.UserAccessDataTestFactory
 import proton.android.pass.test.domain.UserTestFactory
 import proton.android.pass.test.domain.plans.PlanTestFactory
 
@@ -236,6 +239,77 @@ class ObserveUpgradeInfoImplTest {
         }
     }
 
+    @Test
+    fun `basic admin gets audience without enabling consumer upgrade`() = runTest {
+        val userId = UserId("user-id")
+        val harness = ObserveUpgradeInfoHarness()
+        harness.emitPlan(userId, plusPlan().copy(hideUpgrade = true))
+        harness.userAccessDataRepository.sendValue(
+            UserAccessDataTestFactory.create(b2bUpsell = true, canManageSubscription = true)
+        )
+
+        val result = harness.instance(userId).first()
+
+        assertThat(result.isUpgradeAvailable).isFalse()
+        assertThat(result.upsellAudience).isEqualTo(UpsellAudience.Admin)
+    }
+
+    @Test
+    fun `basic member is directed to admin`() = runTest {
+        val userId = UserId("user-id")
+        val harness = ObserveUpgradeInfoHarness()
+        harness.emitPlan(userId, plusPlan().copy(hideUpgrade = true))
+        harness.userAccessDataRepository.sendValue(
+            UserAccessDataTestFactory.create(b2bUpsell = true, canManageSubscription = false)
+        )
+
+        val result = harness.instance(userId).first()
+
+        assertThat(result.isUpgradeAvailable).isFalse()
+        assertThat(result.upsellAudience).isEqualTo(UpsellAudience.Member)
+    }
+
+    @Test
+    fun `no upsell audience when b2b upsell is off`() = runTest {
+        val userId = UserId("user-id")
+        val harness = ObserveUpgradeInfoHarness()
+        harness.emitPlan(userId, plusPlan())
+        harness.userAccessDataRepository.sendValue(
+            UserAccessDataTestFactory.create(b2bUpsell = false, canManageSubscription = true)
+        )
+
+        val result = harness.instance(userId).first()
+
+        assertThat(result.isUpgradeAvailable).isFalse()
+        assertThat(result.upsellAudience).isEqualTo(UpsellAudience.None)
+    }
+
+    @Test
+    fun `no upsell audience when access data is missing`() = runTest {
+        val userId = UserId("user-id")
+        val harness = ObserveUpgradeInfoHarness()
+        harness.emitPlan(userId, plusPlan())
+        harness.userAccessDataRepository.sendValue(null)
+
+        val result = harness.instance(userId).first()
+
+        assertThat(result.upsellAudience).isEqualTo(UpsellAudience.None)
+    }
+
+    @Test
+    fun `no audience while plan is loading`() = runTest {
+        val userId = UserId("user-id")
+        val harness = ObserveUpgradeInfoHarness()
+        harness.emitPlan(userId, null)
+        harness.userAccessDataRepository.sendValue(
+            UserAccessDataTestFactory.create(b2bUpsell = true, canManageSubscription = true)
+        )
+
+        val result = harness.instance(userId).first()
+
+        assertThat(result.upsellAudience).isEqualTo(UpsellAudience.None)
+    }
+
     private class ObserveUpgradeInfoHarness {
         val payments = FakePayments()
         val observeCurrentUser = FakeObserveCurrentUser()
@@ -243,13 +317,15 @@ class ObserveUpgradeInfoImplTest {
         val observeItemCount = FakeObserveItemCount()
         val observeVaultCount = FakeObserveVaultCount()
         val planRepository = FakePlanRepository()
+        val userAccessDataRepository = FakeUserAccessDataRepository()
         private val instance = ObserveUpgradeInfoImpl(
             observeCurrentUser = observeCurrentUser,
             observeMFACount = observeMFACount,
             observeItemCount = observeItemCount,
             payments = payments,
             planRepository = planRepository,
-            observeVaultCount = observeVaultCount
+            observeVaultCount = observeVaultCount,
+            userAccessDataRepository = userAccessDataRepository
         )
 
         init {
@@ -257,6 +333,7 @@ class ObserveUpgradeInfoImplTest {
             observeMFACount.emitResult(0)
             observeItemCount.sendResult(Result.success(ItemCountSummary.Initial))
             observeVaultCount.emit(0)
+            userAccessDataRepository.sendValue(UserAccessDataTestFactory.create())
         }
 
         fun instance(userId: UserId? = null): Flow<UpgradeInfo> = instance.invoke(userId)

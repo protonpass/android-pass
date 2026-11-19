@@ -21,9 +21,15 @@ package proton.android.pass.features.security.center.home.presentation
 import androidx.compose.runtime.Stable
 import proton.android.pass.common.api.LoadingResult
 import proton.android.pass.domain.Item
+import proton.android.pass.domain.Plan
+import proton.android.pass.domain.PlanLimit
 import proton.android.pass.domain.PlanType
+import proton.android.pass.domain.UserAccessData
 import proton.android.pass.domain.breach.Breach
 import proton.android.pass.domain.breach.BreachDomainPeek
+import proton.android.pass.domain.features.FeatureAccess
+import proton.android.pass.domain.features.PaidFeature
+import proton.android.pass.domain.features.resolveFeatureAccess
 import proton.android.pass.securitycenter.api.CompromisedPasswordsResult
 import proton.android.pass.securitycenter.api.InsecurePasswordsResult
 import proton.android.pass.securitycenter.api.Missing2faResult
@@ -38,8 +44,15 @@ internal data class SecurityCenterHomeState(
     private val missing2faResult: LoadingResult<Missing2faResult>,
     private val compromisedPasswordsLoadingResult: LoadingResult<CompromisedPasswordsResult>,
     private val excludedLoginItemsLoadingResult: LoadingResult<List<Item>>,
-    private val planType: PlanType
+    private val plan: Plan,
+    private val accessData: UserAccessData?
 ) {
+
+    internal val monitorDarkWeb: Boolean = accessData?.monitorDarkWeb ?: false
+
+    internal val monitorInactive2FA: Boolean = accessData?.monitorInactive2FA ?: false
+
+    internal val monitorCompromisedPasswords: Boolean = accessData?.monitorCompromisedPasswords ?: false
 
     private val dataBreachesCount: Int = when (breachLoadingResult) {
         is LoadingResult.Error,
@@ -100,12 +113,12 @@ internal data class SecurityCenterHomeState(
         is LoadingResult.Success -> compromisedPasswordsLoadingResult.data.compromisedPasswordsCount
     }
 
-    internal val isCompromisedPasswordsPaidFeature: Boolean = when (planType) {
-        is PlanType.Free,
-        is PlanType.Unknown -> true
+    internal val isCompromisedPasswordsPaidFeature: Boolean =
+        isUpsell(PaidFeature.CompromisedPasswords)
 
-        is PlanType.Paid -> false
-    }
+    internal val isReusedPasswordsPaidFeature: Boolean = isUpsell(PaidFeature.ReusedPasswords)
+
+    internal val isMissing2faPaidFeature: Boolean = isUpsell(PaidFeature.ViewMissing2fa)
 
     internal val excludedItemsCount: Int? = when (excludedLoginItemsLoadingResult) {
         is LoadingResult.Error,
@@ -114,18 +127,24 @@ internal data class SecurityCenterHomeState(
         is LoadingResult.Success -> excludedLoginItemsLoadingResult.data.size
     }
 
-    internal val isSentinelPaidFeature: Boolean = when (planType) {
-        is PlanType.Free,
-        is PlanType.Unknown -> true
+    internal val isSentinelPaidFeature: Boolean = isUpsell(PaidFeature.SentinelFree)
 
-        is PlanType.Paid -> false
-    }
+    internal val isSentinelUpsellDirect: Boolean =
+        isSentinelPaidFeature && (plan.isPassBasic || accessData?.b2bUpsell == true)
 
     internal val isExcludedItemsPaidFeature: Boolean = false
 
-    internal val darkWebMonitoring: SecurityCenterHomeDarkWebMonitoring = when (planType) {
-        is PlanType.Free,
-        is PlanType.Unknown -> when {
+    internal val darkWebMonitoring: SecurityCenterHomeDarkWebMonitoring = if (
+        !isUpsell(PaidFeature.DarkWebMonitoring)
+    ) {
+        when {
+            breachLoadingResult is LoadingResult.Loading ->
+                SecurityCenterHomeDarkWebMonitoring.PaidLoading
+            hasDataBreaches -> SecurityCenterHomeDarkWebMonitoring.PaidDataBreaches(dataBreachesCount)
+            else -> SecurityCenterHomeDarkWebMonitoring.PaidNoDataBreaches
+        }
+    } else {
+        when {
             breachLoadingResult is LoadingResult.Loading ->
                 SecurityCenterHomeDarkWebMonitoring.FreeLoading
             hasDataBreaches -> SecurityCenterHomeDarkWebMonitoring.FreeDataBreaches(
@@ -137,14 +156,10 @@ internal data class SecurityCenterHomeState(
 
             else -> SecurityCenterHomeDarkWebMonitoring.FreeNoDataBreaches
         }
-
-        is PlanType.Paid -> when {
-            breachLoadingResult is LoadingResult.Loading ->
-                SecurityCenterHomeDarkWebMonitoring.PaidLoading
-            hasDataBreaches -> SecurityCenterHomeDarkWebMonitoring.PaidDataBreaches(dataBreachesCount)
-            else -> SecurityCenterHomeDarkWebMonitoring.PaidNoDataBreaches
-        }
     }
+
+    private fun isUpsell(feature: PaidFeature): Boolean =
+        resolveFeatureAccess(feature, plan, accessData, isSentinelEnabled) == FeatureAccess.Upsell
 
     internal companion object {
 
@@ -156,7 +171,15 @@ internal data class SecurityCenterHomeState(
             missing2faResult = LoadingResult.Loading,
             compromisedPasswordsLoadingResult = LoadingResult.Loading,
             excludedLoginItemsLoadingResult = LoadingResult.Loading,
-            planType = PlanType.Unknown()
+            plan = Plan(
+                planType = PlanType.Unknown(),
+                hideUpgrade = false,
+                vaultLimit = PlanLimit.Unlimited,
+                aliasLimit = PlanLimit.Unlimited,
+                totpLimit = PlanLimit.Unlimited,
+                updatedAt = 0
+            ),
+            accessData = null
         )
 
         private const val DATA_BREACHED_DOMAIN_DEFAULT = ""

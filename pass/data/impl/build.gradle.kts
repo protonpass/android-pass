@@ -138,6 +138,7 @@ dependencies {
     testImplementation(projects.pass.network.fakes)
     testImplementation(projects.pass.notifications.fakes)
     testImplementation(projects.pass.preferences.fakes)
+    testImplementation(projects.pass.securityCenter.fakes)
     testImplementation(projects.pass.payments.fakes)
     testImplementation(projects.pass.telemetry.fakes)
 

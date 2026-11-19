@@ -25,6 +25,7 @@ import proton.android.pass.data.impl.db.PassDatabase
 import proton.android.pass.data.impl.local.LocalDataMigrationDataSource
 import proton.android.pass.data.impl.migration.itemhaspasskey.ItemHasPasskeyMigrator
 import proton.android.pass.data.impl.migration.itemhastotp.ItemHasTotpMigrator
+import proton.android.pass.data.impl.migration.useraccessrefresh.RefreshUserAccessMigrator
 import proton.android.pass.log.api.PassLogger
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,12 +36,14 @@ class DataMigratorImpl @Inject constructor(
     private val appDatabase: AppDatabase,
     private val migrationDataSource: LocalDataMigrationDataSource,
     itemHasTotpMigrator: ItemHasTotpMigrator,
-    itemHasPasskeyMigrator: ItemHasPasskeyMigrator
+    itemHasPasskeyMigrator: ItemHasPasskeyMigrator,
+    refreshUserAccessMigrator: RefreshUserAccessMigrator
 ) : DataMigrator {
 
     private val allMigrations: List<Migrator> = listOf(
         itemHasTotpMigrator,
-        itemHasPasskeyMigrator
+        itemHasPasskeyMigrator,
+        refreshUserAccessMigrator
     )
 
     override suspend fun areMigrationsNeeded(): Boolean {
@@ -64,13 +67,19 @@ class DataMigratorImpl @Inject constructor(
         }
         getPendingMigrations()
             .forEach { migrator ->
-                database.inTransaction("getPendingMigrations") {
-                    PassLogger.i(TAG, "Running migration ${migrator.migrationName}")
-                    migrator.migrate()
-                    PassLogger.i(TAG, "Successfully run migration ${migrator.migrationName}")
-                    migrationDataSource.markMigrationAsExecuted(migrator.migrationName)
+                if (migrator.runsInTransaction) {
+                    database.inTransaction("getPendingMigrations") { runMigration(migrator) }
+                } else {
+                    runMigration(migrator)
                 }
             }
+    }
+
+    private suspend fun runMigration(migrator: Migrator) {
+        PassLogger.i(TAG, "Running migration ${migrator.migrationName}")
+        migrator.migrate()
+        PassLogger.i(TAG, "Successfully run migration ${migrator.migrationName}")
+        migrationDataSource.markMigrationAsExecuted(migrator.migrationName)
     }
 
     private suspend fun getPendingMigrations(): List<Migrator> {

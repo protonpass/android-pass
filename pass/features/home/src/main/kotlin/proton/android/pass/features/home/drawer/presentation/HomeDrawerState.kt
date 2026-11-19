@@ -40,7 +40,8 @@ internal data class HomeDrawerState(
     internal val canOrganiseVaults: Boolean,
     internal val vaultSelectionOption: VaultSelectionOption,
     private val itemCountSummaryOption: Option<ItemCountSummary>,
-    internal val needsToUpgrade: Boolean
+    internal val needsToUpgrade: Boolean,
+    internal val isInAppUpgrade: Boolean = true
 ) {
 
     internal val sharedWithMeItemsCount: Int = when (itemCountSummaryOption) {

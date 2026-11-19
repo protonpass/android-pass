@@ -18,9 +18,12 @@
 
 package proton.android.pass.features.explore.navigation
 
+import proton.android.pass.domain.features.PaidFeature
+
 sealed interface ExploreNavDestination {
     data object PasswordGenerator : ExploreNavDestination
     data object DarkWebMonitor : ExploreNavDestination
+    data class Upsell(val paidFeature: PaidFeature) : ExploreNavDestination
     data object PasswordHealth : ExploreNavDestination
     data object Codes : ExploreNavDestination
     data object CodesBack : ExploreNavDestination

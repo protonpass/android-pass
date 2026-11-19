@@ -23,6 +23,7 @@ import proton.android.pass.domain.UserId
 internal sealed interface AccountContentEvent {
     data object Back : AccountContentEvent
     data object Upgrade : AccountContentEvent
+    data object AdminUpgrade : AccountContentEvent
     data object PasswordManagement : AccountContentEvent
     data object RecoveryEmail : AccountContentEvent
     data object SecurityKeys : AccountContentEvent

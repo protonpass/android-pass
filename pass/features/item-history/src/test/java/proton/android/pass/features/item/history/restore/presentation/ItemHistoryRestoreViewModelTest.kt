@@ -45,6 +45,7 @@ import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemContents
 import proton.android.pass.domain.ItemDiffs
 import proton.android.pass.domain.ItemState
+import proton.android.pass.domain.features.FeatureAccess
 import proton.android.pass.features.item.history.navigation.ItemHistoryRevisionNavArgId
 import proton.android.pass.navigation.api.CommonNavArgId
 import proton.android.pass.navigation.api.NavParamEncoder
@@ -178,7 +179,7 @@ internal class ItemHistoryRestoreViewModelTest {
             attachmentsList = emptyList(),
             loadingAttachments = emptySet(),
             needsUpgrade = None,
-            canUpgrade = false
+            access = FeatureAccess.Allowed
         ),
         customFieldTotps = emptyMap(),
         detailEvent = DetailEvent.Idle,

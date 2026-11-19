@@ -283,7 +283,7 @@ open class CreateAliasViewModel @Inject constructor(
     ) { aliasUiState, shareUiState, aliasOptionsResult, selectedMailboxes,
         selectedSuffix, upgradeInfoResult, canDisplayWarningVaultSharedDialog ->
         val hasReachedAliasLimit = upgradeInfoResult.getOrNull()?.hasReachedAliasLimit() ?: false
-        val canUpgrade = upgradeInfoResult.getOrNull()?.isUpgradeAvailable ?: false
+        val canUpgrade = upgradeInfoResult.getOrNull()?.hasUpgradePath ?: false
 
         aliasItemFormMutableState = when (aliasOptionsResult) {
             is LoadingResult.Error -> aliasItemFormState

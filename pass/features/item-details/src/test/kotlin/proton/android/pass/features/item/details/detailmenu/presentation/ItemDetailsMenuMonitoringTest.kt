@@ -27,6 +27,7 @@ import proton.android.pass.common.api.some
 import proton.android.pass.composecomponents.impl.bottomsheet.BottomSheetItemAction
 import proton.android.pass.data.api.repositories.CompromisedPasswordItem
 import proton.android.pass.data.fakes.usecases.FakeGetUserPlan
+import proton.android.pass.data.fakes.usecases.FakeObserveUserAccessData
 import proton.android.pass.data.fakes.usecases.compromisedpassword.FakeObserveCompromisedPasswords
 import proton.android.pass.domain.Item
 import proton.android.pass.domain.ItemFlag
@@ -41,6 +42,8 @@ import proton.android.pass.securitycenter.fakes.passwords.FakeDuplicatedPassword
 import proton.android.pass.securitycenter.fakes.passwords.FakeInsecurePasswordChecker
 import proton.android.pass.securitycenter.fakes.passwords.FakeMissing2faChecker
 import proton.android.pass.test.domain.ItemTestFactory
+import proton.android.pass.test.domain.UserAccessDataTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 
 internal class ItemDetailsMenuMonitoringTest {
 
@@ -54,6 +57,8 @@ internal class ItemDetailsMenuMonitoringTest {
 
     private lateinit var getUserPlan: FakeGetUserPlan
 
+    private lateinit var observeUserAccessData: FakeObserveUserAccessData
+
     private lateinit var resolveTriggeredMonitorChecks: ResolveTriggeredMonitorChecks
 
     @Before
@@ -63,12 +68,15 @@ internal class ItemDetailsMenuMonitoringTest {
         missingTfaChecker = FakeMissing2faChecker()
         observeCompromisedPasswords = FakeObserveCompromisedPasswords()
         getUserPlan = FakeGetUserPlan()
+        observeUserAccessData = FakeObserveUserAccessData()
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create())
         resolveTriggeredMonitorChecks = ResolveTriggeredMonitorChecks(
             insecurePasswordChecker = insecurePasswordChecker,
             duplicatedPasswordChecker = duplicatedPasswordChecker,
             missingTfaChecker = missingTfaChecker,
             observeCompromisedPasswords = observeCompromisedPasswords,
-            getUserPlan = getUserPlan
+            getUserPlan = getUserPlan,
+            observeUserAccessData = observeUserAccessData
         )
     }
 
@@ -164,6 +172,35 @@ internal class ItemDetailsMenuMonitoringTest {
             triggeredChecks = resolveTriggeredMonitorChecks(item),
             isOpenedFromExcludedSection = isOpenedFromExcludedSection
         ).isItemExcludedFromMonitoring
+
+    @Test
+    fun `compromised password is not triggered for Basic when monitorCompromisedPasswords is off`() = runTest {
+        val item = itemWith()
+        fireCompromisedPassword(item)
+        getUserPlan.setResult(Result.success(PlanTestFactory.basic()))
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorCompromisedPasswords = false))
+
+        assertThat(resolveTriggeredMonitorChecks(item)).doesNotContain(ItemFlag.SkipCompromisedPasswordCheck)
+    }
+
+    @Test
+    fun `compromised password is triggered for Basic when monitorCompromisedPasswords is on`() = runTest {
+        val item = itemWith()
+        fireCompromisedPassword(item)
+        getUserPlan.setResult(Result.success(PlanTestFactory.basic()))
+        observeUserAccessData.sendValue(UserAccessDataTestFactory.create(monitorCompromisedPasswords = true))
+
+        assertThat(resolveTriggeredMonitorChecks(item)).contains(ItemFlag.SkipCompromisedPasswordCheck)
+    }
+
+    @Test
+    fun `compromised password is not triggered for a free plan`() = runTest {
+        val item = itemWith()
+        fireCompromisedPassword(item)
+        getUserPlan.setResult(Result.success(PlanTestFactory.create(planType = PlanType.Free("free", "Proton Free"))))
+
+        assertThat(resolveTriggeredMonitorChecks(item)).doesNotContain(ItemFlag.SkipCompromisedPasswordCheck)
+    }
 
     private fun fireWeakPassword(item: Item) {
         insecurePasswordChecker.setResult(

@@ -21,6 +21,7 @@ package proton.android.pass.autofill.ui.autosave
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,9 @@ import proton.android.pass.autofill.AutosaveDone
 import proton.android.pass.autofill.entities.SaveInformation
 import proton.android.pass.autofill.entities.usernamePassword
 import proton.android.pass.autofill.extensions.deserializeParcelable
+import proton.android.pass.autofill.service.R
+import proton.android.pass.autofill.ui.UpgradeStep
+import proton.android.pass.autofill.ui.resolveUpgradeStep
 import proton.android.pass.autofill.ui.autosave.AutoSaveActivity.Companion.ARG_LINKED_APP
 import proton.android.pass.autofill.ui.autosave.AutoSaveActivity.Companion.ARG_SAVE_INFORMATION
 import proton.android.pass.autofill.ui.autosave.AutoSaveActivity.Companion.ARG_WEBSITE
@@ -46,6 +50,9 @@ import proton.android.pass.data.api.usecases.ItemTypeFilter
 import proton.android.pass.data.api.usecases.ObserveAccounts
 import proton.android.pass.data.api.usecases.ObserveAllShares
 import proton.android.pass.data.api.usecases.ObserveItems
+import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
+import proton.android.pass.autofill.ui.observeUpgradeAction
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.domain.Item
 import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.appconfig.api.BuildFlavor.Companion.isQuest
@@ -59,6 +66,7 @@ import proton.android.pass.domain.UserId
 import proton.android.pass.domain.account.AccountState
 import proton.android.pass.features.itemcreate.login.InitialUpdateLoginUiState
 import proton.android.pass.log.api.PassLogger
+import proton.android.pass.notifications.api.ToastManager
 import proton.android.pass.preferences.InternalSettingsRepository
 import proton.android.pass.telemetry.api.TelemetryManager
 import javax.inject.Inject
@@ -73,6 +81,8 @@ class AutoSaveAppViewModel @Inject constructor(
     observeItems: ObserveItems,
     observeAllShares: ObserveAllShares,
     observeAccounts: ObserveAccounts,
+    observeUpgradeInfo: ObserveUpgradeInfo,
+    private val toastManager: ToastManager,
     private val encryptionContextProvider: EncryptionContextProvider
 ) : ViewModel() {
 
@@ -131,11 +141,14 @@ class AutoSaveAppViewModel @Inject constructor(
     private val selectedItemForUpdateFlow: MutableStateFlow<InitialUpdateLoginUiState?> =
         MutableStateFlow(null)
 
+    private val upgradeActionFlow: Flow<UpgradeAction> = observeUpgradeInfo.observeUpgradeAction()
+
     private val paymentStateFlow = combine(
         flowOf(appConfig.flavor.supportPayment()),
-        internalSettingsRepository.hasShownReloadAppWarning()
-    ) { supportPayment, hasShownWarning ->
-        supportPayment to !hasShownWarning
+        internalSettingsRepository.hasShownReloadAppWarning(),
+        upgradeActionFlow
+    ) { supportPayment, hasShownWarning, upgradeAction ->
+        Triple(supportPayment, !hasShownWarning, upgradeAction)
     }
 
     init {
@@ -155,7 +168,7 @@ class AutoSaveAppViewModel @Inject constructor(
         selectedItemForUpdateFlow,
         paymentStateFlow
     ) { needsAuth, baseMode, selectedItemForUpdate, paymentState ->
-        val (supportPayment, canShowWarningReloadApp) = paymentState
+        val (supportPayment, canShowWarningReloadApp, upgradeAction) = paymentState
         val autosaveMode =
             if (selectedItemForUpdate != null && baseMode is AutosaveMode.CreateOrUpdate) {
                 baseMode.copy(selectedUpdateState = selectedItemForUpdate)
@@ -165,8 +178,10 @@ class AutoSaveAppViewModel @Inject constructor(
         AutoSaveAppViewState.Ready(
             needsAuth = needsAuth,
             autosaveMode = autosaveMode,
-            supportPayment = supportPayment,
+            supportPayment = supportPayment &&
+                upgradeAction !in setOf(UpgradeAction.AdminWeb, UpgradeAction.ContactAdmin),
             canShowWarningReloadApp = canShowWarningReloadApp,
+            upgradeStep = resolveUpgradeStep(upgradeAction, supportPayment, canShowWarningReloadApp),
             isQuest = appConfig.flavor.isQuest()
         )
     }.stateIn(
@@ -174,6 +189,10 @@ class AutoSaveAppViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = AutoSaveAppViewState.Loading
     )
+
+    fun onContactAdmin() {
+        toastManager.showToast(R.string.autofill_contact_admin_to_upgrade)
+    }
 
     fun onItemAutoSaved() {
         telemetryManager.sendEvent(AutosaveDone)
@@ -263,6 +282,7 @@ sealed class AutoSaveAppViewState {
         val needsAuth: Boolean,
         val autosaveMode: AutosaveMode = AutosaveMode.Create,
         val supportPayment: Boolean = false,
+        val upgradeStep: UpgradeStep = UpgradeStep.ReloadWarning,
         val canShowWarningReloadApp: Boolean = false,
         val isQuest: Boolean = false
     ) : AutoSaveAppViewState()

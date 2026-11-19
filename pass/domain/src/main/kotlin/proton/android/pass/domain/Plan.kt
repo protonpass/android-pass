@@ -34,6 +34,8 @@ data class Plan(
 
     val isPaidPlan: Boolean = planType is PlanType.Paid
 
+    val isPassBasic: Boolean = planType.internalName == PlanType.PLAN_NAME_PASS_BASIC
+
     val hasPlanWithAccess = planType is PlanType.Paid
 
     val internalName: String = planType.internalName
@@ -110,6 +112,7 @@ sealed class PlanType(
         const val PLAN_NAME_BUSINESS = "business"
         const val PLAN_NAME_FREE = "free"
         const val PLAN_NAME_PLUS = "plus"
+        const val PLAN_NAME_PASS_BASIC = "passbasic2026"
     }
 
 }

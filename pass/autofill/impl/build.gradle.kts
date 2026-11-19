@@ -141,6 +141,7 @@ dependencies {
     testImplementation(projects.pass.biometry.fakes)
     testImplementation(projects.pass.common.fakes)
     testImplementation(projects.pass.commonTest)
+    testImplementation(projects.pass.commonUi.fakes)
     testImplementation(projects.pass.clipboard.fakes)
     testImplementation(projects.pass.crypto.fakes)
     testImplementation(projects.pass.data.fakes)

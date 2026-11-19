@@ -34,6 +34,7 @@ import proton.android.pass.domain.attachments.DraftAttachment
 import proton.android.pass.domain.attachments.FileMetadata
 import proton.android.pass.domain.attachments.PendingAttachmentId
 import proton.android.pass.domain.attachments.PersistentAttachmentId
+import proton.android.pass.domain.features.FeatureAccess
 import java.net.URI
 
 private const val SIZE_1_MB = 1_048_576L
@@ -177,6 +178,6 @@ class AttachmentSectionPreviewProvider :
         attachmentsList = attachments,
         loadingAttachments = loadingAttachments,
         needsUpgrade = None,
-        canUpgrade = false
+        access = FeatureAccess.Allowed
     )
 }

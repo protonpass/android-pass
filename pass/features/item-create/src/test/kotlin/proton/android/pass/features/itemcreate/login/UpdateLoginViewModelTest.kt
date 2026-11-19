@@ -46,6 +46,7 @@ import proton.android.pass.data.fakes.usecases.FakeGetItemById
 import proton.android.pass.data.fakes.usecases.FakeObserveCurrentUser
 import proton.android.pass.data.fakes.usecases.FakeObserveItemById
 import proton.android.pass.data.fakes.usecases.FakeObserveUpgradeInfo
+import proton.android.pass.data.fakes.usecases.FakeObserveUserAccessData
 import proton.android.pass.data.fakes.usecases.FakeUpdateItem
 import proton.android.pass.data.fakes.usecases.attachments.FakeLinkAttachmentsToItem
 import proton.android.pass.data.fakes.usecases.attachments.FakeRenameAttachments
@@ -131,6 +132,7 @@ class UpdateLoginViewModelTest {
         telemetryManager = FakeTelemetryManager(),
         draftRepository = FakeDraftRepository(),
         observeUpgradeInfo = FakeObserveUpgradeInfo(),
+        observeUserAccessData = FakeObserveUserAccessData().apply { sendValue(null) },
         updateItem = updateItem,
         createAlias = fakeCreateAlias,
         canCreateItemsInFolder = fakeCanCreateItemsInFolder,

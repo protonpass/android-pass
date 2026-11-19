@@ -18,10 +18,16 @@
 
 package proton.android.pass.features.security.center.darkweb.navigation
 
+import androidx.annotation.StringRes
 import proton.android.pass.navigation.api.NavItem
 import proton.android.pass.navigation.api.NavItemType
 
 object DarkWebCannotAddCustomEmailNavItem : NavItem(
     baseRoute = "security/center/dark-web/cannot-add-custom-email",
+    navArgIds = listOf(DarkWebCannotAddCustomEmailTextNavArgId),
     navItemType = NavItemType.Dialog
-)
+) {
+
+    fun createRoute(@StringRes textResId: Int) = "$baseRoute/$textResId"
+
+}

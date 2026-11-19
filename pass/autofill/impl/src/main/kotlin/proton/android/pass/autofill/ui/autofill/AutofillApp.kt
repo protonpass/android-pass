@@ -34,6 +34,7 @@ import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.composecomponents.impl.messages.PassSnackbarHost
 import proton.android.pass.composecomponents.impl.messages.rememberPassSnackbarHostState
 import proton.android.pass.composecomponents.impl.snackbar.SnackBarLaunchedEffect
+import proton.android.pass.data.api.usecases.UpgradeAction
 
 @Composable
 internal fun AutofillApp(
@@ -64,7 +65,8 @@ internal fun AutofillApp(
             autofillAppState = autofillUiState.autofillAppState,
             selectedAutofillItem = autofillUiState.selectedAutofillItem.value(),
             needsAuth = autofillUiState.needsAuth,
-            supportPayment = autofillUiState.supportPayment,
+            supportPayment = autofillUiState.supportPayment &&
+                autofillUiState.upgradeAction !in setOf(UpgradeAction.AdminWeb, UpgradeAction.ContactAdmin),
             onNavigate = {
                 snackbarViewModel.onSnackbarMessageDelivered()
                 onNavigate(it)

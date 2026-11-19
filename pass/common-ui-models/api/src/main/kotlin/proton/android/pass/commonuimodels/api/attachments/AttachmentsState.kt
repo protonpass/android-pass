@@ -21,10 +21,10 @@ package proton.android.pass.commonuimodels.api.attachments
 import androidx.compose.runtime.Immutable
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Option
-import proton.android.pass.common.api.getOrElse
 import proton.android.pass.domain.attachments.Attachment
 import proton.android.pass.domain.attachments.AttachmentId
 import proton.android.pass.domain.attachments.DraftAttachment
+import proton.android.pass.domain.features.FeatureAccess
 import java.net.URI
 
 @Immutable
@@ -33,7 +33,7 @@ data class AttachmentsState(
     val attachmentsList: List<Attachment>,
     val loadingAttachments: Set<AttachmentId>,
     val needsUpgrade: Option<Boolean>,
-    val canUpgrade: Boolean
+    val access: FeatureAccess
 ) {
 
     val hasAnyAttachment: Boolean
@@ -60,12 +60,8 @@ data class AttachmentsState(
 
     fun canShowAttachmentSection(isDetail: Boolean): Boolean = if (isDetail) {
         hasAnyAttachment
-    } else when {
-        canUpgrade && needsUpgrade.getOrElse { false } || // Free account
-            !canUpgrade && !needsUpgrade.getOrElse { false } // Unlimited account
-        -> true
-
-        else -> false // Pass essentials account
+    } else {
+        access != FeatureAccess.Hidden
     }
 
     fun shouldDisplayDivider(index: Int): Boolean =
@@ -77,7 +73,7 @@ data class AttachmentsState(
             attachmentsList = emptyList(),
             loadingAttachments = emptySet(),
             needsUpgrade = None,
-            canUpgrade = false
+            access = FeatureAccess.Allowed
         )
     }
 }

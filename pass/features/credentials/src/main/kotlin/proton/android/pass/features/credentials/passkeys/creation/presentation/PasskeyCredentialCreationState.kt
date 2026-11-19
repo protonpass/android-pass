@@ -20,6 +20,7 @@ package proton.android.pass.features.credentials.passkeys.creation.presentation
 
 import androidx.compose.runtime.Immutable
 import proton.android.pass.data.api.usecases.Suggestion
+import proton.android.pass.data.api.usecases.UpgradeAction
 import proton.android.pass.features.itemcreate.login.InitialCreateLoginUiState
 import proton.android.pass.features.selectitem.navigation.SelectItemState
 import proton.android.pass.preferences.ThemePreference
@@ -40,7 +41,8 @@ internal sealed interface PasskeyCredentialCreationState {
         internal val isBiometricAuthRequired: Boolean,
         internal val event: PasskeyCredentialCreationStateEvent,
         internal val supportPayment: Boolean = false,
-        internal val canShowWarningReloadApp: Boolean = false
+        internal val canShowWarningReloadApp: Boolean = false,
+        internal val upgradeAction: UpgradeAction = UpgradeAction.None
     ) : PasskeyCredentialCreationState {
 
         internal val initialCreateLoginUiState: InitialCreateLoginUiState = InitialCreateLoginUiState(

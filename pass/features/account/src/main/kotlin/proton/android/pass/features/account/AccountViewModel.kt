@@ -42,6 +42,7 @@ import proton.android.pass.data.api.usecases.ObserveCurrentUser
 import proton.android.pass.data.api.usecases.ObserveCurrentUserSettings
 import proton.android.pass.data.api.usecases.ObserveSecurityKeys
 import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
+import proton.android.pass.data.api.usecases.UpsellAudience
 import proton.android.pass.data.api.usecases.extrapassword.HasExtraPassword
 import proton.android.pass.domain.account.AccountState
 import proton.android.pass.log.api.PassLogger
@@ -102,7 +103,9 @@ class AccountViewModel @Inject constructor(
 
         val upgradeInfoSuccess = upgradeInfoResult.getOrNull()
         val currentUserSettingsSuccess = currentUserSettingsResult.getOrNull()
+        val upsellAudience = upgradeInfoSuccess?.upsellAudience ?: UpsellAudience.None
         val isUpgradeAvailable = upgradeInfoSuccess?.isUpgradeAvailable ?: false
+        val isAdminUpsell = upsellAudience == UpsellAudience.Admin
         val isSubscriptionAvailable = upgradeInfoSuccess?.isSubscriptionAvailable ?: false
         when (userResult) {
             LoadingResult.Loading -> AccountUiState.Initial
@@ -133,12 +136,14 @@ class AccountViewModel @Inject constructor(
                     showChangePassword = !userResult.data.isSso,
                     showRecoveryEmail = !userResult.data.isSso,
                     showSecurityKeys = !userResult.data.isSso && isSecurityKeysEnabled(userResult.data.userId),
-                    showUpgradeButton = !userResult.data.isSso && isUpgradeAvailable,
+                    showUpgradeButton = !userResult.data.isSso && (isUpgradeAvailable || isAdminUpsell),
                     showSubscriptionButton = isSubscriptionAvailable,
                     showExtraPasswordButton = !userResult.data.isSso,
                     isExtraPasswordEnabled = hasExtraPassword.getOrNull() ?: false,
                     userId = userResult.data.userId,
-                    registeredSecurityKeys = securityKeys.firstOrNull() ?: emptyList()
+                    registeredSecurityKeys = securityKeys.firstOrNull() ?: emptyList(),
+                    showContactAdmin = upsellAudience == UpsellAudience.Member,
+                    showAdminUpgrade = !userResult.data.isSso && isAdminUpsell
                 )
         }
     }

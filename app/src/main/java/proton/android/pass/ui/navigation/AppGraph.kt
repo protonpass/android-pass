@@ -292,7 +292,6 @@ import proton.android.pass.features.sync.navigation.SyncNavDestination
 import proton.android.pass.features.sync.navigation.SyncNavItem
 import proton.android.pass.features.sync.navigation.syncNavGraph
 import proton.android.pass.features.upsell.v1.navigation.UpsellNavDestination
-import proton.android.pass.features.upsell.v1.navigation.UpsellNavItem
 import proton.android.pass.features.upsell.v1.navigation.upsellNavGraph
 import proton.android.pass.features.vault.VaultNavigation
 import proton.android.pass.features.vault.folders.AddFolderToVaultDialog
@@ -997,10 +996,7 @@ fun NavGraphBuilder.appGraph(
                     destination = SecureLinksListNavItem
                 )
 
-                is ProfileNavigation.UpsellSecureLinks -> appNavigator.navigate(
-                    destination = UpsellNavItem,
-                    route = UpsellNavItem.createNavRoute(paidFeature = it.paidFeature)
-                )
+                is ProfileNavigation.UpsellSecureLinks -> navigateToUpsell(onNavigate, it.paidFeature)
 
                 ProfileNavigation.OnAddAccount -> onNavigate(AppNavigation.AddAccount)
                 is ProfileNavigation.OnRemoveAccount -> onNavigate(AppNavigation.RemoveAccount(it.userId))
@@ -1056,12 +1052,7 @@ fun NavGraphBuilder.appGraph(
                     appNavigator.navigate(AutofillDisplaySelector)
 
                 SettingsNavigation.OfflineAttachmentsUpsell ->
-                    appNavigator.navigate(
-                        destination = UpsellNavItem,
-                        route = UpsellNavItem.createNavRoute(
-                            paidFeature = PaidFeature.FileAttachments
-                        )
-                    )
+                    navigateToUpsell(onNavigate, PaidFeature.FileAttachments)
             }
         }
     )
@@ -1270,10 +1261,7 @@ fun NavGraphBuilder.appGraph(
                     )
 
                 BaseLoginNavigation.UpsellAttachments ->
-                    appNavigator.navigate(
-                        destination = UpsellNavItem,
-                        route = UpsellNavItem.createNavRoute(PaidFeature.FileAttachments)
-                    )
+                    navigateToUpsell(onNavigate, PaidFeature.FileAttachments)
             }
         }
     )
@@ -1303,10 +1291,7 @@ fun NavGraphBuilder.appGraph(
                     )
 
                 BaseNoteNavigation.UpsellAttachments ->
-                    appNavigator.navigate(
-                        destination = UpsellNavItem,
-                        route = UpsellNavItem.createNavRoute(PaidFeature.FileAttachments)
-                    )
+                    navigateToUpsell(onNavigate, PaidFeature.FileAttachments)
 
                 is BaseNoteNavigation.NoteCustomFieldNavigation ->
                     when (val cevent = it.event) {
@@ -1458,10 +1443,7 @@ fun NavGraphBuilder.appGraph(
                     )
 
                 BaseCreditCardNavigation.UpsellAttachments ->
-                    appNavigator.navigate(
-                        destination = UpsellNavItem,
-                        route = UpsellNavItem.createNavRoute(PaidFeature.FileAttachments)
-                    )
+                    navigateToUpsell(onNavigate, PaidFeature.FileAttachments)
 
                 BaseCreditCardNavigation.AddCustomField -> dismissBottomSheet {
                     val prefix = CustomFieldPrefix.fromCreditCard(backDestination)
@@ -1585,10 +1567,7 @@ fun NavGraphBuilder.appGraph(
                     )
 
                 BaseAliasNavigation.UpsellAttachments ->
-                    appNavigator.navigate(
-                        destination = UpsellNavItem,
-                        route = UpsellNavItem.createNavRoute(PaidFeature.FileAttachments)
-                    )
+                    navigateToUpsell(onNavigate, PaidFeature.FileAttachments)
 
                 BaseAliasNavigation.SelectMailbox ->
                     appNavigator.navigate(AliasSelectMailboxBottomSheetNavItem)
@@ -1787,10 +1766,7 @@ fun NavGraphBuilder.appGraph(
                     )
 
                 BaseIdentityNavigation.UpsellAttachments ->
-                    appNavigator.navigate(
-                        destination = UpsellNavItem,
-                        route = UpsellNavItem.createNavRoute(PaidFeature.FileAttachments)
-                    )
+                    navigateToUpsell(onNavigate, PaidFeature.FileAttachments)
 
                 is BaseIdentityNavigation.ScanTotp -> {
                     val prefix = CustomFieldPrefix.fromIdentity(backDestination)
@@ -1909,10 +1885,7 @@ fun NavGraphBuilder.appGraph(
                 )
 
             BaseCustomItemNavigation.UpsellAttachments ->
-                appNavigator.navigate(
-                    destination = UpsellNavItem,
-                    route = UpsellNavItem.createNavRoute(PaidFeature.FileAttachments)
-                )
+                navigateToUpsell(onNavigate, PaidFeature.FileAttachments)
 
             is BaseCustomItemNavigation.DeleteAllAttachments ->
                 appNavigator.navigate(
@@ -2557,10 +2530,7 @@ fun NavGraphBuilder.appGraph(
                 )
 
                 is SecurityCenterNavDestination.Upsell -> dismissBottomSheet {
-                    appNavigator.navigate(
-                        destination = UpsellNavItem,
-                        route = UpsellNavItem.createNavRoute(paidFeature = destination.paidFeature)
-                    )
+                    navigateToUpsell(onNavigate, destination.paidFeature)
                 }
 
                 is SecurityCenterNavDestination.VerifyEmail -> dismissBottomSheet {
@@ -2667,8 +2637,10 @@ fun NavGraphBuilder.appGraph(
                     )
                 )
 
-                SecurityCenterNavDestination.CannotAddCustomEmails ->
-                    appNavigator.navigate(DarkWebCannotAddCustomEmailNavItem)
+                is SecurityCenterNavDestination.CannotAddCustomEmails -> appNavigator.navigate(
+                    destination = DarkWebCannotAddCustomEmailNavItem,
+                    route = DarkWebCannotAddCustomEmailNavItem.createRoute(destination.textResId)
+                )
 
                 is SecurityCenterNavDestination.ReportAliasAddressOptions -> appNavigator.navigate(
                     destination = SecurityCenterAliasAddressOptionsNavItem,
@@ -2729,6 +2701,8 @@ fun NavGraphBuilder.appGraph(
                     destination = CreateAliasNavItem,
                     route = CreateAliasNavItem.createNavRoute()
                 )
+
+                is ExploreNavDestination.Upsell -> navigateToUpsell(onNavigate, destination.paidFeature)
 
                 is ExploreNavDestination.ExternalUrl -> Unit // handled inside exploreNavGraph
             }
@@ -2931,10 +2905,7 @@ fun NavGraphBuilder.appGraph(
             }
 
             is SharingNavigation.Upsell -> dismissBottomSheet {
-                appNavigator.navigate(
-                    destination = UpsellNavItem,
-                    route = UpsellNavItem.createNavRoute(paidFeature = it.paidFeature)
-                )
+                navigateToUpsell(onNavigate, it.paidFeature)
             }
 
             is SharingNavigation.ManageSharedVault -> dismissBottomSheet {
@@ -3071,12 +3042,7 @@ fun NavGraphBuilder.appGraph(
                     route = SimpleLoginSyncSettingsNavItem.createNavRoute(destination.shareId)
                 )
 
-                SimpleLoginSyncNavDestination.Upsell -> appNavigator.navigate(
-                    destination = UpsellNavItem,
-                    route = UpsellNavItem.createNavRoute(
-                        paidFeature = PaidFeature.AdvanceAliasManagement
-                    )
-                )
+                SimpleLoginSyncNavDestination.Upsell -> navigateToUpsell(onNavigate, PaidFeature.AdvanceAliasManagement)
 
                 is SimpleLoginSyncNavDestination.VerifyMailbox -> dismissBottomSheet {
                     appNavigator.navigate(
@@ -3253,4 +3219,8 @@ fun NavGraphBuilder.appGraph(
             appNavigator.navigateBack()
         }
     )
+}
+
+private fun navigateToUpsell(onNavigate: (AppNavigation) -> Unit, paidFeature: PaidFeature) {
+    onNavigate(AppNavigation.UpsellFeature(paidFeature))
 }

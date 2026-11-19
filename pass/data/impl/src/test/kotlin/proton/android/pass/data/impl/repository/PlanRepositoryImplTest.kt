@@ -34,10 +34,12 @@ import proton.android.pass.data.impl.responses.MonitorResponse
 import proton.android.pass.data.impl.responses.PlanResponse
 import proton.android.pass.data.impl.responses.UserAccessResponse
 import proton.android.pass.data.impl.responses.UserDataResponse
+import proton.android.pass.domain.PlanLimit
 import proton.android.pass.domain.PlanType
 import proton.android.pass.domain.UserId
 import proton.android.pass.test.FixedClock
 import proton.android.pass.test.domain.UserAccessDataTestFactory
+import proton.android.pass.test.domain.plans.PlanTestFactory
 
 internal class PlanRepositoryImplTest {
 
@@ -81,7 +83,8 @@ internal class PlanRepositoryImplTest {
                     storageQuota = 100,
                     storageUsed = 1,
                     storageMaxFileSize = 1_048_576,
-                    folderAllowed = false
+                    folderAllowed = false,
+                    monitorReusedPasswords = true
                 ),
                 pendingInvites = pendingInvites,
                 waitingNewUserInvites = waitingNewUserInvites,
@@ -142,6 +145,32 @@ internal class PlanRepositoryImplTest {
         val plan = instance.observePlan(USER_ID).first()
 
         assertThat(plan?.planType).isEqualTo(expectedPlan)
+    }
+
+    @Test
+    internal fun `GIVEN pass basic plan entity WHEN observing plan THEN map to plus type`() = runTest {
+        local.emitPlan(
+            PlanEntity(
+                userId = USER_ID.id,
+                type = PlanType.PLAN_NAME_PLUS,
+                internalName = PlanTestFactory.BASIC_INTERNAL_NAME,
+                displayName = PlanTestFactory.BASIC_DISPLAY_NAME,
+                vaultLimit = 1,
+                aliasLimit = 10,
+                totpLimit = -1,
+                updatedAt = 0,
+                hideUpgrade = true,
+                trialEnd = null
+            )
+        )
+
+        val plan = instance.observePlan(USER_ID).first()
+
+        assertThat(plan).isEqualTo(PlanTestFactory.basic())
+        assertThat(plan?.planType).isInstanceOf(PlanType.Paid.Plus::class.java)
+        assertThat(plan?.vaultLimit).isEqualTo(PlanLimit.Limited(1))
+        assertThat(plan?.aliasLimit).isEqualTo(PlanLimit.Limited(10))
+        assertThat(plan?.totpLimit).isEqualTo(PlanLimit.Unlimited)
     }
 
     private fun planEntity(type: String = PlanType.PLAN_NAME_FREE, trialEnd: Instant?) = PlanEntity(

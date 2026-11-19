@@ -33,18 +33,43 @@ data class UpgradeInfo(
     val plan: Plan,
     val totalVaults: Int,
     val totalAlias: Int,
-    val totalTotp: Int
+    val totalTotp: Int,
+    val upsellAudience: UpsellAudience = UpsellAudience.None
 ) {
+    val hasUpgradePath: Boolean
+        get() = upgradeAction != UpgradeAction.None
+
+    val upgradeAction: UpgradeAction
+        get() = when {
+            upsellAudience == UpsellAudience.Member -> UpgradeAction.ContactAdmin
+            upsellAudience == UpsellAudience.Admin || plan.isPassBasic -> UpgradeAction.AdminWeb
+            isUpgradeAvailable -> UpgradeAction.InApp
+            else -> UpgradeAction.None
+        }
+
     fun hasReachedVaultLimit() = hasReachedLimit(plan.vaultLimit, totalVaults)
     fun hasReachedAliasLimit() = hasReachedLimit(plan.aliasLimit, totalAlias)
     fun hasReachedTotpLimit() = hasReachedLimit(plan.totpLimit, totalTotp)
 
     private fun hasReachedLimit(planLimit: PlanLimit, count: Int): Boolean {
-        if (!isUpgradeAvailable) return false
+        if (!isUpgradeAvailable && upsellAudience == UpsellAudience.None) return false
 
         return when (planLimit) {
             PlanLimit.Unlimited -> false
             is PlanLimit.Limited -> count >= planLimit.limit
         }
     }
+}
+
+enum class UpsellAudience {
+    None,
+    Admin,
+    Member
+}
+
+enum class UpgradeAction {
+    None,
+    InApp,
+    AdminWeb,
+    ContactAdmin
 }

@@ -27,7 +27,8 @@ data class ExploreUiState(
     val protonApps: ImmutableList<ProtonApp>,
     val isBusinessUser: Boolean,
     val showPasswordHealth: Boolean,
-    val showCodes: Boolean
+    val showCodes: Boolean,
+    val isDarkWebLocked: Boolean = false
 ) {
     companion object {
         val Initial = ExploreUiState(

@@ -38,6 +38,12 @@ import proton.android.pass.data.fakes.repositories.FakeAssetLinkRepository
 import proton.android.pass.data.fakes.repositories.FakeItemRepository
 import proton.android.pass.data.fakes.usecases.FakeGetItemById
 import proton.android.pass.data.fakes.usecases.FakeHasActiveAccount
+import proton.android.pass.data.fakes.usecases.FakeObserveUpgradeInfo
+import proton.android.pass.data.api.usecases.UpgradeAction
+import proton.android.pass.features.credentials.R
+import proton.android.pass.features.credentials.upgradeInfoObserver
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import proton.android.pass.data.api.usecases.Suggestion
 import proton.android.pass.data.api.usecases.DigitalAssetLinksResult
 import proton.android.pass.data.api.usecases.VerifyDigitalAssetLinksForCredentialSharing
@@ -61,7 +67,6 @@ import proton.android.pass.test.MainDispatcherRule
 import proton.android.pass.test.domain.ItemTestFactory
 import proton.android.pass.features.credentials.shared.passwords.search.PasswordCallerContext
 import proton.android.pass.features.credentials.shared.passwords.search.PasswordOriginResolver
-import proton.android.pass.features.credentials.shared.passwords.search.StoredPasswordAppAssociationAuthorizer
 
 internal class PasswordCredentialSelectionViewModelTest {
 
@@ -88,6 +93,7 @@ internal class PasswordCredentialSelectionViewModelTest {
         viewModel = PasswordCredentialSelectionViewModel(
             userPreferenceRepository = FakePreferenceRepository(),
             needsBiometricAuth = FakeNeedsBiometricAuth(),
+            observeUpgradeInfo = FakeObserveUpgradeInfo(),
             appConfig = FakeAppConfig(),
             signOutAccount = FakeSignOutAccount(),
             encryptionContextProvider = encryptionContextProvider,
@@ -99,7 +105,6 @@ internal class PasswordCredentialSelectionViewModelTest {
             getItemById = getItemById,
             hasActiveAccount = FakeHasActiveAccount(),
             itemRepository = itemRepository,
-            storedPasswordAppAssociationAuthorizer = StoredPasswordAppAssociationAuthorizer(),
             passwordOriginResolver = PasswordOriginResolver()
         )
     }
@@ -429,6 +434,7 @@ internal class PasswordCredentialSelectionViewModelTest {
         val viewModelWithoutAccount = PasswordCredentialSelectionViewModel(
             userPreferenceRepository = FakePreferenceRepository(),
             needsBiometricAuth = FakeNeedsBiometricAuth(),
+            observeUpgradeInfo = FakeObserveUpgradeInfo(),
             appConfig = FakeAppConfig(),
             signOutAccount = FakeSignOutAccount(),
             encryptionContextProvider = encryptionContextProvider,
@@ -440,7 +446,6 @@ internal class PasswordCredentialSelectionViewModelTest {
             getItemById = getItemById,
             hasActiveAccount = hasActiveAccount,
             itemRepository = itemRepository,
-            storedPasswordAppAssociationAuthorizer = StoredPasswordAppAssociationAuthorizer(),
             passwordOriginResolver = PasswordOriginResolver()
         )
 
@@ -464,6 +469,57 @@ internal class PasswordCredentialSelectionViewModelTest {
             val state = awaitItem() as PasswordCredentialSelectionState.Ready
             assertThat(state.event).isEqualTo(PasswordCredentialSelectionStateEvent.Cancel)
         }
+    }
+
+    @Test
+    internal fun `WHEN audience is admin THEN upgrade routes to the admin web and payment is unsupported`() =
+        runTest { assertUpgradeRouting(UpgradeAction.AdminWeb, expectedSupportPayment = false) }
+
+    @Test
+    internal fun `WHEN audience is member THEN upgrade routes to contact admin and payment is unsupported`() =
+        runTest { assertUpgradeRouting(UpgradeAction.ContactAdmin, expectedSupportPayment = false) }
+
+    @Test
+    internal fun `WHEN no audience and upgrade is available THEN upgrade routes in app and payment is supported`() =
+        runTest { assertUpgradeRouting(UpgradeAction.InApp, expectedSupportPayment = true) }
+
+    @Test
+    internal fun `WHEN no audience and upgrade is unavailable THEN no upgrade action and payment follows the flavor`() =
+        runTest { assertUpgradeRouting(UpgradeAction.None, expectedSupportPayment = true) }
+
+    @Test
+    internal fun `WHEN onContactAdmin is called THEN the contact admin toast is shown`() {
+        viewModel.onContactAdmin()
+
+        assertThat(toastManager.stringResourceMessage).isEqualTo(R.string.credential_contact_admin_to_upgrade)
+    }
+
+    private suspend fun assertUpgradeRouting(action: UpgradeAction, expectedSupportPayment: Boolean) {
+        val routedViewModel = PasswordCredentialSelectionViewModel(
+            userPreferenceRepository = FakePreferenceRepository(),
+            needsBiometricAuth = FakeNeedsBiometricAuth(),
+            observeUpgradeInfo = upgradeInfoObserver(action),
+            appConfig = FakeAppConfig(),
+            signOutAccount = FakeSignOutAccount(),
+            encryptionContextProvider = encryptionContextProvider,
+            toastManager = toastManager,
+            internalSettingsRepository = FakeInternalSettingsRepository(),
+            telemetryManager = FakeTelemetryManager(),
+            assetLinkRepository = assetLinkRepository,
+            verifyDigitalAssetLinksForCredentialSharing = dalVerifier,
+            getItemById = getItemById,
+            hasActiveAccount = FakeHasActiveAccount(),
+            itemRepository = itemRepository,
+            passwordOriginResolver = PasswordOriginResolver()
+        )
+        routedViewModel.onUpdateRequest(createSelectRequest(callingPackageName = "com.example.app"))
+
+        val state = routedViewModel.stateFlow
+            .filterIsInstance<PasswordCredentialSelectionState.Ready>()
+            .first()
+
+        assertThat(state.upgradeAction).isEqualTo(action)
+        assertThat(state.supportPayment).isEqualTo(expectedSupportPayment)
     }
 
     private fun createSelectRequest(

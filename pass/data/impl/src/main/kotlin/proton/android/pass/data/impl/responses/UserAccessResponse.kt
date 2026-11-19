@@ -88,7 +88,41 @@ data class PlanResponse(
     @SerialName("FolderMaxChildren")
     val folderMaxChildren: Int? = null,
     @SerialName("FolderMaxDepth")
-    val folderMaxDepth: Int? = null
+    val folderMaxDepth: Int? = null,
+    @SerialName("B2bUpsell")
+    val b2bUpsell: Boolean = false,
+    @SerialName("ManageSubscription")
+    val manageSubscription: Boolean = false,
+    @SerialName("MonitorInactive2FA")
+    val monitorInactive2FA: Boolean = true,
+    @SerialName("MonitorDarkWeb")
+    val monitorDarkWeb: Boolean = true,
+    @SerialName("MonitorCompromisedPasswords")
+    val monitorCompromisedPasswords: Boolean = true,
+    @SerialName("MonitorDeduplication")
+    val monitorDeduplication: Boolean = true,
+    @SerialName("MonitorReusedPasswords")
+    val monitorReusedPasswords: Boolean = true,
+    @SerialName("MonitorMaxCustomEmails")
+    val monitorMaxCustomEmails: Int = 0,
+    @SerialName("OrganizationPolicies")
+    val organizationPolicies: Boolean = false,
+    @SerialName("OrganizationActivityLog")
+    val organizationActivityLog: Boolean = false,
+    @SerialName("OrganizationUserReports")
+    val organizationUserReports: Boolean? = null,
+    @SerialName("ItemSharing")
+    val itemSharing: Boolean = true,
+    @SerialName("PublicLinkCreationAllowed")
+    val publicLinkCreationAllowed: Boolean = true,
+    @SerialName("CustomFields")
+    val customFields: Boolean = true,
+    @SerialName("CreditCardType")
+    val creditCardType: Boolean = true,
+    @SerialName("ItemHistory")
+    val itemHistory: Boolean = true,
+    @SerialName("FolderSharing")
+    val folderSharing: Boolean = true
 )
 
 @Serializable

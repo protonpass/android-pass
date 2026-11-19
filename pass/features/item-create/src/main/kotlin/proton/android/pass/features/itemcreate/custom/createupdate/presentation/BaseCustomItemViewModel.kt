@@ -50,7 +50,6 @@ import proton.android.pass.composecomponents.impl.item.toPasswordChecksUiState
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
 import proton.android.pass.crypto.api.context.EncryptionContextProvider
 import proton.android.pass.crypto.api.toEncryptedByteArray
-import proton.android.pass.data.api.usecases.CanPerformPaidAction
 import proton.android.pass.data.api.usecases.attachments.LinkAttachmentsToItem
 import proton.android.pass.domain.CustomFieldType
 import proton.android.pass.domain.Item
@@ -167,7 +166,6 @@ abstract class BaseCustomItemViewModel(
     private val encryptionContextProvider: EncryptionContextProvider,
     private val clipboardManager: ClipboardManager,
     private val appDispatchers: AppDispatchers,
-    private val canPerformPaidAction: CanPerformPaidAction,
     private val customItemFormProcessor: CustomItemFormProcessor,
     private val sshKeyGenerator: proton.android.pass.commonrust.api.SshKeyGenerator,
     protected val passwordScorer: PasswordScorer,
@@ -742,14 +740,13 @@ abstract class BaseCustomItemViewModel(
         validationErrorsState,
         isItemSavedState,
         focusedFieldState,
-        canPerformPaidAction(),
         userPreferencesRepository.observeDisplayFileAttachmentsOnboarding(),
         attachmentsHandler.attachmentState,
         isSshKeyGeneratingState,
         isPublicKeyFocusedState,
         isPrivateKeyFocusedState,
         passwordChecksEnabledFlow
-    ) { isLoading, hasEdited, errors, savedState, lastAddedField, canPerformPaidAction,
+    ) { isLoading, hasEdited, errors, savedState, lastAddedField,
         displayFileAttachmentsOnboarding, attachmentsState, isSshKeyGenerating,
         isPublicKeyFocused, isPrivateKeyFocused, isPasswordChecksEnabled ->
         ItemSharedUiState(
@@ -758,7 +755,7 @@ abstract class BaseCustomItemViewModel(
             validationErrors = errors.toPersistentSet(),
             isItemSaved = savedState,
             focusedField = lastAddedField,
-            canCreateItem = canPerformPaidAction,
+            canCreateItem = true,
             displayFileAttachmentsOnboarding = displayFileAttachmentsOnboarding.value(),
             attachmentsState = attachmentsState,
             isSshKeyGenerating = isSshKeyGenerating,

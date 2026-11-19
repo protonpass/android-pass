@@ -73,6 +73,7 @@ import proton.android.pass.data.api.url.UrlSanitizer
 import proton.android.pass.data.api.usecases.ObservePrimaryUserId
 import proton.android.pass.data.api.usecases.ObserveCurrentUser
 import proton.android.pass.data.api.usecases.ObserveUpgradeInfo
+import proton.android.pass.data.api.usecases.ObserveUserAccessData
 import proton.android.pass.data.api.usecases.capabilities.CanCreateAlias
 import proton.android.pass.data.api.usecases.UpgradeInfo
 import proton.android.pass.data.api.usecases.tooltips.DisableTooltip
@@ -129,6 +130,7 @@ abstract class BaseLoginViewModel(
     canCreateAlias: CanCreateAlias,
     observeCurrentUser: ObserveCurrentUser,
     observeUpgradeInfo: ObserveUpgradeInfo,
+    observeUserAccessData: ObserveUserAccessData,
     observeTooltipEnabled: ObserveTooltipEnabled,
     savedStateHandleProvider: SavedStateHandleProvider
 ) : ViewModel() {
@@ -213,6 +215,10 @@ abstract class BaseLoginViewModel(
 
     private val upgradeInfoFlow: Flow<UpgradeInfo> = observeUpgradeInfo().distinctUntilChanged()
 
+    private val canUseCustomFieldsFlow: Flow<Boolean> = observeUserAccessData()
+        .map { it?.customFields == true }
+        .distinctUntilChanged()
+
     protected val itemHadTotpState: MutableStateFlow<Boolean> = MutableStateFlow(false)
     private val totpUiStateFlow = combine(
         itemHadTotpState,
@@ -261,7 +267,9 @@ abstract class BaseLoginViewModel(
         aliasItemFormState,
         isLoadingState,
         totpUiStateFlow,
-        upgradeInfoFlow.asLoadingResult(),
+        combine(upgradeInfoFlow.asLoadingResult(), canUseCustomFieldsFlow) { upgradeInfo, canUseCustomFields ->
+            upgradeInfo to canUseCustomFields
+        },
         userInteractionFlow,
         observeTooltipEnabled(Tooltip.UsernameSplit),
         userPreferencesRepository.observeDisplayFileAttachmentsOnboarding(),
@@ -270,16 +278,16 @@ abstract class BaseLoginViewModel(
         featureFlagsFlow,
         userPreferencesRepository.getUseFaviconsPreference()
     ) { loginItemValidationErrors, primaryEmail, aliasItemFormState, isLoading, totpUiState,
-        upgradeInfoResult, userInteraction, isUsernameSplitTooltipEnabled,
+        upgradeInfoWithCustomFields, userInteraction, isUsernameSplitTooltipEnabled,
         displayFileAttachmentsOnboarding, attachmentsState, canCreateAlias, featureFlags,
         useFavicons ->
-        val userPlan = upgradeInfoResult.getOrNull()?.plan
+        val (upgradeInfoResult, canUseCustomFields) = upgradeInfoWithCustomFields
         BaseLoginUiState(
             validationErrors = loginItemValidationErrors.toPersistentSet(),
             isLoadingState = isLoading,
             isItemSaved = userInteraction.events.itemSavedState,
             openScanState = userInteraction.events.openScanState,
-            canUseCustomFields = userPlan?.isPaidPlan == true,
+            canUseCustomFields = canUseCustomFields,
             focusLastWebsite = userInteraction.focusLastWebsite,
             canUpdateUsername = userInteraction.canUpdateUsername,
             primaryEmail = primaryEmail,

@@ -128,7 +128,7 @@ sealed interface SecurityCenterNavDestination {
         @StringRes val textResId: Int
     ) : SecurityCenterNavDestination
 
-    data object CannotAddCustomEmails : SecurityCenterNavDestination
+    data class CannotAddCustomEmails(@StringRes val textResId: Int) : SecurityCenterNavDestination
 
     data class GlobalMonitorAddressOptions(
         val addressOptionsType: AddressOptionsType,

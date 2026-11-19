@@ -71,7 +71,41 @@ data class UserAccessDataEntity(
     @ColumnInfo(name = Columns.FOLDER_MAX_CHILDREN)
     val folderMaxChildren: Int?,
     @ColumnInfo(name = Columns.FOLDER_MAX_DEPTH)
-    val folderMaxDepth: Int?
+    val folderMaxDepth: Int?,
+    @ColumnInfo(name = Columns.B2B_UPSELL, defaultValue = "0")
+    val b2bUpsell: Boolean,
+    @ColumnInfo(name = Columns.CAN_MANAGE_SUBSCRIPTION, defaultValue = "0")
+    val canManageSubscription: Boolean,
+    @ColumnInfo(name = Columns.MONITOR_INACTIVE_2FA, defaultValue = "1")
+    val monitorInactive2FA: Boolean,
+    @ColumnInfo(name = Columns.MONITOR_DARK_WEB, defaultValue = "1")
+    val monitorDarkWeb: Boolean,
+    @ColumnInfo(name = Columns.MONITOR_COMPROMISED_PASSWORDS, defaultValue = "1")
+    val monitorCompromisedPasswords: Boolean,
+    @ColumnInfo(name = Columns.MONITOR_DEDUPLICATION, defaultValue = "1")
+    val monitorDeduplication: Boolean,
+    @ColumnInfo(name = Columns.MONITOR_REUSED_PASSWORDS, defaultValue = "1")
+    val monitorReusedPasswords: Boolean,
+    @ColumnInfo(name = Columns.MONITOR_MAX_CUSTOM_EMAILS, defaultValue = "0")
+    val monitorMaxCustomEmails: Int,
+    @ColumnInfo(name = Columns.ORGANIZATION_POLICIES, defaultValue = "0")
+    val organizationPolicies: Boolean,
+    @ColumnInfo(name = Columns.ORGANIZATION_ACTIVITY_LOG, defaultValue = "0")
+    val organizationActivityLog: Boolean,
+    @ColumnInfo(name = Columns.ORGANIZATION_USER_REPORTS)
+    val organizationUserReports: Boolean?,
+    @ColumnInfo(name = Columns.ITEM_SHARING, defaultValue = "1")
+    val itemSharing: Boolean,
+    @ColumnInfo(name = Columns.PUBLIC_LINK_CREATION_ALLOWED, defaultValue = "1")
+    val publicLinkCreationAllowed: Boolean,
+    @ColumnInfo(name = Columns.CUSTOM_FIELDS, defaultValue = "1")
+    val customFields: Boolean,
+    @ColumnInfo(name = Columns.CREDIT_CARD_TYPE, defaultValue = "1")
+    val creditCardType: Boolean,
+    @ColumnInfo(name = Columns.ITEM_HISTORY, defaultValue = "1")
+    val itemHistory: Boolean,
+    @ColumnInfo(name = Columns.FOLDER_SHARING, defaultValue = "1")
+    val folderSharing: Boolean
 ) {
     object Columns {
         const val USER_ID = "user_id"
@@ -92,6 +126,23 @@ data class UserAccessDataEntity(
         const val FOLDER_MAX_COUNT = "folder_max_count"
         const val FOLDER_MAX_CHILDREN = "folder_max_children"
         const val FOLDER_MAX_DEPTH = "folder_max_depth"
+        const val B2B_UPSELL = "b2b_upsell"
+        const val CAN_MANAGE_SUBSCRIPTION = "can_manage_subscription"
+        const val MONITOR_INACTIVE_2FA = "monitor_inactive_2fa"
+        const val MONITOR_DARK_WEB = "monitor_dark_web"
+        const val MONITOR_COMPROMISED_PASSWORDS = "monitor_compromised_passwords"
+        const val MONITOR_DEDUPLICATION = "monitor_deduplication"
+        const val MONITOR_REUSED_PASSWORDS = "monitor_reused_passwords"
+        const val MONITOR_MAX_CUSTOM_EMAILS = "monitor_max_custom_emails"
+        const val ORGANIZATION_POLICIES = "organization_policies"
+        const val ORGANIZATION_ACTIVITY_LOG = "organization_activity_log"
+        const val ORGANIZATION_USER_REPORTS = "organization_user_reports"
+        const val ITEM_SHARING = "item_sharing"
+        const val PUBLIC_LINK_CREATION_ALLOWED = "public_link_creation_allowed"
+        const val CUSTOM_FIELDS = "custom_fields"
+        const val CREDIT_CARD_TYPE = "credit_card_type"
+        const val ITEM_HISTORY = "item_history"
+        const val FOLDER_SHARING = "folder_sharing"
     }
 
     companion object {

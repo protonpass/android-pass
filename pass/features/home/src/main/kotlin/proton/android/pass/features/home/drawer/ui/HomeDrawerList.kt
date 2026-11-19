@@ -61,6 +61,8 @@ private const val LEADING_ITEMS_COUNT = 2
 
 object HomeDrawerTestTag {
     const val LIST = "homeDrawerList"
+
+    fun vault(shareId: ShareId): String = "homeDrawerVault_${shareId.id}"
 }
 
 private fun booleanMapSaver() = mapSaver<MutableMap<String, Boolean>>(
@@ -204,7 +206,8 @@ internal fun HomeDrawerList(
                 }
 
                 HomeDrawerRow(
-                    modifier = if (isRevealing) Modifier else Modifier.animateItem(),
+                    modifier = (if (isRevealing) Modifier else Modifier.animateItem())
+                        .testTag(HomeDrawerTestTag.vault(shareId)),
                     shareIconRes = vaultShare.vault.icon.toResource(),
                     iconColor = vaultShare.vault.color.toColor(),
                     iconBackgroundColor = vaultShare.vault.color.toColor(isBackground = true),

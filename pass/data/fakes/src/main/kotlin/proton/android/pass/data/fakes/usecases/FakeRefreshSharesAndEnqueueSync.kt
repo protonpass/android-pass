@@ -41,6 +41,7 @@ class FakeRefreshSharesAndEnqueueSync @Inject constructor() : RefreshSharesAndEn
 
     private var result: RefreshSharesResult = RefreshSharesResult.NoSharesSkipped()
     var gate: CompletableDeferred<Unit>? = null
+    var onInvoke: suspend () -> Unit = {}
 
     fun setResult(value: RefreshSharesResult) {
         result = value
@@ -54,6 +55,7 @@ class FakeRefreshSharesAndEnqueueSync @Inject constructor() : RefreshSharesAndEn
         deferSuccess: Boolean
     ): RefreshSharesResult {
         invocations += Invocation(userId, syncType, workerOrigin, syncReason, deferSuccess)
+        onInvoke()
         gate?.await()
         return result
     }

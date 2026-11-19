@@ -105,7 +105,8 @@ internal fun HomeDrawerRow(
                         ratio = 0.75F,
                         icon = CoreR.drawable.ic_proton_checkmark,
                         iconColor = PassTheme.colors.interactionNormMinor1,
-                        backgroundColor = PassTheme.colors.interactionNormMajor2
+                        backgroundColor = PassTheme.colors.interactionNormMajor2,
+                        contentDescription = null
                     )
                 }
             )

@@ -27,11 +27,13 @@ import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.ThemePreviewProvider
+import proton.android.pass.composecomponents.impl.R
 import proton.android.pass.composecomponents.impl.item.icon.LoginIcon
 
 @Composable
@@ -65,7 +67,8 @@ fun OverlayBadgePreview(@PreviewParameter(ThemePreviewProvider::class) isDark: B
                 isShown = true,
                 badge = {
                     CircledBadge(
-                        backgroundColor = PassTheme.colors.loginInteractionNormMajor1
+                        backgroundColor = PassTheme.colors.loginInteractionNormMajor1,
+                        contentDescription = stringResource(R.string.pinned_badge_content_description)
                     )
                 },
                 content = {

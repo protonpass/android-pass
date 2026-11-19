@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,8 @@ fun CircledBadge(
     ratio: Float = 1f,
     @DrawableRes icon: Int = R.drawable.ic_pin_filled,
     iconColor: Color = PassTheme.colors.backgroundNorm,
-    backgroundColor: Color
+    backgroundColor: Color,
+    contentDescription: String?
 ) {
     Icon(
         modifier = modifier
@@ -62,7 +64,7 @@ fun CircledBadge(
             .padding(Spacing.extraSmall * ratio),
         painter = painterResource(icon),
         tint = iconColor,
-        contentDescription = null
+        contentDescription = contentDescription
     )
 }
 
@@ -72,7 +74,8 @@ fun CircledBadgePreview(@PreviewParameter(ThemePreviewProvider::class) isDark: B
     PassTheme(isDark = isDark) {
         Surface {
             CircledBadge(
-                backgroundColor = PassTheme.colors.noteInteractionNormMajor1
+                backgroundColor = PassTheme.colors.noteInteractionNormMajor1,
+                contentDescription = stringResource(R.string.pinned_badge_content_description)
             )
         }
     }

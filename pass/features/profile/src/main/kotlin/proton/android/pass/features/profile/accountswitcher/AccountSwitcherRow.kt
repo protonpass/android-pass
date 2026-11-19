@@ -86,7 +86,8 @@ fun AccountSwitcherRow(
                     is PlanInfo.Unlimited -> CircledBadge(
                         icon = CompR.drawable.account_unlimited_indicator,
                         iconColor = PassTheme.colors.inputBackgroundNorm,
-                        backgroundColor = PassTheme.colors.noteInteractionNormMajor2
+                        backgroundColor = PassTheme.colors.noteInteractionNormMajor2,
+                        contentDescription = null
                     )
 
                     PlanInfo.Hide -> {

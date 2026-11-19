@@ -94,6 +94,7 @@ class SyncUserEventsImpl @Inject constructor(
 ) : SyncUserEvents {
 
     private val userLocks = ConcurrentHashMap<UserId, Mutex>()
+    private val dialogTracker = SyncDialogTracker()
 
     override suspend fun invoke(
         userId: UserId,
@@ -104,7 +105,10 @@ class SyncUserEventsImpl @Inject constructor(
     ) {
         val lock = userLocks.getOrPut(userId) { Mutex() }
         if (forceSync) {
-            lock.withLock { sync(userId, forceSync, trigger, syncReason, syncMode) }
+            val showsDialog = syncMode == SyncMode.ShownToUser
+            dialogTracker.trackForcedSync(userId, showsDialog) {
+                lock.withLock { sync(userId, forceSync, trigger, syncReason, syncMode) }
+            }
             return
         }
         if (!lock.tryLock()) {
@@ -310,9 +314,14 @@ class SyncUserEventsImpl @Inject constructor(
         syncMode: SyncMode
     ) {
         val isDeferred = forceSync && syncMode == SyncMode.ShownToUser
+        val opensDialogForFirstSync = !forceSync &&
+            syncMode == SyncMode.ShownToUser &&
+            reason == FullRefreshReason.MissingLocalEventCursor &&
+            dialogTracker.claimFirstSync(userId)
+        val defersSuccess = isDeferred || opensDialogForFirstSync
         var isDialogSettled = false
         val settleOnError: suspend () -> Unit = {
-            if (isDeferred && !isDialogSettled) {
+            if (defersSuccess && !isDialogSettled) {
                 if (itemSyncStatusRepository.observeSyncStatus().first() !is ItemSyncStatus.SyncError) {
                     itemSyncStatusRepository.emit(ItemSyncStatus.SyncError.DownloadError())
                 }
@@ -325,7 +334,7 @@ class SyncUserEventsImpl @Inject constructor(
 
                 refreshUserAccess(userId)
 
-                val syncType = if (isDeferred) {
+                val syncType = if (defersSuccess) {
                     RefreshSharesAndEnqueueSync.SyncType.FULL
                 } else {
                     RefreshSharesAndEnqueueSync.SyncType.FULL_BACKGROUND
@@ -335,7 +344,7 @@ class SyncUserEventsImpl @Inject constructor(
                     syncType = syncType,
                     workerOrigin = "trigger=$trigger reason=$reason",
                     syncReason = syncReason,
-                    deferSuccess = isDeferred
+                    deferSuccess = defersSuccess
                 )
 
                 val didCompleteItemWorker =
@@ -349,6 +358,13 @@ class SyncUserEventsImpl @Inject constructor(
                 if (isDeferred) {
                     completeDeferredSync(refreshShares, didCompleteItemWorker)
                     isDialogSettled = true
+                } else if (opensDialogForFirstSync && !dialogTracker.hasForcedSyncWaiting(userId)) {
+                    val isDialogShown = itemSyncStatusRepository.observeMode().first() == SyncMode.ShownToUser
+                    val hasFailed = itemSyncStatusRepository.observeSyncStatus().first() is ItemSyncStatus.SyncError
+                    if (isDialogShown && !hasFailed) {
+                        completeDeferredSync(refreshShares, didCompleteItemWorker)
+                        isDialogSettled = true
+                    }
                 }
 
                 safeRunCatching { refreshRemainingData(userId) }.onFailure { error ->

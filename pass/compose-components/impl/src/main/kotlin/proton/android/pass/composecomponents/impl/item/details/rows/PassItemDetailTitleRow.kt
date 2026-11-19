@@ -28,9 +28,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonuimodels.api.items.ItemDetailState
+import proton.android.pass.composecomponents.impl.R
 import proton.android.pass.composecomponents.impl.badge.CircledBadge
 import proton.android.pass.composecomponents.impl.badge.OverlayBadge
 import proton.android.pass.composecomponents.impl.item.details.PassItemDetailsUiEvent
@@ -160,7 +162,8 @@ internal fun PassItemDetailTitleRow(
                         ) {
                             CircledBadge(
                                 ratio = 1f,
-                                backgroundColor = itemColors.majorPrimary
+                                backgroundColor = itemColors.majorPrimary,
+                                contentDescription = stringResource(R.string.pinned_badge_content_description)
                             )
                         }
 
@@ -241,7 +244,8 @@ private fun ItemDetailTitleRow(
             isShown = isPinned,
             badge = {
                 CircledBadge(
-                    backgroundColor = itemColors.majorPrimary
+                    backgroundColor = itemColors.majorPrimary,
+                    contentDescription = stringResource(R.string.pinned_badge_content_description)
                 )
             },
             content = { iconContent() }

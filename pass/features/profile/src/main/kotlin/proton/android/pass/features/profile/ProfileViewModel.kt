@@ -22,6 +22,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.proton.core.util.kotlin.takeIfNotBlank
 import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.appconfig.api.BuildFlavor
@@ -55,6 +57,9 @@ import proton.android.pass.common.api.combineN
 import proton.android.pass.common.api.getOrNull
 import proton.android.pass.common.api.safeRunCatching
 import proton.android.pass.composecomponents.impl.bottombar.AccountType
+import proton.android.pass.data.api.repositories.ItemSyncStatus
+import proton.android.pass.data.api.repositories.ItemSyncStatusRepository
+import proton.android.pass.data.api.repositories.SyncMode
 import proton.android.pass.data.api.usecases.ObserveAccounts
 import proton.android.pass.data.api.usecases.ObserveItemCount
 import proton.android.pass.data.api.usecases.ObserveMFACount
@@ -118,6 +123,7 @@ class ProfileViewModel @Inject constructor(
     private val observeUser: ObserveUser,
     private val performSync: PerformSync,
     private val searchOptionsRepository: HomeSearchOptionsRepository,
+    private val itemSyncStatusRepository: ItemSyncStatusRepository,
     observeAccounts: ObserveAccounts,
     observePrimaryAccount: ObservePrimaryAccount,
     observeItemCount: ObserveItemCount,
@@ -464,22 +470,35 @@ class ProfileViewModel @Inject constructor(
 
     internal fun onNewAccountReady(newAccountReady: Set<UserId>) {
         viewModelScope.launch {
-            newAccountReady.forEach {
-                refreshAccount(it)
-            }
+            showSyncStartedForNewAccount()
+            newAccountReady.forEach { refreshAccount(it) }
         }
     }
 
-    private suspend fun ProfileViewModel.refreshAccount(userId: UserId) {
+    // The dialog opens right after this, so the previous account's SyncSuccess must not survive.
+    private suspend fun showSyncStartedForNewAccount() {
+        itemSyncStatusRepository.clear()
+        itemSyncStatusRepository.emit(ItemSyncStatus.SyncStarted)
+    }
+
+    private suspend fun refreshAccount(userId: UserId) {
+        var hasSynced = false
+        try {
+            hasSynced = syncAccount(userId)
+        } finally {
+            // A completed sync decides whether the dialog stays open; only failure or cancellation resets the mode.
+            if (!hasSynced) withContext(NonCancellable) { itemSyncStatusRepository.setMode(SyncMode.Background) }
+        }
+    }
+
+    private suspend fun syncAccount(userId: UserId): Boolean =
         safeRunCatching { performSync(userId, forceSync = true, trigger = "account_ready").getOrThrow() }
-            .onSuccess {
-                PassLogger.i(TAG, "Sync completed")
-            }
+            .onSuccess { PassLogger.i(TAG, "Sync completed") }
             .onFailure { error ->
                 PassLogger.w(TAG, "Error performing sync")
                 PassLogger.w(TAG, error)
             }
-    }
+            .isSuccess
 
     private fun Account.getAccountItem(user: User?, planInfo: PlanInfo): AccountItem = AccountItem(
         userId = userId,

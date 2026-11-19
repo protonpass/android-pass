@@ -18,9 +18,13 @@
 
 package proton.android.pass.features.profile
 
+import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -32,6 +36,9 @@ import proton.android.pass.clipboard.fakes.FakeClipboardManager
 import proton.android.pass.data.api.ItemCountSummary
 import proton.android.pass.data.api.usecases.SetAppLockType
 import proton.android.pass.data.fakes.usecases.FakeCanCreateAlias
+import proton.android.pass.data.api.repositories.ItemSyncStatus
+import proton.android.pass.data.api.repositories.SyncMode
+import proton.android.pass.data.fakes.usecases.FakeItemSyncStatusRepository
 import proton.android.pass.data.fakes.usecases.FakeObserveAccounts
 import proton.android.pass.data.fakes.usecases.FakeObserveAnyAccountHasEnforcedLock
 import proton.android.pass.data.fakes.usecases.FakeObserveItemCount
@@ -45,6 +52,7 @@ import proton.android.pass.data.fakes.usecases.FakeSetPasswordOnlyLock
 import proton.android.pass.data.fakes.usecases.securelink.FakeObserveSecureLinksCount
 import proton.android.pass.domain.ForceLockSeconds
 import proton.android.pass.domain.OrganizationSettings
+import proton.android.pass.domain.UserId
 import proton.android.pass.domain.OrganizationShareMode
 import proton.android.pass.domain.organizations.OrganizationAliasMode
 import proton.android.pass.domain.organizations.OrganizationItemShareMode
@@ -74,10 +82,14 @@ class ProfileViewModelTest {
     private lateinit var pendingAppLockChangeHolder: PendingAppLockChangeHolder
     private lateinit var setAppLockType: RecordingSetAppLockType
     private lateinit var observeEnforcedLock: FakeObserveAnyAccountHasEnforcedLock
+    private lateinit var performSync: FakePerformSync
+    private lateinit var itemSyncStatusRepository: FakeItemSyncStatusRepository
     private lateinit var viewModel: ProfileViewModel
 
     @Before
     fun setup() {
+        performSync = FakePerformSync()
+        itemSyncStatusRepository = FakeItemSyncStatusRepository()
         preferenceRepository = FakePreferenceRepository()
         biometryManager = FakeBiometryManager()
         pendingAppLockChangeHolder = PendingAppLockChangeHolder()
@@ -100,8 +112,9 @@ class ProfileViewModelTest {
             appConfig = FakeAppConfig(),
             canDeviceSupportPasskeys = FakeCanDeviceSupportPasskeys(),
             observeUser = FakeObserveUser(),
-            performSync = FakePerformSync(),
+            performSync = performSync,
             searchOptionsRepository = FakeHomeSearchOptionsRepository(),
+            itemSyncStatusRepository = itemSyncStatusRepository,
             observeAccounts = FakeObserveAccounts(),
             observePrimaryAccount = FakeObservePrimaryAccount(),
             observeItemCount = observeItemCount,
@@ -112,6 +125,73 @@ class ProfileViewModelTest {
             observeUserAccessData = observeUserAccessData,
             canCreateAlias = FakeCanCreateAlias()
         )
+    }
+
+    @Test
+    fun `new account sync starts from a fresh status before the sync runs`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        performSync.gate = gate
+        itemSyncStatusRepository.emit(
+            ItemSyncStatus.SyncSuccess(hasInactiveShares = false, hasInvalidGroupShares = false)
+        )
+
+        viewModel.onNewAccountReady(setOf(UserId("new-account")))
+        runCurrent()
+
+        assertThat(itemSyncStatusRepository.emittedStatuses.last()).isEqualTo(ItemSyncStatus.SyncStarted)
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `new account sync keeps the visible sync mode while the sync is in progress`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        performSync.gate = gate
+        itemSyncStatusRepository.setMode(SyncMode.ShownToUser)
+
+        viewModel.onNewAccountReady(setOf(UserId("new-account")))
+        runCurrent()
+
+        assertThat(performSync.invocations.map { it.trigger }).containsExactly("account_ready")
+        assertThat(itemSyncStatusRepository.emittedModes).containsExactly(SyncMode.ShownToUser)
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `new account sync does not reset the visible sync mode once the sync is done`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        performSync.gate = gate
+        itemSyncStatusRepository.setMode(SyncMode.ShownToUser)
+
+        viewModel.onNewAccountReady(setOf(UserId("new-account")))
+        runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertThat(itemSyncStatusRepository.emittedModes).containsExactly(SyncMode.ShownToUser)
+    }
+
+    @Test
+    fun `new account sync leaves the visible sync mode in background when it fails`() = runTest {
+        performSync.setResult(Result.failure(IllegalStateException("sync failed")))
+        itemSyncStatusRepository.setMode(SyncMode.ShownToUser)
+
+        viewModel.onNewAccountReady(setOf(UserId("new-account")))
+        advanceUntilIdle()
+
+        assertThat(itemSyncStatusRepository.emittedModes.last()).isEqualTo(SyncMode.Background)
+    }
+
+    @Test
+    fun `new account sync leaves the visible sync mode in background when cancelled mid sync`() = runTest {
+        performSync.gate = CompletableDeferred()
+        itemSyncStatusRepository.setMode(SyncMode.ShownToUser)
+
+        viewModel.onNewAccountReady(setOf(UserId("new-account")))
+        runCurrent()
+        viewModel.viewModelScope.cancel()
+        advanceUntilIdle()
+
+        assertThat(itemSyncStatusRepository.emittedModes.last()).isEqualTo(SyncMode.Background)
     }
 
     @Test

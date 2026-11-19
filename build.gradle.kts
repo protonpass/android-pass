@@ -274,26 +274,73 @@ fladle {
     }
     if (providers.gradleProperty("cucumber").orNull == "true") {
         val cucumberEnvironment = mutableMapOf("optionsAnnotationPackage" to "proton.android.pass.uitest.cucumber")
-        if (providers.gradleProperty("flank.cucumberDryRun").orNull == "true") {
+        // Flank runs the APKs without Gradle, so the instrumentation arguments of :app do not reach the specs
+        providers.environmentVariable("PROTON_PASS_ENVIRONMENT").orNull
+            ?.takeIf { it.isNotBlank() }
+            ?.let { cucumberEnvironment["passSdkEnvironment"] = it }
+        val isDryRun = providers.gradleProperty("flank.cucumberDryRun").orNull == "true"
+        if (isDryRun) {
             cucumberEnvironment["dryRun"] = "true"
         } else {
-            testTimeout.set("20m")
-            runTimeout.set("30m")
+            testTimeout.set("30m")
+            runTimeout.set("35m")
         }
-        val signUpFeature = "features/SignIn-SignUp/sign-up-to-an-empty-vault.feature"
-        when (providers.gradleProperty("flank.cucumberShard").orNull) {
-            "sign-up" -> cucumberEnvironment["features"] = signUpFeature
-            "rest" -> {
-                val featuresDir = file("app/src/androidTest/assets/features")
-                val restFeatures = featuresDir.walkTopDown()
-                    .filter { it.isFile && it.extension == "feature" }
-                    .map { "features/${it.relativeTo(featuresDir).invariantSeparatorsPath}" }
-                    .filter { it != signUpFeature }
-                    .sorted()
-                    .toList()
-                check(restFeatures.isNotEmpty()) { "No cucumber features found in $featuresDir" }
-                cucumberEnvironment["features"] = restFeatures.joinToString(",")
+        // Shards group the scenarios by account so each one logs in as few users as possible. Test Lab rejects
+        // spaces and parentheses in a value, so only the tag names are sent and PassCucumberTestRunner builds the expression
+        // The timeouts are per shard, sized from the nightly durations. A failed shard is retried whole
+        // (flakyTestAttempts), so runTimeout leaves room for the first attempt plus the retry
+        fun shardOf(
+            tags: String,
+            shardTestTimeout: String,
+            shardRunTimeout: String,
+            features: List<String> = emptyList(),
+            plusScenario: String? = null
+        ) {
+            cucumberEnvironment["userTags"] = tags
+            if (features.isNotEmpty()) cucumberEnvironment["features"] = features.joinToString(",") { "features/$it" }
+            plusScenario?.let { cucumberEnvironment["plusScenario"] = it }
+            if (!isDryRun) {
+                testTimeout.set(shardTestTimeout)
+                runTimeout.set(shardRunTimeout)
             }
+        }
+        when (providers.gradleProperty("flank.cucumberShard").orNull) {
+            // Items and pins are split in two so that each stays inside the run timeout. Both log in
+            // as the same account, so they run one after the other
+            "plus-a" -> shardOf(
+                "user-plus",
+                shardTestTimeout = "25m",
+                shardRunTimeout = "40m",
+                features = listOf(
+                    "items/create-item.feature",
+                    "items/delete-item.feature",
+                    "items/edit-item.feature",
+                    "items/view-item.feature",
+                    "account"
+                ),
+                plusScenario = "plus"
+            )
+            "plus-pins" -> shardOf(
+                "user-plus",
+                shardTestTimeout = "22m",
+                shardRunTimeout = "38m",
+                features = listOf("items/pin-items"),
+                plusScenario = "plus"
+            )
+            // features/passkeys and features/autofill are left out until their steps (they need a browser) exist
+            "plus-b" -> shardOf(
+                "user-plus",
+                shardTestTimeout = "12m",
+                shardRunTimeout = "24m",
+                features = listOf("vaults", "sharing", "cross-client", "folders"),
+                plusScenario = "plus2"
+            )
+            "free" -> shardOf("user-free", shardTestTimeout = "18m", shardRunTimeout = "33m")
+            "limits-signed-out" -> shardOf(
+                "user-folderlimit,user-vaultlimit,user-aliaslimit,signed-out",
+                shardTestTimeout = "8m",
+                shardRunTimeout = "16m"
+            )
         }
         disableSharding.set(true)
         environmentVariables.set(cucumberEnvironment)

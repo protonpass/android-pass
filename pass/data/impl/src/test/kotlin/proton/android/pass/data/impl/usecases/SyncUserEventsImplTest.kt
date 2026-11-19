@@ -198,6 +198,103 @@ internal class SyncUserEventsImplTest {
     }
 
     @Test
+    fun `first refresh of an unsynced account owns the dialog and releases it when no forced sync is pending`() =
+        runTest {
+            givenNoLocalEventId()
+
+            instance.invoke(USER_ID, forceSync = false)
+
+            val invocation = refreshSharesAndEnqueueSync.invocations.first()
+            assertThat(invocation.syncType).isEqualTo(RefreshSharesAndEnqueueSync.SyncType.FULL)
+            assertThat(invocation.deferSuccess).isTrue()
+            assertThat(itemSyncStatusRepository.observeMode().first()).isEqualTo(SyncMode.Background)
+        }
+
+    @Test
+    fun `a failing first sync does not reopen the dialog on the next retry`() = runTest {
+        givenNoLocalEventId()
+
+        instance.invoke(USER_ID, forceSync = false)
+        instance.invoke(USER_ID, forceSync = false)
+
+        val types = refreshSharesAndEnqueueSync.invocations.map { it.syncType }
+        assertThat(types).containsExactly(
+            RefreshSharesAndEnqueueSync.SyncType.FULL,
+            RefreshSharesAndEnqueueSync.SyncType.FULL_BACKGROUND
+        ).inOrder()
+    }
+
+    @Test
+    fun `cancelling the first sync while waiting for the worker reports an error and closes the dialog`() =
+        runTest(UnconfinedTestDispatcher()) {
+            givenNoLocalEventId()
+            givenFirstSyncWithWorker()
+            workManagerFacade.awaitGate = CompletableDeferred()
+
+            val job = launch { instance.invoke(USER_ID, forceSync = false) }
+            job.cancelAndJoin()
+
+            assertThat(itemSyncStatusRepository.emittedStatuses.last())
+                .isInstanceOf(ItemSyncStatus.SyncError.DownloadError::class.java)
+            assertThat(itemSyncStatusRepository.observeMode().first()).isEqualTo(SyncMode.Background)
+        }
+
+    @Test
+    fun `first sync reports an error and closes the dialog when the worker fails`() = runTest {
+        givenNoLocalEventId()
+        givenFirstSyncWithWorker()
+        workManagerFacade.awaitResult = FetchItemsState.Failure
+
+        val result = runCatching { instance.invoke(USER_ID, forceSync = false) }
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(itemSyncStatusRepository.emittedStatuses.filterIsInstance<ItemSyncStatus.SyncSuccess>()).isEmpty()
+        assertThat(itemSyncStatusRepository.emittedStatuses.last())
+            .isInstanceOf(ItemSyncStatus.SyncError.DownloadError::class.java)
+        assertThat(itemSyncStatusRepository.observeMode().first()).isEqualTo(SyncMode.Background)
+    }
+
+    @Test
+    fun `first sync keeps the success and the dialog when a later step fails`() = runTest {
+        givenNoLocalEventId()
+        givenFirstSyncWithWorker()
+        refreshUserInvites.setRefreshResult(Result.failure(IllegalStateException("boom")))
+
+        val result = runCatching { instance.invoke(USER_ID, forceSync = false) }
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(itemSyncStatusRepository.emittedStatuses.last()).isInstanceOf(ItemSyncStatus.SyncSuccess::class.java)
+        assertThat(itemSyncStatusRepository.emittedStatuses.filterIsInstance<ItemSyncStatus.SyncError>()).isEmpty()
+        assertThat(snackbarDispatcher.invocationCount).isEqualTo(1)
+    }
+
+    private fun givenFirstSyncWithWorker() {
+        refreshSharesAndEnqueueSync.onInvoke = {
+            itemSyncStatusRepository.setMode(SyncMode.ShownToUser)
+            itemSyncStatusRepository.emit(ItemSyncStatus.SyncStarted)
+        }
+        refreshSharesAndEnqueueSync.setResult(
+            RefreshSharesResult.SharesFound(
+                shareIds = setOf(ShareId(SHARE_ID_1)),
+                isWorkerEnqueued = true,
+                hasInactiveShares = false,
+                hasInvalidGroupShares = false
+            )
+        )
+    }
+
+    @Test
+    fun `refresh requested in background mode neither shows the dialog nor defers its success`() = runTest {
+        givenNoLocalEventId()
+
+        instance.invoke(USER_ID, forceSync = false, syncMode = SyncMode.Background)
+
+        val invocation = refreshSharesAndEnqueueSync.invocations.first()
+        assertThat(invocation.syncType).isEqualTo(RefreshSharesAndEnqueueSync.SyncType.FULL_BACKGROUND)
+        assertThat(invocation.deferSuccess).isFalse()
+    }
+
+    @Test
     fun `shown force sync defers the success and keeps the dialog open for the user to continue`() = runTest {
         givenNoLocalEventId()
         itemSyncStatusRepository.setMode(SyncMode.ShownToUser)

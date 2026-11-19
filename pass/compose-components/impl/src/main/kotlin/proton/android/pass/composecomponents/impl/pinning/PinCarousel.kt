@@ -27,6 +27,7 @@ import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -48,6 +49,10 @@ import proton.android.pass.domain.UserId
 
 private const val PIN_LENGTH = 5
 
+object PinCarouselTestTag {
+    const val CAROUSEL = "pinCarousel"
+}
+
 @Composable
 fun PinCarousel(
     modifier: Modifier = Modifier,
@@ -58,7 +63,7 @@ fun PinCarousel(
 ) {
     if (list.isNotEmpty()) {
         LazyRow(
-            modifier = modifier,
+            modifier = modifier.testTag(PinCarouselTestTag.CAROUSEL),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.small)
         ) {

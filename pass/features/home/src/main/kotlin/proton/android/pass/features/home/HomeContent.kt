@@ -662,6 +662,7 @@ private fun HomeDrawerIcon(
 
 object HomeContentTestTag {
     const val DRAWER_ICON_TEST_TAG = "drawerIcon"
+    const val SELECTION_MOVE_TEST_TAG = "selectionMove"
 }
 
 private enum class HomeHeaderState {

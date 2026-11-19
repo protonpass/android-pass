@@ -25,6 +25,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -36,6 +37,7 @@ import proton.android.pass.common.api.Option
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.ThemePairPreviewProvider
 import proton.android.pass.commonuimodels.api.ItemUiModel
+import proton.android.pass.composecomponents.impl.R
 import proton.android.pass.composecomponents.impl.badge.CircledBadge
 import proton.android.pass.composecomponents.impl.badge.OverlayBadge
 import proton.android.pass.composecomponents.impl.item.icon.NoteIcon
@@ -70,7 +72,8 @@ fun NoteRow(
                     badge = {
                         CircledBadge(
                             ratio = 0.8f,
-                            backgroundColor = PassTheme.colors.noteInteractionNormMajor1
+                            backgroundColor = PassTheme.colors.noteInteractionNormMajor1,
+                            contentDescription = stringResource(R.string.pinned_badge_content_description)
                         )
                     },
                     content = { NoteIcon() }
@@ -87,7 +90,8 @@ fun NoteRow(
                             badge = {
                                 CircledBadge(
                                     ratio = 0.8f,
-                                    backgroundColor = PassTheme.colors.noteInteractionNormMajor1
+                                    backgroundColor = PassTheme.colors.noteInteractionNormMajor1,
+                                    contentDescription = stringResource(R.string.pinned_badge_content_description)
                                 )
                             },
                             content = { NoteIcon(enabled = isEnabled) }

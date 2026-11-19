@@ -19,6 +19,13 @@
 import com.android.build.api.dsl.VariantDimension
 import configuration.EnvironmentConfigSettings
 import configuration.extensions.protonEnvironment
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+import java.net.URLConnection
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -54,6 +61,12 @@ val isApkBuild: Boolean = project.findProperty("apkBuild") == "true"
 val disableSentryUpload: Boolean = project.findProperty("disableSentryUpload") == "true"
 val isCucumberRun: Boolean = project.findProperty("cucumber") == "true"
 
+// Environment of the SDK clients in the cucumber specs. It has to be the one the app is built against, so it
+// comes from PROTON_PASS_ENVIRONMENT, or from the first label of PROD_ENV_URL. With neither set the argument is
+// left out and the specs fail when they need it.
+val passSdkEnvironment: String? = System.getenv("PROTON_PASS_ENVIRONMENT")?.takeIf { it.isNotBlank() }
+    ?: customEnvUrl?.takeIf { it.isNotBlank() }?.substringBefore('.')
+
 println(
     """
     ------- BUILD INFO -------
@@ -63,6 +76,83 @@ println(
     --------------------------
 """.trimIndent()
 )
+
+val passSdkAar = layout.buildDirectory.file("pass-sdk/pass-sdk.aar")
+
+val downloadPassSdk by tasks.registering {
+    val target = passSdkAar
+    val token = providers.environmentVariable("AK_READ_TOKEN")
+    val metadataUrl = providers.environmentVariable("PASS_SDK_METADATA_URL")
+    val downloadUrl = providers.environmentVariable("PASS_SDK_DOWNLOAD_URL")
+    outputs.file(target)
+    // The latest build changes every night; the task compares checksums and only downloads when it differs
+    outputs.upToDateWhen { false }
+    doLast {
+        val out = target.get().asFile
+        val auth = "Bearer ${token.orNull ?: error("AK_READ_TOKEN is not set")}"
+        val metadataLocation = metadataUrl.orNull ?: error("PASS_SDK_METADATA_URL is not set")
+        val downloadLocation = downloadUrl.orNull ?: error("PASS_SDK_DOWNLOAD_URL is not set")
+        // The token goes out with every request, so both locations must be https and on the same host
+        fun httpsUrl(location: String): URL = URI(location).let { uri ->
+            require(uri.scheme == "https") { "SDK URLs must use https" }
+            URL(uri.toString())
+        }
+        val metadataTarget = httpsUrl(metadataLocation)
+        val downloadTarget = httpsUrl(downloadLocation)
+        require(metadataTarget.host == downloadTarget.host) { "SDK URLs must share the same host" }
+        // A redirect would carry the token to another host, so redirects are never followed
+        fun authorized(connection: URLConnection) = (connection as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            setRequestProperty("Authorization", auth)
+        }
+        fun HttpURLConnection.successfulBody(): InputStream {
+            val code = responseCode
+            check(code !in 300..399) { "SDK request was redirected (HTTP $code)" }
+            if (code !in 200..299) throw IOException("SDK request failed (HTTP $code)")
+            return inputStream
+        }
+        // A connection can drop now and then, so each request gets a few tries
+        fun <T> withRetries(block: () -> T): T {
+            var attempt = 1
+            while (true) {
+                try {
+                    return block()
+                } catch (e: IOException) {
+                    if (attempt >= 3) throw e
+                    Thread.sleep(5_000L * attempt)
+                    attempt++
+                }
+            }
+        }
+        val metadata = withRetries {
+            authorized(metadataTarget.openConnection())
+                .successfulBody().bufferedReader().use { it.readText() }
+        }
+        val expected = Regex("\"checksum_sha256\":\"([0-9a-f]{64})\"").find(metadata)?.groupValues?.get(1)
+            ?: error("No checksum in the metadata")
+        val digest = MessageDigest.getInstance("SHA-256")
+        fun sha256(file: File) = file.inputStream().use { input ->
+            val buffer = ByteArray(8192)
+            generateSequence { input.read(buffer).takeIf { it > 0 } }.forEach { digest.update(buffer, 0, it) }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }
+        if (out.exists() && sha256(out) == expected) return@doLast
+        out.parentFile.mkdirs()
+        withRetries {
+            authorized(downloadTarget.openConnection()).successfulBody().use { input ->
+                out.outputStream().use { input.copyTo(it) }
+            }
+        }
+        check(sha256(out) == expected) { "pass-sdk.aar does not match the expected checksum" }
+    }
+}
+
+// Only the cucumber run uses the SDK, so other androidTest builds neither need its credentials nor make the request
+if (isCucumberRun) {
+    tasks.configureEach {
+        if (name.startsWith("pre") && name.endsWith("AndroidTestBuild")) dependsOn(downloadPassSdk)
+    }
+}
 
 val jobId: Int = System.getenv("CI_JOB_ID")?.take(3)?.toInt() ?: 0
 val appVersionName: String = "1.42.0"
@@ -103,6 +193,7 @@ android {
         if (isCucumberRun) {
             testInstrumentationRunnerArguments["optionsAnnotationPackage"] = "proton.android.pass.uitest.cucumber"
         }
+        passSdkEnvironment?.let { testInstrumentationRunnerArguments["passSdkEnvironment"] = it }
 
         buildConfigField("String", "SENTRY_DSN", sentryDSN.toBuildConfigValue())
         buildConfigField("String", "ACCOUNT_SENTRY_DSN", accountSentryDSN.toBuildConfigValue())
@@ -241,6 +332,10 @@ android {
         getByName("main").java.srcDirs("src/main/kotlin")
         getByName("test").java.srcDirs("src/test/kotlin")
         getByName("androidTest").java.srcDirs("src/androidTest/kotlin")
+        // The specs that need the SDK AAR compile only in the cucumber run, where the AAR is downloaded
+        if (isCucumberRun) {
+            getByName("androidTest").java.srcDirs("src/cucumberAndroidTest/kotlin")
+        }
         getByName("dev").res.srcDirs("src/dev/res")
         getByName("alpha").res.srcDirs("src/alpha/res")
         // Shared source set for GMS-only (Play/dev/alpha) code
@@ -593,6 +688,10 @@ dependencies {
     androidTestImplementation(libs.androidx.test.espresso.web)
     androidTestImplementation(libs.cucumber.android)
     androidTestImplementation(libs.cucumber.android.hilt)
+    androidTestImplementation("${libs.jna.get()}@aar")
+    if (isCucumberRun) {
+        androidTestImplementation(files(passSdkAar))
+    }
     androidTestUtil(libs.androidx.test.orchestrator)
     baselineProfile(projects.appmacrobenchmark)
 

@@ -40,10 +40,8 @@ import me.proton.core.accountmanager.presentation.onAccountRemoved
 import me.proton.core.accountmanager.presentation.onSessionForceLogout
 import proton.android.pass.commonui.api.PassAppLifecycleProvider
 import proton.android.pass.data.api.repositories.ItemSyncStatusRepository
-import proton.android.pass.data.api.repositories.SyncMode
 import proton.android.pass.data.api.usecases.ClearUserData
 import proton.android.pass.data.api.usecases.GetReadyAccounts
-import proton.android.pass.data.api.usecases.ObserveAccountStateChanges
 import proton.android.pass.data.api.usecases.ResetAppToDefaults
 import proton.android.pass.data.impl.db.DatabaseCleanupHelper
 import proton.android.pass.log.api.LogAccountContext
@@ -103,16 +101,6 @@ class AccountListenerInitializer : Initializer<Unit> {
             }
         }
 
-        entryPoint.observeAccountStateChanges()()
-            .justBecameReady()
-            .onEach {
-                launchInAppLifecycleScope(lifecycleProvider) {
-                    itemSyncStatusRepository.setMode(SyncMode.ShownToUser)
-                }
-            }
-            .flowWithLifecycle(lifecycleProvider.lifecycle)
-            .launchIn(lifecycleProvider.lifecycle.coroutineScope)
-
         accountManager.getPrimaryUserId()
             .distinctUntilChanged()
             .onEach { snackbarDispatcher.reset() }
@@ -139,7 +127,6 @@ class AccountListenerInitializer : Initializer<Unit> {
         fun snackbarDispatcher(): SnackbarDispatcher
         fun databaseCleanupHelper(): DatabaseCleanupHelper
         fun getReadyAccounts(): GetReadyAccounts
-        fun observeAccountStateChanges(): ObserveAccountStateChanges
     }
 
     companion object {

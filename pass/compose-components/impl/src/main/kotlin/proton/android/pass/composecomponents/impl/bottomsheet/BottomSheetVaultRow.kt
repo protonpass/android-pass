@@ -27,6 +27,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -40,6 +41,10 @@ import proton.android.pass.composecomponents.impl.extension.toResource
 import proton.android.pass.composecomponents.impl.icon.VaultIcon
 import proton.android.pass.domain.ShareId
 import proton.android.pass.domain.VaultWithItemCount
+
+object VaultRowTestTag {
+    fun vault(shareId: ShareId): String = "vaultRow_${shareId.id}"
+}
 
 @Suppress("LongMethod")
 fun BottomSheetVaultRow(
@@ -59,6 +64,7 @@ fun BottomSheetVaultRow(
             }
 
             BottomSheetItemTitle(
+                modifier = Modifier.testTag(VaultRowTestTag.vault(vault.vault.shareId)),
                 text = vault.vault.name,
                 color = color
             )

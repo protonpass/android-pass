@@ -283,7 +283,17 @@ fladle {
         val signUpFeature = "features/SignIn-SignUp/sign-up-to-an-empty-vault.feature"
         when (providers.gradleProperty("flank.cucumberShard").orNull) {
             "sign-up" -> cucumberEnvironment["features"] = signUpFeature
-            "rest" -> cucumberEnvironment["name"] = "^(?!Sign up lands in an empty vault$).*"
+            "rest" -> {
+                val featuresDir = file("app/src/androidTest/assets/features")
+                val restFeatures = featuresDir.walkTopDown()
+                    .filter { it.isFile && it.extension == "feature" }
+                    .map { "features/${it.relativeTo(featuresDir).invariantSeparatorsPath}" }
+                    .filter { it != signUpFeature }
+                    .sorted()
+                    .toList()
+                check(restFeatures.isNotEmpty()) { "No cucumber features found in $featuresDir" }
+                cucumberEnvironment["features"] = restFeatures.joinToString(",")
+            }
         }
         disableSharding.set(true)
         environmentVariables.set(cucumberEnvironment)

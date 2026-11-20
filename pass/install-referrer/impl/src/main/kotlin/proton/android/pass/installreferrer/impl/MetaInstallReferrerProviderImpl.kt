@@ -21,7 +21,10 @@ package proton.android.pass.installreferrer.impl
 import android.content.Context
 import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import proton.android.pass.appconfig.api.AppConfig
 import proton.android.pass.common.api.AppDispatchers
 import proton.android.pass.log.api.PassLogger
@@ -29,6 +32,7 @@ import proton.android.pass.telemetry.api.MetaInstallReferrer
 import proton.android.pass.telemetry.api.MetaInstallReferrerProvider
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 @Singleton
 class MetaInstallReferrerProviderImpl @Inject constructor(
@@ -37,13 +41,21 @@ class MetaInstallReferrerProviderImpl @Inject constructor(
     private val appDispatchers: AppDispatchers
 ) : MetaInstallReferrerProvider {
 
+    private val queryScope = CoroutineScope(SupervisorJob() + appDispatchers.io)
+
     private var cachedReferrer: MetaInstallReferrer? = null
 
     override suspend fun getMetaInstallReferrer(): MetaInstallReferrer {
         cachedReferrer?.let { return it }
-        return withContext(appDispatchers.io) {
-            queryProviders()
-        }.also { cachedReferrer = it }
+        val query = queryScope.async { queryProviders() }
+        val referrer = withTimeoutOrNull(TIMEOUT) { query.await() }
+        if (referrer == null) {
+            query.cancel()
+            PassLogger.w(TAG, "Meta install referrer query timed out")
+            return MetaInstallReferrer()
+        }
+        cachedReferrer = referrer
+        return referrer
     }
 
     private fun queryProviders(): MetaInstallReferrer {
@@ -90,6 +102,7 @@ class MetaInstallReferrerProviderImpl @Inject constructor(
 
     private companion object {
         const val TAG = "MetaInstallReferrerProvider"
+        val TIMEOUT = 5.seconds
         val INSTALL_REFERRER_PROVIDERS = listOf(
             "com.facebook.katana.provider.InstallReferrerProvider",
             "com.instagram.contentprovider.InstallReferrerProvider",

@@ -22,6 +22,7 @@ import android.content.Context
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import proton.android.pass.log.api.PassLogger
@@ -41,12 +42,19 @@ class InstallReferrerProviderImpl @Inject constructor(
 
     override suspend fun getInstallReferrer(): GooglePlayInstallReferrer {
         cachedReferrer?.let { return it }
-        return withTimeoutOrNull(TIMEOUT) {
-            fetchReferrer()
-        }.also { cachedReferrer = it } ?: GooglePlayInstallReferrer()
+        for (attempt in 1..MAX_ATTEMPTS) {
+            val referrer = withTimeoutOrNull(TIMEOUT) { fetchReferrer() }
+            if (referrer != null) {
+                cachedReferrer = referrer
+                return referrer
+            }
+            PassLogger.w(TAG, "Install referrer unavailable (attempt $attempt of $MAX_ATTEMPTS)")
+            if (attempt < MAX_ATTEMPTS) delay(RETRY_DELAY)
+        }
+        return GooglePlayInstallReferrer()
     }
 
-    private suspend fun fetchReferrer(): GooglePlayInstallReferrer = suspendCancellableCoroutine { continuation ->
+    private suspend fun fetchReferrer(): GooglePlayInstallReferrer? = suspendCancellableCoroutine { continuation ->
         val client = InstallReferrerClient.newBuilder(context).build()
 
         continuation.invokeOnCancellation {
@@ -55,46 +63,39 @@ class InstallReferrerProviderImpl @Inject constructor(
 
         client.startConnection(object : InstallReferrerStateListener {
             override fun onInstallReferrerSetupFinished(responseCode: Int) {
-                val referrerDetails = when (responseCode) {
+                val referrer = when (responseCode) {
                     InstallReferrerClient.InstallReferrerResponse.OK -> {
                         runCatching {
-                            client.installReferrer.let { details ->
-                                GooglePlayInstallReferrer(
-                                    referrer = details.installReferrer,
-                                    clickTimestampSeconds = details.referrerClickTimestampSeconds
-                                        .takeIf { it > 0 },
-                                    installBeginTimestampSeconds = details.installBeginTimestampSeconds
-                                        .takeIf { it > 0 }
-                                )
-                            }
+                            val details = client.installReferrer
+                            GooglePlayInstallReferrer(
+                                referrer = details.installReferrer,
+                                clickTimestampSeconds = details.referrerClickTimestampSeconds
+                                    .takeIf { it > 0 },
+                                installBeginTimestampSeconds = details.installBeginTimestampSeconds
+                                    .takeIf { it > 0 }
+                            )
                         }.onFailure {
                             PassLogger.w(TAG, "Error reading install referrer")
                             PassLogger.w(TAG, it)
                         }.getOrNull()
                     }
-                    InstallReferrerClient.InstallReferrerResponse.FEATURE_NOT_SUPPORTED -> {
-                        PassLogger.i(TAG, "Install referrer not supported (no Play Store)")
-                        null
-                    }
-                    InstallReferrerClient.InstallReferrerResponse.SERVICE_UNAVAILABLE -> {
-                        PassLogger.i(TAG, "Install referrer service unavailable")
-                        null
-                    }
+                    InstallReferrerClient.InstallReferrerResponse.SERVICE_UNAVAILABLE,
+                    InstallReferrerClient.InstallReferrerResponse.SERVICE_DISCONNECTED -> null
                     else -> {
-                        PassLogger.w(TAG, "Install referrer unknown response: $responseCode")
-                        null
+                        PassLogger.i(TAG, "Install referrer not available, response code: $responseCode")
+                        GooglePlayInstallReferrer()
                     }
-                } ?: GooglePlayInstallReferrer()
+                }
                 runCatching { client.endConnection() }
                 if (continuation.isActive) {
-                    continuation.resume(referrerDetails)
+                    continuation.resume(referrer)
                 }
             }
 
             override fun onInstallReferrerServiceDisconnected() {
                 PassLogger.w(TAG, "Install referrer service disconnected")
                 if (continuation.isActive) {
-                    continuation.resume(GooglePlayInstallReferrer())
+                    continuation.resume(null)
                 }
             }
         })
@@ -102,6 +103,8 @@ class InstallReferrerProviderImpl @Inject constructor(
 
     private companion object {
         const val TAG = "InstallReferrerProviderImpl"
+        const val MAX_ATTEMPTS = 3
         val TIMEOUT = 5.seconds
+        val RETRY_DELAY = 2.seconds
     }
 }

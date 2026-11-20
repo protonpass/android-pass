@@ -80,8 +80,7 @@ class EditCustomFieldNameViewModel @Inject constructor(
     )
 
     fun onNameChanged(name: String) {
-        if (name.contains("\n")) return
-        nameFlow.update { name }
+        nameFlow.update { name.replace("\n", "") }
     }
 
     fun onSave() {

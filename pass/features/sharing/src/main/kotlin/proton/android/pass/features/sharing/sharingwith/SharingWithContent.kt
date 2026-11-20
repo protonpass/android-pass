@@ -75,7 +75,7 @@ import proton.android.pass.commonui.api.ThemedBooleanPreviewProvider
 import proton.android.pass.commonui.api.applyIf
 import proton.android.pass.composecomponents.impl.buttons.LoadingCircleButton
 import proton.android.pass.composecomponents.impl.form.PassDivider
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.text.Text
 import proton.android.pass.composecomponents.impl.topbar.PassExtendedTopBar
@@ -226,7 +226,7 @@ internal fun SharingWithContent(
             }
 
             Column {
-                ProtonTextField(
+                ProtonStateTextField(
                     modifier = Modifier.focusRequester(focusRequester),
                     value = editingEmail,
                     placeholder = {
@@ -259,7 +259,7 @@ internal fun SharingWithContent(
                         keyboardType = KeyboardType.Email
                     ),
                     onChange = { onEvent(SharingWithUiEvent.EmailChange(it)) },
-                    onDoneClick = {
+                    onKeyboardAction = {
                         if (!state.canOnlyPickFromSelection) {
                             onEvent(SharingWithUiEvent.EmailSubmit)
                         }

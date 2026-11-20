@@ -21,6 +21,7 @@ package proton.android.pass.features.report.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -33,7 +34,7 @@ import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.RequestFocusLaunchedEffect
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.features.report.R
@@ -51,7 +52,7 @@ fun DescriptionField(
     onChange: (String) -> Unit
 ) {
     val focusRequester = remember { FocusRequester() }
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier
             .defaultMinSize(minHeight = 120.dp)
             .focusRequester(focusRequester)
@@ -60,8 +61,7 @@ fun DescriptionField(
         verticalArrangement = Arrangement.Top,
         value = value,
         onChange = onChange,
-        moveToNextOnEnter = true,
-        singleLine = false,
+        lineLimits = TextFieldLineLimits.Default,
         textStyle = ProtonTheme.typography.defaultNorm(enabled),
         editable = enabled,
         isError = error != null,

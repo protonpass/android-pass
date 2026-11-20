@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
@@ -50,8 +51,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -71,7 +70,7 @@ import proton.android.pass.commonui.api.heroNorm
 import proton.android.pass.composecomponents.impl.buttons.CircleIconButton
 import proton.android.pass.composecomponents.impl.buttons.TransparentTextButton
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.text.Text
 import proton.android.pass.composecomponents.impl.uievents.IsLoadingState
@@ -85,15 +84,15 @@ fun AuthScreenMasterPasswordForm(
     onEvent: (AuthUiEvent) -> Unit,
     onSubmit: () -> Unit
 ) {
-    val (visualTransformation, actionIcon, actionContent) = if (state.isPasswordVisible) {
+    val (obfuscationMode, actionIcon, actionContent) = if (state.isPasswordVisible) {
         AuthUiContent(
-            visualTransformation = VisualTransformation.None,
+            obfuscationMode = TextObfuscationMode.Visible,
             trailingIcon = CoreR.drawable.ic_proton_eye,
             trailingIconContentDescription = stringResource(R.string.auth_action_conceal_password)
         )
     } else {
         AuthUiContent(
-            visualTransformation = PasswordVisualTransformation(),
+            obfuscationMode = TextObfuscationMode.Hidden,
             trailingIcon = CoreR.drawable.ic_proton_eye_slash,
             trailingIconContentDescription = stringResource(R.string.auth_action_reveal_password)
         )
@@ -190,7 +189,7 @@ fun AuthScreenMasterPasswordForm(
         }
         Spacer(modifier = Modifier.height(40.dp))
 
-        ProtonTextField(
+        ProtonStateTextField(
             modifier = Modifier
                 .roundedContainerNorm()
                 .fillMaxWidth()
@@ -248,8 +247,8 @@ fun AuthScreenMasterPasswordForm(
             },
             isError = state.passwordError.isNotEmpty(),
             errorMessage = errorMessage,
-            visualTransformation = visualTransformation,
-            onDoneClick = onSubmit
+            obfuscationMode = obfuscationMode,
+            onKeyboardAction = onSubmit
         )
 
         if (state.authMethod is Some && state.showPinOrBiometry) {
@@ -290,7 +289,7 @@ fun AuthScreenMasterPasswordForm(
 }
 
 private data class AuthUiContent(
-    val visualTransformation: VisualTransformation,
+    val obfuscationMode: TextObfuscationMode,
     @DrawableRes val trailingIcon: Int,
     val trailingIconContentDescription: String
 )

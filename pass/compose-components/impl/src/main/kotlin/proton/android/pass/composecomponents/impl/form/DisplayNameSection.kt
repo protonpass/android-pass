@@ -21,6 +21,7 @@ package proton.android.pass.composecomponents.impl.form
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.Icon
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
@@ -49,7 +50,7 @@ fun SenderNameSection(
     enabled: Boolean = true,
     onChange: (String) -> Unit
 ) {
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier
             .roundedContainerNorm()
             .padding(
@@ -64,8 +65,7 @@ fun SenderNameSection(
         editable = enabled,
         value = value,
         onChange = onChange,
-        singleLine = false,
-        moveToNextOnEnter = false,
+        lineLimits = TextFieldLineLimits.Default,
         leadingIcon = {
             Icon(
                 painter = painterResource(icon),

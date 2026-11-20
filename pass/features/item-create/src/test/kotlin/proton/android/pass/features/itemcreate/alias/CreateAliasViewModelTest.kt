@@ -321,6 +321,30 @@ class CreateAliasViewModelTest {
     }
 
     @Test
+    fun `onPrefixChange strips spaces instead of rejecting the input`() = runTest {
+        viewModel = createAliasViewModel()
+        setupAliasOptions()
+        viewModel.onPrefixChange("ab")
+
+        viewModel.onPrefixChange("ab c")
+        assertThat(viewModel.aliasItemFormState.prefix).isEqualTo("abc")
+
+        viewModel.onPrefixChange("ab cd")
+        assertThat(viewModel.aliasItemFormState.prefix).isEqualTo("abcd")
+    }
+
+    @Test
+    fun `onPrefixChange strips line breaks instead of rejecting the input`() = runTest {
+        viewModel = createAliasViewModel()
+        setupAliasOptions()
+        viewModel.onPrefixChange("ab")
+
+        viewModel.onPrefixChange("ab\ncd")
+
+        assertThat(viewModel.aliasItemFormState.prefix).isEqualTo("abcd")
+    }
+
+    @Test
     fun `closes the screen with a snackbar when there are no vaults`() = runTest {
         viewModel = createAliasViewModel()
         observeVaults.sendResult(Result.success(emptyList()))

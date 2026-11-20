@@ -18,11 +18,14 @@
 
 package proton.android.pass.test
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 
 private const val WAIT_UNTIL_TIMEOUT = 1_000L
 
@@ -40,3 +43,8 @@ fun ComposeContentTestRule.writeTextAndWait(
     waitUntilExists(matcher.and(hasText(expectedText)), timeoutMillis)
 }
 
+fun hasRenderedText(text: String) = SemanticsMatcher("renders '$text'") { node ->
+    val layouts = mutableListOf<TextLayoutResult>()
+    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+    layouts.firstOrNull()?.layoutInput?.text?.text == text
+}

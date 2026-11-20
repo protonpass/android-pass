@@ -34,7 +34,7 @@ import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.heroNorm
 import proton.android.pass.commonui.api.heroWeak
 import proton.android.pass.composecomponents.impl.buttons.PassCircleButton
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.topbar.PassExtendedTopBar
 import proton.android.pass.features.security.center.R
@@ -63,7 +63,7 @@ internal fun SecurityCenterCustomEmailContent(
                 .padding(all = Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(space = Spacing.large)
         ) {
-            ProtonTextField(
+            ProtonStateTextField(
                 value = emailAddress,
                 onChange = { onUiEvent(SecurityCenterCustomEmailUiEvent.OnEmailChange(it)) },
                 placeholder = {
@@ -78,7 +78,7 @@ internal fun SecurityCenterCustomEmailContent(
                 keyboardOptions = KeyboardOptions.Default.copy(
                     keyboardType = KeyboardType.Email
                 ),
-                onDoneClick = { onUiEvent(SecurityCenterCustomEmailUiEvent.AddCustomEmail) }
+                onKeyboardAction = { onUiEvent(SecurityCenterCustomEmailUiEvent.AddCustomEmail) }
             )
             PassCircleButton(
                 isLoading = state.isLoading,

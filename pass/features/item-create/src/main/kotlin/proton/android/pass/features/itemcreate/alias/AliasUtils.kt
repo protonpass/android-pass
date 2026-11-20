@@ -31,6 +31,9 @@ object AliasUtils {
     private val ALLOWED_SPECIAL_CHARACTERS: List<Char> = listOf('_', '-', '.')
     private val CONSECUTIVE_DOTS = Regex("\\.{2,}")
 
+    fun sanitizePrefix(value: String): String =
+        formatAlias(value.replace(" ", "").replace("\n", "").take(AliasItemFormState.MAX_PREFIX_LENGTH))
+
     fun formatAlias(value: String): String = value.replace(" ", SPACE_REPLACEMENT_CHAR.toString())
         .filter { it.isLetterOrDigit() || ALLOWED_SPECIAL_CHARACTERS.contains(it) }
         .lowercase()

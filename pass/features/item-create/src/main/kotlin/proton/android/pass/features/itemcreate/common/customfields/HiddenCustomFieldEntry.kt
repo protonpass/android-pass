@@ -23,14 +23,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.Icon
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import me.proton.core.compose.theme.ProtonTheme
@@ -39,10 +38,12 @@ import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.applyIf
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ConcealedOutputTransformation
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
+import proton.android.pass.composecomponents.impl.form.passwordSemantics
 import proton.android.pass.composecomponents.impl.utils.PassItemColors
 import proton.android.pass.composecomponents.impl.utils.passItemColors
 import proton.android.pass.domain.items.ItemCategory
@@ -64,14 +65,14 @@ internal fun HiddenCustomFieldEntry(
     showLeadingIcon: Boolean,
     passItemColors: PassItemColors
 ) {
-    val (text, visualTransformation) = when (val value = content.value) {
-        is UIHiddenState.Concealed -> "x".repeat(PASSWORD_CONCEALED_LENGTH) to PasswordVisualTransformation()
-        is UIHiddenState.Revealed -> value.clearText to VisualTransformation.None
-        is UIHiddenState.Empty -> "" to VisualTransformation.None
+    val (text, isConcealed) = when (val value = content.value) {
+        is UIHiddenState.Concealed -> "x".repeat(PASSWORD_CONCEALED_LENGTH) to true
+        is UIHiddenState.Revealed -> value.clearText to false
+        is UIHiddenState.Empty -> "" to false
     }
 
     Box(modifier = modifier.roundedContainerNorm()) {
-        ProtonTextField(
+        ProtonStateTextField(
             modifier = Modifier.padding(
                 start = Spacing.none,
                 top = Spacing.medium,
@@ -83,11 +84,14 @@ internal fun HiddenCustomFieldEntry(
                 .applyIf(
                     condition = !showLeadingIcon,
                     ifTrue = { padding(start = Spacing.medium) }
+                )
+                .applyIf(
+                    condition = isConcealed,
+                    ifTrue = { passwordSemantics() }
                 ),
             value = text,
             editable = canEdit,
-            moveToNextOnEnter = true,
-            singleLine = false,
+            lineLimits = TextFieldLineLimits.Default,
             textStyle = ProtonTheme.typography.defaultNorm(canEdit),
             onChange = onChange,
             label = { ProtonTextFieldLabel(text = content.label) },
@@ -121,7 +125,7 @@ internal fun HiddenCustomFieldEntry(
                     )
                 }
             },
-            visualTransformation = visualTransformation,
+            outputTransformation = if (isConcealed) ConcealedOutputTransformation else null,
             onFocusChange = { onFocusChange(index, it) }
         )
     }

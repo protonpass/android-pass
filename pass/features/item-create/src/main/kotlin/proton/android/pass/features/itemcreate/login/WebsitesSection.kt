@@ -60,7 +60,7 @@ import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemePairPreviewProvider
 import proton.android.pass.commonuimodels.api.UIAutofillUrl
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -131,7 +131,7 @@ internal fun WebsitesSection(
                 val showModeLabel = value.isNotBlank()
                 val showOptionsMenu = value.isNotBlank() && isEditAllowed
 
-                ProtonTextField(
+                ProtonStateTextField(
                     modifier = Modifier.heightIn(min = 48.dp),
                     textFieldModifier = textFieldModifier.fillMaxWidth(),
                     isError = websitesWithErrors.contains(idx),
@@ -142,7 +142,6 @@ internal fun WebsitesSection(
                         keyboardType = KeyboardType.Uri
                     ),
                     textStyle = ProtonTheme.typography.defaultNorm(isEditAllowed),
-                    moveToNextOnEnter = false,
                     onChange = {
                         if (it.isBlank() && websites.size > 1) {
                             onWebsiteSectionEvent(RemoveWebsite(idx))

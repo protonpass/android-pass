@@ -154,6 +154,18 @@ internal class SelectItemViewModelPaginationTest {
     }
 
     @Test
+    fun `onSearchQueryChange strips line breaks instead of rejecting the query`() = runTest {
+        awaitPagingAndCount()
+
+        instance.onSearchQueryChange("ab\ncd")
+
+        val state = withTimeout(TIMEOUT_MILLIS) {
+            instance.uiState.first { it.searchUiState.searchQuery.isNotEmpty() }
+        }
+        assertThat(state.searchUiState.searchQuery).isEqualTo("abcd")
+    }
+
+    @Test
     fun `paged items and counts include folder items of the queried shares`() = runTest {
         awaitPagingAndCount()
 

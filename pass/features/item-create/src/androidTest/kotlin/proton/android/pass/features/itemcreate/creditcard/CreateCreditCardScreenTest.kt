@@ -52,6 +52,7 @@ import proton.android.pass.navigation.api.CommonNavArgId
 import proton.android.pass.test.CallChecker
 import proton.android.pass.test.HiltComponentActivity
 import proton.android.pass.test.domain.ItemTestFactory
+import proton.android.pass.test.hasRenderedText
 import proton.android.pass.test.waitUntilExists
 import proton.android.pass.test.writeTextAndWait
 import java.util.Date
@@ -122,7 +123,7 @@ class CreateCreditCardScreenTest {
         val expirationYear = "2030"
         val expirationDate = "${expirationMonth}${expirationYear.substring(2)}"
         val formattedExpirationDate = "$expirationMonth / ${expirationYear.substring(2)}"
-        val expirationDateToBeSaved = "${expirationYear}-${expirationMonth}"
+        val expirationDateToBeSaved = "$expirationYear-$expirationMonth"
         val note = "some note"
 
         val item = ItemTestFactory.createCreditCard(
@@ -131,7 +132,7 @@ class CreateCreditCardScreenTest {
             number = cardNumber,
             verificationNumber = cvv,
             pin = pin,
-            note = note,
+            note = note
         )
         createItem.sendItem(Result.success(item))
 
@@ -209,8 +210,8 @@ class CreateCreditCardScreenTest {
                 title = title,
                 cardHolder = cardHolder,
                 number = cardNumber,
-                cvv = HiddenState.Concealed(encrypted= FakeEncryptionContext.encrypt(cvv)),
-                pin = HiddenState.Concealed(encrypted= FakeEncryptionContext.encrypt(pin)),
+                cvv = HiddenState.Concealed(encrypted = FakeEncryptionContext.encrypt(cvv)),
+                pin = HiddenState.Concealed(encrypted = FakeEncryptionContext.encrypt(pin)),
                 note = note,
                 expirationDate = expirationDateToBeSaved,
                 type = CreditCardType.Other,
@@ -270,7 +271,7 @@ class CreateCreditCardScreenTest {
 
             Espresso.closeSoftKeyboard()
 
-            onNode(hasText("••••••••")).assertExists()
+            onNode(hasRenderedText("••••••••")).assertExists()
         }
     }
 
@@ -301,7 +302,7 @@ class CreateCreditCardScreenTest {
 
             Espresso.closeSoftKeyboard()
 
-            onNode(hasText("••••••••")).assertExists()
+            onNode(hasRenderedText("••••••••")).assertExists()
         }
     }
 

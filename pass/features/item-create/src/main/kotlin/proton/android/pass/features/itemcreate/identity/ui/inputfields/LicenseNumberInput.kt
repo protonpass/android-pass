@@ -18,17 +18,8 @@
 
 package proton.android.pass.features.itemcreate.identity.ui.inputfields
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import me.proton.core.compose.theme.ProtonTheme
-import me.proton.core.compose.theme.defaultNorm
-import proton.android.pass.commonui.api.Spacing
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
-import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
-import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
-import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
 import proton.android.pass.features.itemcreate.R
 
 @Composable
@@ -38,29 +29,12 @@ internal fun LicenseNumberInput(
     enabled: Boolean,
     onChange: (String) -> Unit
 ) {
-    ProtonTextField(
-        modifier = modifier.padding(
-            start = Spacing.medium,
-            top = Spacing.medium,
-            end = Spacing.small,
-            bottom = Spacing.medium
-        ),
+    IdentityTextInput(
+        modifier = modifier,
         value = value,
-        onChange = onChange,
-        moveToNextOnEnter = true,
-        textStyle = ProtonTheme.typography.defaultNorm(enabled),
-        editable = enabled,
-        label = { ProtonTextFieldLabel(text = stringResource(id = R.string.identity_field_license_number_title)) },
-        placeholder = {
-            ProtonTextFieldPlaceHolder(
-                text =
-                stringResource(id = R.string.identity_field_license_number_hint)
-            )
-        },
-        trailingIcon = {
-            if (value.isNotEmpty()) {
-                SmallCrossIconButton(enabled = true) { onChange("") }
-            }
-        }
+        enabled = enabled,
+        titleRes = R.string.identity_field_license_number_title,
+        hintRes = R.string.identity_field_license_number_hint,
+        onChange = onChange
     )
 }

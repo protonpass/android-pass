@@ -22,18 +22,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -61,22 +58,9 @@ fun TitleSection(
     onFocusChange: ((Boolean) -> Unit)? = null
 ) {
     val focusRequester = remember { FocusRequester() }
-    var textFieldValueState by remember {
-        mutableStateOf(TextFieldValue(text = value, selection = TextRange(value.length)))
-    }
-    val textFieldValue = if (textFieldValueState.text == value) {
-        textFieldValueState
-    } else {
-        TextFieldValue(text = value, selection = TextRange(value.length))
-    }
-    SideEffect {
-        if (textFieldValue != textFieldValueState) {
-            textFieldValueState = textFieldValue
-        }
-    }
-    var lastTextValue by remember(value) { mutableStateOf(value) }
+    val focusManager = LocalFocusManager.current
 
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier
             .applyIf(
                 condition = !isRounded,
@@ -104,27 +88,24 @@ fun TitleSection(
                 textStyle = PassTheme.typography.heroWeak()
             )
         },
-        trailingIcon = if (value.isNotBlank() && enabled) {
-            { SmallCrossIconButton { onChange("") } }
-        } else {
-            null
-        },
+        showClearButton = enabled,
         editable = enabled,
-        value = textFieldValue,
-        onChange = { newTextFieldValue ->
-            textFieldValueState = newTextFieldValue
-            val stringChangedSinceLastInvocation = lastTextValue != newTextFieldValue.text
-            lastTextValue = newTextFieldValue.text
-            if (stringChangedSinceLastInvocation) {
-                onChange(newTextFieldValue.text)
+        value = value,
+        onChange = onChange,
+        onKeyboardAction = {
+            if (moveToNextOnEnter) {
+                focusManager.moveFocus(FocusDirection.Down)
+            } else {
+                onDoneClick?.invoke()
             }
         },
-        moveToNextOnEnter = moveToNextOnEnter,
-        onDoneClick = onDoneClick,
         onFocusChange = onFocusChange,
         isError = onTitleRequiredError,
         errorMessage = stringResource(id = R.string.field_title_required),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = if (moveToNextOnEnter) ImeAction.Next else ImeAction.Done
+        )
     )
 
     RequestFocusLaunchedEffect(focusRequester, requestFocus)

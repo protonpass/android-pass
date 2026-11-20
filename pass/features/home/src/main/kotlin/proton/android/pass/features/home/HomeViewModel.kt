@@ -1017,9 +1017,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onSearchQueryChange(query: String) {
-        if (query.contains("\n")) return
-
-        searchQueryState.update { query }
+        searchQueryState.update { query.replace("\n", "") }
         isInSuggestionsModeState.update { false }
         isProcessingSearchState.update { IsProcessingSearchState.Loading }
     }

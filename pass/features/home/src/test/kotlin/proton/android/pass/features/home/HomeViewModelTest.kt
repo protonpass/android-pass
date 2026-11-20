@@ -237,6 +237,16 @@ internal class HomeViewModelTest {
     }
 
     @Test
+    fun `onSearchQueryChange strips line breaks instead of rejecting the query`() = runTest {
+        setupItems()
+
+        instance.onSearchQueryChange("ab\ncd")
+
+        val state = instance.homeUiState.first { it.searchUiState.searchQuery.isNotEmpty() }
+        assertThat(state.searchUiState.searchQuery).isEqualTo("abcd")
+    }
+
+    @Test
     fun `emits items`() = runTest {
         val items = setupItems()
 

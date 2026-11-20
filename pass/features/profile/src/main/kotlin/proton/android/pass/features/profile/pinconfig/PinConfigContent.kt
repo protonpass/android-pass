@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Scaffold
 import androidx.compose.material.Text
@@ -44,7 +45,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.proton.core.compose.component.appbar.ProtonTopAppBar
@@ -58,7 +58,7 @@ import proton.android.pass.commonui.api.body3Weak
 import proton.android.pass.commonui.api.heroNorm
 import proton.android.pass.commonui.api.heroWeak
 import proton.android.pass.composecomponents.impl.buttons.CircleButton
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.topbar.iconbutton.BackArrowCircleIconButton
 import proton.android.pass.features.profile.ProfileNavigation
@@ -144,7 +144,7 @@ fun PinConfigContent(
             }
             val focusRequester = remember { FocusRequester() }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                ProtonTextField(
+                ProtonStateTextField(
                     modifier = Modifier.focusRequester(focusRequester),
                     textFieldModifier = Modifier.applyIf(
                         condition = !state.isQuest,
@@ -154,7 +154,7 @@ fun PinConfigContent(
                     ),
                     value = state.pin,
                     textStyle = PassTheme.typography.heroNorm(),
-                    visualTransformation = PasswordVisualTransformation(),
+                    obfuscationMode = TextObfuscationMode.Hidden,
                     keyboardOptions = KeyboardOptions(
                         autoCorrectEnabled = false,
                         keyboardType = KeyboardType.NumberPassword,
@@ -172,7 +172,7 @@ fun PinConfigContent(
                     onChange = onPinChange
                 )
                 RequestFocusLaunchedEffect(focusRequester, true)
-                ProtonTextField(
+                ProtonStateTextField(
                     textFieldModifier = Modifier.applyIf(
                         condition = !state.isQuest,
                         ifTrue = {
@@ -188,7 +188,7 @@ fun PinConfigContent(
                     ),
                     isError = state.validationErrors.contains(PinDoesNotMatch),
                     errorMessage = stringResource(R.string.configure_pin_pin_does_not_match),
-                    visualTransformation = PasswordVisualTransformation(),
+                    obfuscationMode = TextObfuscationMode.Hidden,
                     placeholder = {
                         ProtonTextFieldPlaceHolder(
                             text = stringResource(R.string.configure_pin_repeat_pin_code),
@@ -196,7 +196,7 @@ fun PinConfigContent(
                         )
                     },
                     onChange = onRepeatPinChange,
-                    onDoneClick = onSubmit
+                    onKeyboardAction = onSubmit
                 )
             }
         }

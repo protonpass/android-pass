@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
@@ -45,8 +46,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import me.proton.core.compose.component.appbar.ProtonTopAppBar
 import me.proton.core.compose.theme.ProtonTheme
@@ -62,7 +61,7 @@ import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.heroNorm
 import proton.android.pass.composecomponents.impl.buttons.CircleButton
 import proton.android.pass.composecomponents.impl.form.PassDivider
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.topbar.iconbutton.CrossBackCircleIconButton
 import proton.android.pass.features.extrapassword.R
@@ -143,16 +142,16 @@ internal fun SetExtraPasswordContent(
                 }
                 else -> false to ""
             }
-            ProtonTextField(
+            ProtonStateTextField(
                 modifier = Modifier.focusRequester(focusRequester),
                 value = formState.password,
                 textStyle = ProtonTheme.typography.subheadlineNorm,
                 isError = isPasswordError,
                 errorMessage = errorMessage,
-                visualTransformation = if (isPasswordConcealed) {
-                    PasswordVisualTransformation()
+                obfuscationMode = if (isPasswordConcealed) {
+                    TextObfuscationMode.Hidden
                 } else {
-                    VisualTransformation.None
+                    TextObfuscationMode.Visible
                 },
                 keyboardOptions = KeyboardOptions(
                     autoCorrectEnabled = false,
@@ -185,7 +184,7 @@ internal fun SetExtraPasswordContent(
                 moveToNextOnEnter = true,
                 onChange = { onEvent(SetExtraPasswordContentNavEvent.OnExtraPasswordValueChangedNav(it)) }
             )
-            ProtonTextField(
+            ProtonStateTextField(
                 value = formState.repeatPassword,
                 textStyle = ProtonTheme.typography.subheadlineNorm,
                 isError = validationError is Some && validationError.value == PasswordMismatch,
@@ -195,10 +194,10 @@ internal fun SetExtraPasswordContent(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done
                 ),
-                visualTransformation = if (isRepeatPasswordConcealed) {
-                    PasswordVisualTransformation()
+                obfuscationMode = if (isRepeatPasswordConcealed) {
+                    TextObfuscationMode.Hidden
                 } else {
-                    VisualTransformation.None
+                    TextObfuscationMode.Visible
                 },
                 placeholder = {
                     ProtonTextFieldPlaceHolder(
@@ -224,7 +223,7 @@ internal fun SetExtraPasswordContent(
                     }
                 },
                 onChange = { onEvent(OnExtraPasswordRepeatValueChangedNav(it)) },
-                onDoneClick = { onEvent(Submit) }
+                onKeyboardAction = { onEvent(Submit) }
             )
             PassDivider()
             Text(

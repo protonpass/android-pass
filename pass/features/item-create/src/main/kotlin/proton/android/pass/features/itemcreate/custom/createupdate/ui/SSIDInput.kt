@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.Spacing
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -38,7 +38,7 @@ internal fun SSIDInput(
     isEditAllowed: Boolean,
     onChange: (String) -> Unit
 ) {
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier.padding(
             start = Spacing.medium,
             top = Spacing.medium,

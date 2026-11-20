@@ -100,6 +100,7 @@ dependencies {
     kspAndroidTest(libs.dagger.hilt.android.compiler)
     androidTestImplementation(libs.coroutines.test)
     androidTestImplementation(libs.core.presentation.compose)
+    androidTestImplementation(libs.androidx.test.espresso.core)
 
     androidTestImplementation(projects.pass.biometry.fakes)
     androidTestImplementation(projects.pass.commonTest)

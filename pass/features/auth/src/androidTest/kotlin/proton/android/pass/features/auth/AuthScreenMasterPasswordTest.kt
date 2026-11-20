@@ -19,6 +19,7 @@
 package proton.android.pass.features.auth
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,7 +45,6 @@ import proton.android.pass.preferences.BiometricSystemLockPreference
 import proton.android.pass.preferences.UserPreferencesRepository
 import proton.android.pass.test.CallChecker
 import proton.android.pass.test.HiltComponentActivity
-import proton.android.pass.test.TestConstants.BULLET
 import proton.android.pass.test.waitUntilExists
 import proton.android.pass.test.writeTextAndWait
 import javax.inject.Inject
@@ -162,7 +162,7 @@ class AuthScreenMasterPasswordTest {
             val label = activity.getString(R.string.auth_master_password_label)
             onNodeWithText(label).performClick()
 
-            writeTextAndWait(hasText(label), password, BULLET.repeat(password.length))
+            writeTextAndWait(hasSetTextAction(), password)
 
             val unlockButtonText = activity.getString(R.string.auth_unlock_button)
             onNodeWithText(unlockButtonText).performClick()
@@ -188,7 +188,7 @@ class AuthScreenMasterPasswordTest {
             val label = activity.getString(R.string.auth_master_password_label)
             onNodeWithText(label).performClick()
 
-            writeTextAndWait(hasText(label), password, BULLET.repeat(password.length))
+            writeTextAndWait(hasSetTextAction(), password)
 
             val unlockButtonText = activity.getString(R.string.auth_unlock_button)
             onNodeWithText(unlockButtonText).performClick()
@@ -228,7 +228,7 @@ class AuthScreenMasterPasswordTest {
             val label = activity.getString(R.string.auth_master_password_label)
             onNodeWithText(label).performClick()
 
-            writeTextAndWait(hasText(label), password, BULLET.repeat(password.length))
+            writeTextAndWait(hasSetTextAction(), password)
 
             val unlockButtonText = activity.getString(R.string.auth_unlock_button)
 

@@ -41,7 +41,7 @@ import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.PassTopBarBackButtonType
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.composecomponents.impl.buttons.LoadingCircleButton
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.topbar.PassExtendedTopBar
 import proton.android.pass.features.sl.sync.R
@@ -90,7 +90,7 @@ internal fun SimpleLoginSyncMailboxCreateContent(
     ) { innerPaddingValue ->
         val focusRequester = remember { FocusRequester() }
 
-        ProtonTextField(
+        ProtonStateTextField(
             modifier = Modifier
                 .padding(paddingValues = innerPaddingValue)
                 .padding(

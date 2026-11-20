@@ -22,8 +22,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.defaultNorm
@@ -45,26 +48,25 @@ fun EmailInput(
     onChange: (String) -> Unit
 ) {
     val focusRequester = remember { FocusRequester() }
-    ProtonTextField(
+    val focusManager = LocalFocusManager.current
+    ProtonStateTextField(
         modifier = modifier.focusRequester(focusRequester),
         value = value,
         editable = enabled,
         isError = isError,
         errorMessage = errorMessage,
-        moveToNextOnEnter = true,
         textStyle = ProtonTheme.typography.defaultNorm(enabled),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Email,
-            autoCorrectEnabled = false
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Next
         ),
+        onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) },
         label = label,
         placeholder = placeholder,
         leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon ?: {
-            if (enabled && value.isNotEmpty()) {
-                SmallCrossIconButton(enabled = true) { onChange("") }
-            }
-        },
+        trailingIcon = trailingIcon,
+        showClearButton = trailingIcon == null,
         onFocusChange = onFocusChange,
         onChange = onChange
     )

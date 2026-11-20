@@ -18,19 +18,22 @@
 
 package proton.android.pass.features.itemcreate.custom.createupdate.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.Spacing
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.commonui.api.applyIf
+import proton.android.pass.composecomponents.impl.form.ConcealedOutputTransformation
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
+import proton.android.pass.composecomponents.impl.form.passwordSemantics
 import proton.android.pass.features.itemcreate.R
 import proton.android.pass.features.itemcreate.common.UIHiddenState
 import proton.android.pass.features.itemcreate.login.PASSWORD_CONCEALED_LENGTH
@@ -43,23 +46,28 @@ internal fun PrivateKeyInput(
     onChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit
 ) {
-    val (text, visualTransformation) = when (content) {
-        is UIHiddenState.Concealed -> "x".repeat(PASSWORD_CONCEALED_LENGTH) to PasswordVisualTransformation()
-        is UIHiddenState.Revealed -> content.clearText to VisualTransformation.None
-        is UIHiddenState.Empty -> "" to VisualTransformation.None
+    val (text, isConcealed) = when (content) {
+        is UIHiddenState.Concealed -> "x".repeat(PASSWORD_CONCEALED_LENGTH) to true
+        is UIHiddenState.Revealed -> content.clearText to false
+        is UIHiddenState.Empty -> "" to false
     }
 
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier.padding(
             start = Spacing.medium,
             top = Spacing.medium,
             end = Spacing.extraSmall,
             bottom = Spacing.medium
         ),
+        textFieldModifier = Modifier
+            .fillMaxWidth()
+            .applyIf(
+                condition = isConcealed,
+                ifTrue = { passwordSemantics() }
+            ),
         value = text,
         editable = isEditAllowed,
-        moveToNextOnEnter = true,
-        singleLine = false,
+        lineLimits = TextFieldLineLimits.Default,
         textStyle = ProtonTheme.typography.defaultNorm(isEditAllowed),
         onChange = onChange,
         label = { ProtonTextFieldLabel(text = stringResource(R.string.template_ssh_key_field_private_key)) },
@@ -71,7 +79,7 @@ internal fun PrivateKeyInput(
                 SmallCrossIconButton { onChange("") }
             }
         },
-        visualTransformation = visualTransformation,
+        outputTransformation = if (isConcealed) ConcealedOutputTransformation else null,
         onFocusChange = onFocusChange
     )
 }

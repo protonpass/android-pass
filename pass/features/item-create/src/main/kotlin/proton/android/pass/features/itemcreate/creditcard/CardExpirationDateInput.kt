@@ -20,16 +20,16 @@ package proton.android.pass.features.itemcreate.creditcard
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.material.Icon
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import me.proton.core.compose.theme.ProtonTheme
@@ -37,7 +37,7 @@ import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemedBooleanPreviewProvider
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -51,7 +51,7 @@ internal fun CardExpirationDateInput(
     hasError: Boolean,
     onChange: (String) -> Unit
 ) {
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier.padding(
             start = Spacing.none,
             top = Spacing.medium,
@@ -65,15 +65,7 @@ internal fun CardExpirationDateInput(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         isError = hasError,
         errorMessage = stringResource(id = R.string.field_card_expiration_date_error),
-        visualTransformation = { text ->
-            if (text.length <= 2) {
-                TransformedText(text, OffsetMapping.Identity)
-            } else {
-                val part1 = text.substring(0, 2)
-                val part2 = text.substring(2, text.length)
-                TransformedText(AnnotatedString("$part1 / $part2"), DateOffsetMapping)
-            }
-        },
+        outputTransformation = CardExpirationDateOutputTransformation,
         editable = enabled,
         label = {
             ProtonTextFieldLabel(
@@ -112,18 +104,14 @@ private fun convert(value: String): String {
 }
 
 
-private val DateOffsetMapping: OffsetMapping = object : OffsetMapping {
-    private val OFFSET_SPACES = 3
-    override fun originalToTransformed(offset: Int): Int = if (offset <= 2) {
-        offset
-    } else {
-        offset + OFFSET_SPACES
-    }
+private const val EXPIRATION_MONTH_LENGTH = 2
 
-    override fun transformedToOriginal(offset: Int): Int = if (offset <= 2) {
-        offset
-    } else {
-        offset - OFFSET_SPACES
+internal object CardExpirationDateOutputTransformation : OutputTransformation {
+
+    override fun TextFieldBuffer.transformOutput() {
+        if (length > EXPIRATION_MONTH_LENGTH) {
+            insert(EXPIRATION_MONTH_LENGTH, " / ")
+        }
     }
 }
 

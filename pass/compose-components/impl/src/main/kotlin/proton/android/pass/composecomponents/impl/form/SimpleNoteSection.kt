@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.Icon
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
@@ -52,7 +53,7 @@ fun SimpleNoteSection(
     onChange: (String) -> Unit,
     labelIcon: @Composable (() -> Unit)? = null
 ) {
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier
             .roundedContainerNorm()
             .padding(
@@ -76,8 +77,7 @@ fun SimpleNoteSection(
         editable = enabled,
         value = value,
         onChange = onChange,
-        singleLine = false,
-        moveToNextOnEnter = false,
+        lineLimits = TextFieldLineLimits.Default,
         leadingIcon = {
             Icon(
                 painter = painterResource(icon),

@@ -346,7 +346,7 @@ private fun UIHiddenState.mode() = when (this) {
     is UIHiddenState.Revealed -> PasswordFieldMode.Revealed
 }
 
-private class PasswordFieldSync(initial: UIHiddenState, private var revision: Int) {
+internal class PasswordFieldSync(initial: UIHiddenState, private var revision: Int) {
 
     private var mode = initial.mode()
     private var programmaticText: String? = displayText(initial)
@@ -355,8 +355,12 @@ private class PasswordFieldSync(initial: UIHiddenState, private var revision: In
 
     fun applyExternal(value: UIHiddenState, newRevision: Int) {
         if (value.mode() == mode && newRevision == revision) return
+        val changedByTyping = newRevision == revision &&
+            mode != PasswordFieldMode.Concealed &&
+            value.mode() != PasswordFieldMode.Concealed
         mode = value.mode()
         revision = newRevision
+        if (changedByTyping) return
         val text = displayText(value)
         if (textFieldState.text.toString() == text) return
         programmaticText = text

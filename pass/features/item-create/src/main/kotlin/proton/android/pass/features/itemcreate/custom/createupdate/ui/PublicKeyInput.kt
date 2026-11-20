@@ -19,13 +19,14 @@
 package proton.android.pass.features.itemcreate.custom.createupdate.ui
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.Spacing
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -39,7 +40,7 @@ internal fun PublicKeyInput(
     onChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit
 ) {
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier.padding(
             start = Spacing.medium,
             top = Spacing.medium,
@@ -48,8 +49,8 @@ internal fun PublicKeyInput(
         ),
         value = text,
         editable = isEditAllowed,
-        singleLine = false,
         onChange = onChange,
+        lineLimits = TextFieldLineLimits.Default,
         onFocusChange = onFocusChange,
         textStyle = ProtonTheme.typography.defaultNorm(isEditAllowed),
         trailingIcon = {

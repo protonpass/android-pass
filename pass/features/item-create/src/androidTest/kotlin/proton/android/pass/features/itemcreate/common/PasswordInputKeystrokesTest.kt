@@ -29,6 +29,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.text.TextRange
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Before
@@ -91,6 +93,49 @@ class PasswordInputKeystrokesTest {
         val expected = KEYSTROKES_BEFORE_STALE_ECHO + KEYSTROKES_AFTER_STALE_ECHO
         assertEquals(expected, fieldText())
         assertEquals(expected, model.lastChange())
+    }
+
+    @Test
+    fun insertingMidTextKeepsTheCursorAfterTheInsertedCharacterWhenStateEchoesImmediately() {
+        val model = FakePasswordModel(echoImmediately = true)
+        setPasswordInput(model)
+        typeCharacters(KEYSTROKES)
+        placeCursor(MID_TEXT_CURSOR)
+
+        insertText(INSERTED)
+
+        assertEquals("abXcdef", fieldText())
+        assertEquals(TextRange(MID_TEXT_CURSOR + 1), fieldSelection())
+        assertEquals("abXcdef", model.lastChange())
+    }
+
+    @Test
+    fun insertingMidTextKeepsTheCursorWhenEchoesArriveAfterTheInsert() {
+        val model = FakePasswordModel(echoImmediately = false)
+        setPasswordInput(model)
+        typeCharacters(KEYSTROKES)
+        deliverAllEchoes(model)
+        placeCursor(MID_TEXT_CURSOR)
+
+        insertText(INSERTED)
+        deliverAllEchoes(model)
+
+        assertEquals("abXcdef", fieldText())
+        assertEquals(TextRange(MID_TEXT_CURSOR + 1), fieldSelection())
+    }
+
+    @Test
+    fun generatedPasswordMovesTheCursorToTheEnd() {
+        val model = FakePasswordModel(echoImmediately = true)
+        setPasswordInput(model)
+        typeCharacters(KEYSTROKES)
+        placeCursor(MID_TEXT_CURSOR)
+
+        composeTestRule.runOnIdle { model.generate(GENERATED) }
+        composeTestRule.waitForIdle()
+
+        assertEquals(GENERATED, fieldText())
+        assertEquals(TextRange(GENERATED.length), fieldSelection())
     }
 
     @Test
@@ -184,6 +229,22 @@ class PasswordInputKeystrokesTest {
         }
     }
 
+    private fun placeCursor(position: Int) {
+        composeTestRule.onNodeWithTag(PASSWORD_INPUT_TAG).performTextInputSelection(TextRange(position))
+        composeTestRule.waitForIdle()
+    }
+
+    private fun insertText(text: String) {
+        composeTestRule.onNodeWithTag(PASSWORD_INPUT_TAG).performTextInput(text)
+        composeTestRule.waitForIdle()
+    }
+
+    private fun fieldSelection(): TextRange? = composeTestRule
+        .onNodeWithTag(PASSWORD_INPUT_TAG)
+        .fetchSemanticsNode()
+        .config
+        .getOrNull(SemanticsProperties.TextSelectionRange)
+
     private fun fieldText(): String = composeTestRule
         .onNodeWithTag(PASSWORD_INPUT_TAG)
         .fetchSemanticsNode()
@@ -244,6 +305,8 @@ class PasswordInputKeystrokesTest {
         const val SECRET = "secret"
         const val GENERATED = "generated"
         const val KEYSTROKES_LENGTH = 6
+        const val INSERTED = "X"
+        const val MID_TEXT_CURSOR = 2
         const val KEYSTROKES_BEFORE_STALE_ECHO = "abc"
         const val KEYSTROKES_AFTER_STALE_ECHO = "d"
 

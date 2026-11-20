@@ -714,9 +714,7 @@ class SelectItemViewModel @Inject constructor(
     }
 
     internal fun onSearchQueryChange(query: String) {
-        if (query.contains("\n")) return
-
-        searchQueryState.update { query }
+        searchQueryState.update { query.replace("\n", "") }
         isProcessingSearchState.update { IsProcessingSearchState.Loading }
     }
 

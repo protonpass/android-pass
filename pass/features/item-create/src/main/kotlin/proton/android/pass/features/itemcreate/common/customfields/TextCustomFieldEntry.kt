@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.Icon
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
@@ -38,7 +39,7 @@ import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.applyIf
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -61,7 +62,7 @@ internal fun TextCustomFieldEntry(
     showLeadingIcon: Boolean,
     passItemColors: PassItemColors
 ) {
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier
             .roundedContainerNorm()
             .padding(
@@ -82,8 +83,7 @@ internal fun TextCustomFieldEntry(
         editable = canEdit,
         value = content.value,
         onChange = onChange,
-        singleLine = false,
-        moveToNextOnEnter = true,
+        lineLimits = TextFieldLineLimits.Default,
         leadingIcon = if (showLeadingIcon) {
             {
                 Icon(

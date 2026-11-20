@@ -21,6 +21,7 @@ package proton.android.pass.features.itemcreate.note
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -32,11 +33,15 @@ import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
+import proton.android.pass.commonui.api.ThemePairPreviewProvider
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
 import proton.android.pass.composecomponents.impl.form.NoteInputPreviewParameter
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.NoteInputPreviewProvider
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.features.itemcreate.R
+
+private const val NOTE_MIN_LINES = 5
 
 @Composable
 fun RoundedNoteSection(
@@ -46,7 +51,7 @@ fun RoundedNoteSection(
     enabled: Boolean = true,
     onChange: (String) -> Unit
 ) {
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier
             .roundedContainerNorm()
             .padding(Spacing.medium),
@@ -56,13 +61,14 @@ fun RoundedNoteSection(
         editable = enabled,
         value = value,
         onChange = onChange,
-        singleLine = false,
-        minLines = 5,
-        moveToNextOnEnter = false,
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = NOTE_MIN_LINES),
         verticalArrangement = Arrangement.Top,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
     )
 }
+
+class ThemedFullNoteInputPreviewProvider :
+    ThemePairPreviewProvider<NoteInputPreviewParameter>(NoteInputPreviewProvider())
 
 @Preview
 @Composable

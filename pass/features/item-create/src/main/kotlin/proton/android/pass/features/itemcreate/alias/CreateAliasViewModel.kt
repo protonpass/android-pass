@@ -351,9 +351,7 @@ open class CreateAliasViewModel @Inject constructor(
     }
 
     fun onPrefixChange(value: String) {
-        if (value.contains(" ") || value.contains("\n")) return
-
-        val prefix = AliasUtils.formatAlias(value.take(AliasItemFormState.MAX_PREFIX_LENGTH))
+        val prefix = AliasUtils.sanitizePrefix(value)
         if (prefix == aliasItemFormMutableState.prefix) return
 
         onUserEditedContent()

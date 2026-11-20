@@ -35,7 +35,7 @@ import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemedBooleanPreviewProvider
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -57,7 +57,7 @@ internal fun TotpInput(
         is UIHiddenState.Revealed -> value.clearText
         is UIHiddenState.Empty -> ""
     }
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier.padding(
             start = Spacing.none,
             top = Spacing.medium,

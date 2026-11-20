@@ -43,7 +43,7 @@ import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.applyIf
 import proton.android.pass.composecomponents.impl.R
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 
 @Composable
@@ -69,7 +69,7 @@ fun SearchTextField(
     BackHandler(enabled = inSearchMode) {
         onStopSearch()
     }
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier
             .focusRequester(focusRequester)
             .height(48.dp)
@@ -79,7 +79,6 @@ fun SearchTextField(
                 ifTrue = { background(PassTheme.colors.searchBarBackground) }
             ),
         value = searchQuery,
-        singleLine = true,
         placeholder = {
             Row(
                 modifier = Modifier.applyIf(

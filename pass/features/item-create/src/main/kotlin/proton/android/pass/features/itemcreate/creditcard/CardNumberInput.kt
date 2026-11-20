@@ -20,16 +20,16 @@ package proton.android.pass.features.itemcreate.creditcard
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.material.Icon
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import me.proton.core.compose.theme.ProtonTheme
@@ -37,7 +37,7 @@ import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemePreviewProvider
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -50,7 +50,7 @@ internal fun CardNumberInput(
     enabled: Boolean,
     onChange: (String) -> Unit
 ) {
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier.padding(
             start = Spacing.none,
             top = Spacing.medium,
@@ -63,7 +63,7 @@ internal fun CardNumberInput(
         editable = enabled,
         textStyle = ProtonTheme.typography.defaultNorm(enabled),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number),
-        visualTransformation = { text -> cardNumberTransformedText(text) },
+        outputTransformation = CardNumberOutputTransformation,
         label = { ProtonTextFieldLabel(text = stringResource(id = R.string.field_card_number_title)) },
         placeholder = { ProtonTextFieldPlaceHolder(text = stringResource(id = R.string.field_card_number_hint)) },
         leadingIcon = {
@@ -81,54 +81,16 @@ internal fun CardNumberInput(
     )
 }
 
-fun cardNumberTransformedText(text: AnnotatedString): TransformedText = if (text.isEmpty()) {
-    TransformedText(text, OffsetMapping.Identity)
-} else {
-    val cardNumberSplits = text.chunked(4)
-    val cardNumberWithSpaces = cardNumberSplits.joinToString(" ")
+private const val CARD_NUMBER_GROUP_SIZE = 4
 
-    TransformedText(
-        text = AnnotatedString(cardNumberWithSpaces),
-        offsetMapping = CardNumberOffsetMapping(cardNumberSplits)
-    )
-}
+internal object CardNumberOutputTransformation : OutputTransformation {
 
-
-class CardNumberOffsetMapping(private val cardNumberGroups: List<String>) : OffsetMapping {
-    private val maxTextSize = cardNumberGroups
-        // Sum of all the card number groups
-        .sumOf { it.length }
-
-        // Number of spaces between the groups
-        .plus(cardNumberGroups.size - 1)
-
-    private val safeIntRange = IntRange(start = 0, endInclusive = maxTextSize)
-
-    override fun originalToTransformed(offset: Int): Int {
-        val splitIndex = splitIndex(offset)
-        return (offset + splitIndex).coerceIn(safeIntRange)
-    }
-
-    override fun transformedToOriginal(offset: Int): Int {
-        val splitIndex = splitIndex(offset)
-        return if (splitIndex == 0) {
-            offset
-        } else {
-            offset - splitIndex + 1
-        }.coerceIn(safeIntRange)
-    }
-
-    private fun splitIndex(offset: Int): Int {
-        var splitIndex = 0
-        var splitOffset = 0
-        for (group in cardNumberGroups) {
-            if (offset < group.length + splitOffset) {
-                break
-            }
-            splitOffset += group.length
-            splitIndex++
+    override fun TextFieldBuffer.transformOutput() {
+        var index = CARD_NUMBER_GROUP_SIZE
+        while (index < length) {
+            insert(index, " ")
+            index += CARD_NUMBER_GROUP_SIZE + 1
         }
-        return splitIndex
     }
 }
 

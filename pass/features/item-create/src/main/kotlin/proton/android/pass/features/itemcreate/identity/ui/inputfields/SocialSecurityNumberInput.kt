@@ -20,20 +20,21 @@ package proton.android.pass.features.itemcreate.identity.ui.inputfields
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.Spacing
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
-import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
 import proton.android.pass.features.itemcreate.R
 import proton.android.pass.features.itemcreate.common.UIHiddenState
 import proton.android.pass.features.itemcreate.login.SSN_CONCEALED_LENGTH
@@ -46,15 +47,18 @@ internal fun SocialSecurityNumberInput(
     onChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit
 ) {
-    val (text, visualTransformation) = remember(key1 = value) {
+    val focusManager = LocalFocusManager.current
+    val (text, obfuscationMode) = remember(key1 = value) {
         when (value) {
-            is UIHiddenState.Concealed -> "x".repeat(SSN_CONCEALED_LENGTH) to PasswordVisualTransformation()
-            is UIHiddenState.Revealed -> value.clearText to VisualTransformation.None
-            is UIHiddenState.Empty -> "" to VisualTransformation.None
+            is UIHiddenState.Concealed ->
+                "x".repeat(SSN_CONCEALED_LENGTH) to TextObfuscationMode.Hidden
+
+            is UIHiddenState.Revealed -> value.clearText to TextObfuscationMode.Visible
+            is UIHiddenState.Empty -> "" to TextObfuscationMode.Hidden
         }
     }
 
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier.padding(
             start = Spacing.medium,
             top = Spacing.medium,
@@ -63,14 +67,16 @@ internal fun SocialSecurityNumberInput(
         ),
         value = text,
         onChange = onChange,
-        moveToNextOnEnter = true,
         textStyle = ProtonTheme.typography.defaultNorm(enabled),
-        visualTransformation = visualTransformation,
+        obfuscationMode = obfuscationMode,
         keyboardOptions = KeyboardOptions(
             autoCorrectEnabled = false,
-            keyboardType = KeyboardType.Text
+            keyboardType = KeyboardType.Text,
+            imeAction = ImeAction.Next
         ),
+        onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) },
         editable = enabled,
+        showClearButton = true,
         label = {
             ProtonTextFieldLabel(
                 text = stringResource(id = R.string.identity_field_social_security_number_title)
@@ -80,11 +86,6 @@ internal fun SocialSecurityNumberInput(
             ProtonTextFieldPlaceHolder(
                 text = stringResource(id = R.string.identity_field_social_security_number_hint)
             )
-        },
-        trailingIcon = {
-            if (text.isNotEmpty()) {
-                SmallCrossIconButton(enabled = true) { onChange("") }
-            }
         },
         onFocusChange = onFocusChange
     )

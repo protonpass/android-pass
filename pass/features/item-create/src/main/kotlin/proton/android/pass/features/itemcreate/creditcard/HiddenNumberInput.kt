@@ -21,17 +21,16 @@ package proton.android.pass.features.itemcreate.creditcard
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.defaultNorm
 import proton.android.pass.commonui.api.Spacing
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
@@ -49,12 +48,12 @@ internal fun HiddenNumberInput(
     onChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit
 ) {
-    val (text, visualTransformation) = when (value) {
-        is UIHiddenState.Concealed -> "x".repeat(PASSWORD_CONCEALED_LENGTH) to PasswordVisualTransformation()
-        is UIHiddenState.Revealed -> value.clearText to VisualTransformation.None
-        is UIHiddenState.Empty -> "" to VisualTransformation.None
+    val (text, obfuscationMode) = when (value) {
+        is UIHiddenState.Concealed -> "x".repeat(PASSWORD_CONCEALED_LENGTH) to TextObfuscationMode.Hidden
+        is UIHiddenState.Revealed -> value.clearText to TextObfuscationMode.Visible
+        is UIHiddenState.Empty -> "" to TextObfuscationMode.Hidden
     }
-    ProtonTextField(
+    ProtonStateTextField(
         modifier = modifier.padding(
             start = Spacing.none,
             top = Spacing.medium,
@@ -69,7 +68,7 @@ internal fun HiddenNumberInput(
         editable = enabled,
         label = { ProtonTextFieldLabel(text = label) },
         placeholder = { ProtonTextFieldPlaceHolder(text = placeholder) },
-        visualTransformation = visualTransformation,
+        obfuscationMode = obfuscationMode,
         leadingIcon = {
             Icon(
                 painter = painterResource(icon),

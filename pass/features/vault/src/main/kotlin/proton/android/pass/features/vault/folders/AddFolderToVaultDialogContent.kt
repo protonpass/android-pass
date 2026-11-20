@@ -46,7 +46,7 @@ import proton.android.pass.commonui.api.ThemePairPreviewProvider
 import proton.android.pass.composecomponents.impl.R as CompR
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
 import proton.android.pass.composecomponents.impl.dialogs.ConfirmWithLoadingDialog
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.uievents.value
 import proton.android.pass.features.vault.R
@@ -97,8 +97,9 @@ internal fun AddFolderToVaultDialogContent(
                         .roundedContainerNorm()
                         .padding(Spacing.medium)
                 ) {
-                    ProtonTextField(
-                        modifier = Modifier
+                    ProtonStateTextField(
+                        modifier = Modifier.fillMaxWidth(),
+                        textFieldModifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(focusRequester),
                         value = state.folderName,

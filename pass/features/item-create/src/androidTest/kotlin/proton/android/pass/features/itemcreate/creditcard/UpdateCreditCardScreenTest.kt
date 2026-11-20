@@ -52,6 +52,7 @@ import proton.android.pass.navigation.api.CommonNavArgId
 import proton.android.pass.test.CallChecker
 import proton.android.pass.test.HiltComponentActivity
 import proton.android.pass.test.domain.ItemTestFactory
+import proton.android.pass.test.hasRenderedText
 import proton.android.pass.test.waitUntilExists
 import proton.android.pass.test.writeTextAndWait
 import javax.inject.Inject
@@ -102,7 +103,7 @@ class UpdateCreditCardScreenTest {
             number = DEFAULT_NUMBER,
             pin = DEFAULT_PIN,
             verificationNumber = DEFAULT_VERIFICATION_NUMBER,
-            expirationDate = ITEM_EXPIRATION_DATE,
+            expirationDate = ITEM_EXPIRATION_DATE
         )
         getItemById.emit(Result.success(initialItem))
         updateItem.setResult(Result.success(initialItem))
@@ -124,7 +125,7 @@ class UpdateCreditCardScreenTest {
             onNodeWithText(DEFAULT_CARDHOLDER).assertExists()
             onNodeWithText(DEFAULT_FORMATTED_NUMBER).assertExists()
 
-            onAllNodes(hasText(HIDDEN_FIELD_VALUE)).assertCountEquals(2)
+            onAllNodes(hasRenderedText(HIDDEN_FIELD_VALUE)).assertCountEquals(2)
 
             onNodeWithText(FORMATTED_EXPIRATION_DATE).assertExists()
             onNodeWithTag(CreditCardItemFormTag.LAZY_COLUMN).performScrollToIndex(3)
@@ -145,7 +146,7 @@ class UpdateCreditCardScreenTest {
         val newExpirationDate = "${newExpirationDateMonth}${newExpirationDateYear.substring(2)}"
         val newFormattedExpirationDate =
             "$newExpirationDateMonth / ${newExpirationDateYear.substring(2)}"
-        val newItemExpirationDate = "${newExpirationDateYear}-${newExpirationDateMonth}"
+        val newItemExpirationDate = "$newExpirationDateYear-$newExpirationDateMonth"
         val newNote = "Updated note"
 
         val checker = CallChecker<Unit>()

@@ -39,7 +39,7 @@ import proton.android.pass.commonui.api.PassTheme
 import proton.android.pass.commonui.api.RequestFocusLaunchedEffect
 import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.text.Text
 
@@ -83,8 +83,9 @@ fun SingleInputDialogContent(
                     .roundedContainerNorm()
                     .padding(Spacing.medium)
             ) {
-                ProtonTextField(
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                ProtonStateTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    textFieldModifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                     value = value,
                     onChange = onChange,
                     placeholder = {
@@ -96,7 +97,7 @@ fun SingleInputDialogContent(
                     },
                     textStyle = ProtonTheme.typography.defaultNorm,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    onDoneClick = {
+                    onKeyboardAction = {
                         keyboardController?.hide()
                         onConfirm()
                     }

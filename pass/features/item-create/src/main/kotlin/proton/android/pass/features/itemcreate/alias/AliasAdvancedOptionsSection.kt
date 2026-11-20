@@ -23,16 +23,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Divider
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -46,9 +47,7 @@ import proton.android.pass.commonui.api.applyIf
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
 import proton.android.pass.composecomponents.impl.container.roundedContainerStrong
 import proton.android.pass.composecomponents.impl.form.ChevronDownIcon
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldLabel
-import proton.android.pass.composecomponents.impl.form.SmallCrossIconButton
 import proton.android.pass.features.itemcreate.R
 
 @Composable
@@ -64,6 +63,7 @@ fun AliasAdvancedOptionsSection(
     onSuffixClicked: () -> Unit
 ) {
     val keyboardManager = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     Column(
         modifier = modifier
             .applyIf(
@@ -72,7 +72,7 @@ fun AliasAdvancedOptionsSection(
                 ifFalse = { roundedContainerNorm() }
             )
     ) {
-        ProtonTextField(
+        AliasPrefixTextField(
             modifier = modifier.padding(
                 start = Spacing.medium,
                 top = Spacing.medium,
@@ -86,21 +86,18 @@ fun AliasAdvancedOptionsSection(
                     isError = isError
                 )
             },
-            value = prefix,
+            prefix = prefix,
             onChange = onPrefixChanged,
-            singleLine = true,
-            moveToNextOnEnter = !isBottomSheet,
-            onDoneClick = {
+            editable = enabled,
+            isError = isError,
+            imeAction = if (isBottomSheet) ImeAction.Done else ImeAction.Next,
+            onDone = {
                 if (isBottomSheet) {
                     keyboardManager?.hide()
+                } else {
+                    focusManager.moveFocus(FocusDirection.Down)
                 }
-            },
-            trailingIcon = if (prefix.isNotBlank() && enabled) {
-                { SmallCrossIconButton { onPrefixChanged("") } }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None)
+            }
         )
 
         Divider(color = PassTheme.colors.inputBorderNorm)

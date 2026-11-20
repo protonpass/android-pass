@@ -40,7 +40,7 @@ import proton.android.pass.commonui.api.Spacing
 import proton.android.pass.commonui.api.ThemePairPreviewProvider
 import proton.android.pass.composecomponents.impl.container.roundedContainerNorm
 import proton.android.pass.composecomponents.impl.dialogs.ConfirmWithLoadingDialog
-import proton.android.pass.composecomponents.impl.form.ProtonTextField
+import proton.android.pass.composecomponents.impl.form.ProtonStateTextField
 import proton.android.pass.composecomponents.impl.form.ProtonTextFieldPlaceHolder
 import proton.android.pass.composecomponents.impl.text.Text
 import proton.android.pass.composecomponents.impl.uievents.value
@@ -100,7 +100,7 @@ internal fun DeleteFolderDialogContent(
                         .roundedContainerNorm()
                         .padding(Spacing.medium)
                 ) {
-                    ProtonTextField(
+                    ProtonStateTextField(
                         modifier = Modifier.fillMaxWidth(),
                         value = state.folderText,
                         onChange = onFolderTextChange,

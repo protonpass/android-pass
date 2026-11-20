@@ -101,7 +101,9 @@ include(":pass:account:impl")
 include(":pass:app-config:api")
 include(":pass:app-config:fakes")
 include(":pass:autofill:api")
-include(":pass:autofill:e2e-app")
+if (file("pass/autofill/e2e-app/build.gradle.kts").exists()) {
+    include(":pass:autofill:e2e-app")
+}
 include(":pass:autofill:fakes")
 include(":pass:autofill:impl")
 include(":pass:autofill:microbenchmark")

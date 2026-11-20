@@ -11,10 +11,10 @@ build-fdroid:
 	./gradlew :app:assembleFdroidProdRelease
 
 # Payments build - uses devProd variant (package: proton.android.pass.dev)
-# Host defaults to payments.proton.black, override with: make build-payments PROTON_ENV=scientist
-PROTON_ENV ?= payments
+# Usage: make build-payments PROD_ENV_URL=<environment host>
 build-payments:
-	PROD_ENV_URL=$(PROTON_ENV).proton.black ./gradlew :app:assembleDevProdDebug
+	@test -n "$(PROD_ENV_URL)" || { echo "PROD_ENV_URL is empty: run 'make build-payments PROD_ENV_URL=<environment host>'" >&2; exit 1; }
+	./gradlew :app:assembleDevProdDebug
 
 # Install
 install:
@@ -27,7 +27,8 @@ install-fdroid:
 	./gradlew :app:installFdroidProdRelease
 
 install-payments:
-	PROD_ENV_URL=$(PROTON_ENV).proton.black ./gradlew :app:installDevProdDebug
+	@test -n "$(PROD_ENV_URL)" || { echo "PROD_ENV_URL is empty: run 'make install-payments PROD_ENV_URL=<environment host>'" >&2; exit 1; }
+	./gradlew :app:installDevProdDebug
 
 # Lint
 detekt:

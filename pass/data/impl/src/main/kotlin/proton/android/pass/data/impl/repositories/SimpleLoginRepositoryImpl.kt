@@ -365,7 +365,6 @@ class SimpleLoginRepositoryImpl @Inject constructor(
 
         // when SL sync is disabled userAccessData.pendingAliasCount always returns 0
         // in order to get the real pendingAliasCount we need to fetch it from other endpoint
-        // https://confluence.protontech.ch/pages/viewpage.action?pageId=157843213#SLPasssync-Clientscenarios
         if (!userAccessData.isSimpleLoginSyncEnabled) {
             userAccessDataRepository.update(
                 userId = userId,

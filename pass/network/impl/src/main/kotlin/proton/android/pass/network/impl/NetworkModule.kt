@@ -52,11 +52,9 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideExtraHeaderProvider(appConfig: AppConfig): ExtraHeaderProvider = ExtraHeaderProviderImpl().apply {
-        val headerName = appConfig.proxyHeaderName?.takeIfNotBlank()
-        val token = appConfig.proxyToken?.takeIfNotBlank()
-        if (headerName != null && token != null) {
-            addHeaders(headerName to token)
-        }
+        appConfig.proxyToken
+            ?.takeIfNotBlank()
+            ?.let { addHeaders("X-atlas-secret" to it) }
     }
 
     @DohProviderUrls

@@ -27,7 +27,6 @@ interface AppConfig {
     val host: String
     val humanVerificationHost: String
     val proxyToken: String?
-    val proxyHeaderName: String? get() = null
     val useDefaultPins: Boolean
     val sentryDSN: String?
     val accountSentryDSN: String?

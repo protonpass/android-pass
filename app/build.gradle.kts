@@ -53,9 +53,7 @@ val privateProperties = Properties().apply {
 
 val sentryDSN: String? = privateProperties.getProperty("SENTRY_DSN")
 val accountSentryDSN: String? = System.getenv("ACCOUNT_SENTRY_DSN")
-val envProxyToken: String? = privateProperties.getProperty("PROXY_TOKEN")
-val proxyHeaderName: String? = System.getenv("PROXY_HEADER_NAME")?.takeIf { it.isNotBlank() }
-val blackHost: String? = System.getenv("BLACK_HOST")?.takeIf { it.isNotBlank() }
+val atlasProxyToken: String? = privateProperties.getProperty("PROXY_TOKEN")
 val metaAppId: String? = privateProperties.getProperty("META_APP_ID")
 val customEnvUrl: String? = System.getenv("PROD_ENV_URL")
 val isCustomBuild: Boolean = !customEnvUrl.isNullOrBlank()
@@ -200,12 +198,11 @@ android {
         buildConfigField("String", "SENTRY_DSN", sentryDSN.toBuildConfigValue())
         buildConfigField("String", "ACCOUNT_SENTRY_DSN", accountSentryDSN.toBuildConfigValue())
         buildConfigField("String", "META_APP_ID", metaAppId.toBuildConfigValue())
-        buildConfigField("String", "PROXY_HEADER_NAME", proxyHeaderName.toBuildConfigValue())
 
         setAssetLinksResValue("proton.me")
 
         protonEnvironment {
-            proxyToken = envProxyToken
+            proxyToken = atlasProxyToken
             apiPrefix = "pass-api"
         }
 
@@ -306,10 +303,10 @@ android {
             dimension = "env"
             applicationIdSuffix = ".black"
 
-            val protonHost = customEnvUrl ?: blackHost ?: "proton.black"
+            val protonHost = customEnvUrl ?: "proton.black"
             protonEnvironment {
                 host = protonHost
-                proxyToken = envProxyToken
+                proxyToken = atlasProxyToken
 
                 printInfo(name)
             }
@@ -324,7 +321,7 @@ android {
                 // do not use the default pins
                 useDefaultPins = !isCustomBuild
                 apiPrefix = customEnvUrl?.let { "api" } ?: "pass-api"
-                proxyToken = envProxyToken
+                proxyToken = atlasProxyToken
 
                 printInfo(name)
             }

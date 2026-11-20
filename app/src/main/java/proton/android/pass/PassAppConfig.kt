@@ -39,7 +39,6 @@ class PassAppConfig @Inject constructor(
     override val host: String = environmentConfiguration.apiHost
     override val humanVerificationHost: String = environmentConfiguration.hv3Host
     override val proxyToken: String? = environmentConfiguration.proxyToken.takeIfNotBlank()
-    override val proxyHeaderName: String? = BuildConfig.PROXY_HEADER_NAME?.takeIfNotBlank()
     override val useDefaultPins: Boolean = environmentConfiguration.useDefaultPins
     override val sentryDSN: String? = BuildConfig.SENTRY_DSN.takeIf { !BuildConfig.DEBUG }
     override val accountSentryDSN: String? =

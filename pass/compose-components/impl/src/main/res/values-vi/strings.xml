@@ -103,6 +103,9 @@
   <plurals name="bottomsheet_select_vault_item_count">
     <item quantity="other">%d nội dung</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Hủy thay đổi?</string>
   <string name="confirm_close_dialog_message">Bạn có các thay đổi chưa được lưu, bạn có muốn loại bỏ chúng không?</string>
@@ -378,4 +381,5 @@
   <string name="password_check_uppercase">Uppercase letters</string>
   <string name="password_check_no_consecutive">No repeated characters</string>
   <string name="password_check_no_common">No common password</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

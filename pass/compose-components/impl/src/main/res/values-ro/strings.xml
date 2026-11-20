@@ -107,6 +107,11 @@
     <item quantity="few">%d articole</item>
     <item quantity="other">%d de articole</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">Un articol</item>
+    <item quantity="few">%d articole</item>
+    <item quantity="other">%d de articole</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Renunți la modificări?</string>
   <string name="confirm_close_dialog_message">Aveți modificări nesalvate. Sigur nu le salvați?</string>
@@ -418,4 +423,5 @@
   <string name="password_check_uppercase">Litere mari</string>
   <string name="password_check_no_consecutive">Fără caractere repetate</string>
   <string name="password_check_no_common">Fără parole comune</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

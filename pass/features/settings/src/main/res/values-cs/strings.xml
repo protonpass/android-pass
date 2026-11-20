@@ -65,7 +65,7 @@
   <string name="notification_permission_dialog_message">Chcete-li zobrazovat oznámení o průběhu stahování, musíte v systémových nastaveních povolit oznámení pro tuto aplikaci.</string>
   <string name="notification_permission_dialog_open_settings">Otevřít nastavení</string>
   <string name="notification_permission_dialog_cancel">Zrušit</string>
-  <string name="notification_permission_dialog_dont_ask_again">Don\'t ask again</string>
+  <string name="notification_permission_dialog_dont_ask_again">Příště se neptat</string>
   <string name="attachment_config_dialog_title">Možnosti stahování</string>
   <string name="attachment_config_dialog_all_vaults">Všechny trezory</string>
   <string name="attachment_config_dialog_select_vaults">Vyberte trezory ke stažení</string>

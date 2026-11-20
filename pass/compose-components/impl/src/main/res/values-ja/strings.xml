@@ -103,6 +103,9 @@
   <plurals name="bottomsheet_select_vault_item_count">
     <item quantity="other">%d個のアイテム</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">変更を破棄しますか?</string>
   <string name="confirm_close_dialog_message">保存されていない変更がありますが、本当に破棄してよろしいですか?</string>
@@ -378,4 +381,5 @@
   <string name="password_check_uppercase">Uppercase letters</string>
   <string name="password_check_no_consecutive">No repeated characters</string>
   <string name="password_check_no_common">No common password</string>
+  <string name="pinned_badge_content_description">ピン留めしました</string>
 </resources>

@@ -20,7 +20,7 @@
   <string name="sync_channel">Synchronizace</string>
   <string name="sync_channel_description">Kanál upozornění pro synchronizaci položek</string>
   <string name="syncing_vaults">Synchronizace trezorů a položek</string>
-  <string name="sync_remaining_data_refresh_error">Your items were synced, but some data could not be refreshed</string>
+  <string name="sync_remaining_data_refresh_error">Vaše položky byly synchronizovány, ale některá data se nepodařilo obnovit</string>
   <string name="logging_out_free_users">Odhlášení dalších bezplatných uživatelů</string>
   <string name="attachment_download_channel">Přílohy ke stažení</string>
   <string name="attachment_download_channel_description">Kanál oznámení pro stahování příloh</string>

@@ -45,7 +45,7 @@
   <string name="share_with_email_error">L\'adresse e-mail n\'est pas valide.</string>
   <string name="share_with_email_cannot_invite_outside_org">Vous ne pouvez pas inviter des personnes extérieures à votre organisation. Contactez l\'administrateur pour plus d\'informations.</string>
   <string name="share_with_email_email_already_added">Vous avez déjà ajouté cette adresse e-mail.</string>
-  <string name="share_with_email_email_already_invited">This person already has access or a pending invitation</string>
+  <string name="share_with_email_email_already_invited">Cette personne dispose déjà d\'un accès ou a reçu une invitation en attente.</string>
   <string name="share_permissions_title">Définir le niveau d\'accès</string>
   <string name="sharing_reject_invitation">Refuser l\'invitation</string>
   <string name="sharing_vault_invitation_title">Invitation à un coffre-fort partagé</string>

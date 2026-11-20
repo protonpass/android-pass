@@ -105,6 +105,10 @@
     <item quantity="one">1 kohde</item>
     <item quantity="other">%d kohdetta</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 item</item>
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Hylätäänkö muutokset?</string>
   <string name="confirm_close_dialog_message">Sinulla on tallentamattomia muutoksia. Haluatko varmasti hylätä ne?</string>
@@ -393,9 +397,10 @@
   </plurals>
   <!-- Password checks (Login create/edit + Generate Password BS) -->
   <string name="password_strength_prefix">Salasanan vahvuus</string>
-  <string name="password_check_min_length">Password is too short</string>
+  <string name="password_check_min_length">Salasana on liian lyhyt</string>
   <string name="password_check_lowercase">Pienet kirjaimet</string>
   <string name="password_check_uppercase">Isot kirjaimet</string>
   <string name="password_check_no_consecutive">Ei toistuvia merkkejä</string>
   <string name="password_check_no_common">Ei yleistä salasanaa</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

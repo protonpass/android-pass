@@ -105,6 +105,10 @@
     <item quantity="one">1 στοιχείο</item>
     <item quantity="other">%d στοιχεία</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 στοιχείο</item>
+    <item quantity="other">%d στοιχεία</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Απόρριψη αλλαγών;</string>
   <string name="confirm_close_dialog_message">Έχετε μην αποθηκευμένες αλλαγές, είστε σίγουροι πως θέλετε να τις απορρίψετε;</string>
@@ -398,4 +402,5 @@
   <string name="password_check_uppercase">Κεφαλαία γράμματα</string>
   <string name="password_check_no_consecutive">Δεν υπάρχουν επαναλαμβανόμενοι χαρακτήρες</string>
   <string name="password_check_no_common">Δεν υπάρχει κοινός κωδικός πρόσβασης</string>
+  <string name="pinned_badge_content_description">Καρφιτσωμένα</string>
 </resources>

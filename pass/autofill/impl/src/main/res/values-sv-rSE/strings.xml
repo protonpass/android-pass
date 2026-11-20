@@ -26,7 +26,7 @@
   <string name="autofill_troubleshooting_service_not_default_body">Set it as the default to autofill across your apps.</string>
   <string name="autofill_troubleshooting_service_enable_action">Aktivera automatisk ifyllning</string>
   <string name="autofill_troubleshooting_service_unsupported_title">Denna enhet stöder inte automatisk ifyllning</string>
-  <string name="autofill_troubleshooting_browsers_inactive_header">Inactive browsers detected</string>
+  <string name="autofill_troubleshooting_browsers_inactive_header">Inaktiva webbläsare upptäcktes</string>
   <string name="autofill_troubleshooting_browsers_inactive_body">Turn on autofill so that Proton Pass can fill your credentials. Tap a browser to open its settings.</string>
   <string name="autofill_troubleshooting_browsers_compatible_header">Webbläsare är kompatibla</string>
   <string name="autofill_troubleshooting_browsers_compatible_body">Your browsers are connected and ready to autofill.</string>

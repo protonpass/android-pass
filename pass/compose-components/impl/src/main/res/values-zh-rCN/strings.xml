@@ -103,6 +103,9 @@
   <plurals name="bottomsheet_select_vault_item_count">
     <item quantity="other">%d 项</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">放弃更改？</string>
   <string name="confirm_close_dialog_message">您有未保存的更改，您确定要放弃它们吗？</string>
@@ -378,4 +381,5 @@
   <string name="password_check_uppercase">大写字母</string>
   <string name="password_check_no_consecutive">没有重复字符</string>
   <string name="password_check_no_common">No common password</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

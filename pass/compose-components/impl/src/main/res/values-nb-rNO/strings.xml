@@ -105,6 +105,10 @@
     <item quantity="one">1 element</item>
     <item quantity="other">%d elementer</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 item</item>
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Forkaste endringer?</string>
   <string name="confirm_close_dialog_message">Du har ulagrede endringer, er du sikker på at du vil forkaste dem?</string>
@@ -398,4 +402,5 @@
   <string name="password_check_uppercase">Store bokstaver</string>
   <string name="password_check_no_consecutive">Ingen gjentatte tegn</string>
   <string name="password_check_no_common">Ingen vanlige passord</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

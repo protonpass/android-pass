@@ -109,6 +109,12 @@
     <item quantity="many">%d elementów</item>
     <item quantity="other">%d elementów</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 item</item>
+    <item quantity="few">%d items</item>
+    <item quantity="many">%d items</item>
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Czy chcesz odrzucić zmiany?</string>
   <string name="confirm_close_dialog_message">Masz niezapisane zmiany. Czy chcesz je odrzucić?</string>
@@ -438,4 +444,5 @@
   <string name="password_check_uppercase">Uppercase letters</string>
   <string name="password_check_no_consecutive">No repeated characters</string>
   <string name="password_check_no_common">No common password</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

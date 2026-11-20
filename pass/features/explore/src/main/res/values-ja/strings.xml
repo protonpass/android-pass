@@ -3,11 +3,11 @@
   <string name="explore_tab_title">Explore</string>
   <string name="explore_section_tools_title">ツール</string>
   <string name="explore_section_expand_security_title">Expand your security</string>
-  <string name="explore_tool_password_generator_title">Password generator</string>
+  <string name="explore_tool_password_generator_title">パスワード生成ツール</string>
   <string name="explore_tool_dark_web_monitor_title">ダークウェブモニタリング</string>
-  <string name="explore_tool_dark_web_monitor_subtitle">Start monitoring for data breaches.</string>
+  <string name="explore_tool_dark_web_monitor_subtitle">データ漏洩の監視を始めます。</string>
   <string name="explore_tool_password_health_title">パスワードの健全性</string>
-  <string name="explore_tool_password_health_subtitle">Identify vulnerable, weak and reused passwords.</string>
+  <string name="explore_tool_password_health_subtitle">脆弱なパスワードや、弱いパスワード、使い回しのパスワードを発見します。</string>
   <string name="explore_tool_codes_title">Codes</string>
   <string name="explore_tool_codes_subtitle">One-time codes for two-factor authentication.</string>
   <string name="codes_screen_title">Codes</string>

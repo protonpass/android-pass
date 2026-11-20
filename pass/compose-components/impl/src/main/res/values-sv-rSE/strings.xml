@@ -105,6 +105,10 @@
     <item quantity="one">1 objekt</item>
     <item quantity="other">%d objekt</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 objekt</item>
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Kasta ändringar?</string>
   <string name="confirm_close_dialog_message">Du har osparade ändringar. Är du säker på att du vill kasta dem?</string>
@@ -398,4 +402,5 @@
   <string name="password_check_uppercase">Uppercase letters</string>
   <string name="password_check_no_consecutive">Inga upprepade tecken</string>
   <string name="password_check_no_common">Inga vanliga lösenord</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

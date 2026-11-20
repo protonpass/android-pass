@@ -109,6 +109,12 @@
     <item quantity="few">%d predmeti</item>
     <item quantity="other">%d predmetov</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 item</item>
+    <item quantity="two">%d items</item>
+    <item quantity="few">%d items</item>
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Zavrzi spremembe?</string>
   <string name="confirm_close_dialog_message">Imate neshranjene spremembe. Ste prepričani, da jih želite zavreči?</string>
@@ -438,4 +444,5 @@
   <string name="password_check_uppercase">Velike črke</string>
   <string name="password_check_no_consecutive">Brez ponavljajočih se znakov</string>
   <string name="password_check_no_common">Brez pogostih gesel</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

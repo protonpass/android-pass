@@ -109,6 +109,12 @@
     <item quantity="many">%d položek</item>
     <item quantity="other">%d položek</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 item</item>
+    <item quantity="few">%d items</item>
+    <item quantity="many">%d items</item>
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Zahodit změny?</string>
   <string name="confirm_close_dialog_message">Máte neuložené změny, určitě je chcete zahodit?</string>
@@ -438,4 +444,5 @@
   <string name="password_check_uppercase">Velká písmena</string>
   <string name="password_check_no_consecutive">Žádné opakující se znaky</string>
   <string name="password_check_no_common">Žádné běžné heslo</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

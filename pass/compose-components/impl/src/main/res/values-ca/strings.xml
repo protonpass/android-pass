@@ -105,6 +105,10 @@
     <item quantity="one">1 element</item>
     <item quantity="other">%d elements</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 element</item>
+    <item quantity="other">%d elements</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Voleu descartar els canvis?</string>
   <string name="confirm_close_dialog_message">Hi ha modificacions sense desar. Segur que voleu descartar-les?</string>
@@ -398,4 +402,5 @@
   <string name="password_check_uppercase">Lletres majúscules</string>
   <string name="password_check_no_consecutive">Sense caràcters repetits</string>
   <string name="password_check_no_common">No és una contrasenya habitual</string>
+  <string name="pinned_badge_content_description">Fixat</string>
 </resources>

@@ -109,6 +109,12 @@
     <item quantity="many">%d элементаў</item>
     <item quantity="other">%d элементаў</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 item</item>
+    <item quantity="few">%d items</item>
+    <item quantity="many">%d items</item>
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Адхіліць змены?</string>
   <string name="confirm_close_dialog_message">У вас ёсць незахаваныя змены. Вы сапраўды хочаце адхіліць іх?</string>
@@ -438,4 +444,5 @@
   <string name="password_check_uppercase">Вялікія літары</string>
   <string name="password_check_no_consecutive">Сімвалы, якія паўтараюцца адсутнічаюць</string>
   <string name="password_check_no_common">Агульныя паролі адсутнічаюць</string>
+  <string name="pinned_badge_content_description">Pinned</string>
 </resources>

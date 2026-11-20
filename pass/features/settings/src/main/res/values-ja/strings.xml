@@ -57,10 +57,10 @@
   <string name="settings_autofill_display_subtitle">インラインモードは互換性のあるキーボード（例：Gboard）が必要です。対応していない場合は、自動的にポップアップモードが使用されます。</string>
   <string name="settings_autosave_prompt_title">自動保存のプロンプト</string>
   <string name="settings_autosave_prompt_subtitle">Proton Passはログイン情報の保存または更新を促します</string>
-  <string name="settings_offline_attachments_section_title">Offline attachments</string>
-  <string name="settings_offline_attachments_download_all">Make attachments available offline</string>
-  <string name="settings_offline_attachments_cellular">Download also on cellular data</string>
-  <string name="settings_offline_attachments_download_status">Download status</string>
+  <string name="settings_offline_attachments_section_title">オフラインの添付ファイル</string>
+  <string name="settings_offline_attachments_download_all">オフラインでも添付ファイルを使用できるようにする</string>
+  <string name="settings_offline_attachments_cellular">携帯回線でもダウンロードする</string>
+  <string name="settings_offline_attachments_download_status">ダウンロード状態</string>
   <string name="notification_permission_dialog_title">Notification permission required</string>
   <string name="notification_permission_dialog_message">To show download progress notifications, you need to enable notifications for this app in system settings.</string>
   <string name="notification_permission_dialog_open_settings">設定を開く</string>

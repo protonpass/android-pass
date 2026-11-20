@@ -60,7 +60,7 @@
   <string name="sharing_invite_more">Inviter flere…</string>
   <string name="sharing_snackbar_invite_accepted">Invitation accepteret</string>
   <string name="sharing_snackbar_invite_accept_error">Fejl ved accept af invitationen</string>
-  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">This invite is no longer valid</string>
+  <string name="sharing_snackbar_invite_accept_error_no_longer_valid">Denne invitation er ikke længere gyldig</string>
   <string name="sharing_snackbar_invite_accept_error_cannot_create_more_vaults">Kunne ikke acceptere invitationen, da du har nået boksens grænse</string>
   <string name="sharing_snackbar_invite_rejected">Invitation afvist</string>
   <string name="sharing_snackbar_invite_reject_error">Fejl ved afvisning af invitationen</string>

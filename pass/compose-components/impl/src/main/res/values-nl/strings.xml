@@ -105,6 +105,10 @@
     <item quantity="one">1 item</item>
     <item quantity="other">%d items</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 item</item>
+    <item quantity="other">%d items</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">Wijzigingen weggooien?</string>
   <string name="confirm_close_dialog_message">U heeft niet-opgeslagen wijzigingen. Weet u zeker dat u ze wilt weggooien?</string>
@@ -398,4 +402,5 @@
   <string name="password_check_uppercase">Hoofdletters</string>
   <string name="password_check_no_consecutive">Geen herhaalde karakters</string>
   <string name="password_check_no_common">No common password</string>
+  <string name="pinned_badge_content_description">Vastgemaakt</string>
 </resources>

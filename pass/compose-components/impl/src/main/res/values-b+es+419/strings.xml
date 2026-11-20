@@ -105,6 +105,10 @@
     <item quantity="one">1 elemento</item>
     <item quantity="other">%d elementos</item>
   </plurals>
+  <plurals name="folder_row_item_count">
+    <item quantity="one">1 elemento</item>
+    <item quantity="other">%d elementos</item>
+  </plurals>
   <!-- Confirm close dialog -->
   <string name="confirm_close_dialog_title">¿Descartar cambios?</string>
   <string name="confirm_close_dialog_message">Tiene cambios sin guardar. ¿Está seguro de que quiere descartarlos?</string>
@@ -398,4 +402,5 @@
   <string name="password_check_uppercase">Letras mayúsculas</string>
   <string name="password_check_no_consecutive">Sin caracteres repetidos</string>
   <string name="password_check_no_common">Sin contraseña común</string>
+  <string name="pinned_badge_content_description">Anclado</string>
 </resources>

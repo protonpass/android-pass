@@ -306,7 +306,7 @@ android {
             dimension = "env"
             applicationIdSuffix = ".black"
 
-            val protonHost = customEnvUrl ?: blackHost ?: "proton.me"
+            val protonHost = customEnvUrl ?: blackHost ?: "proton.black"
             protonEnvironment {
                 host = protonHost
                 proxyToken = envProxyToken

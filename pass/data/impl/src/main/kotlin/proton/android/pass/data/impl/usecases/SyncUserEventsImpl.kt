@@ -38,6 +38,7 @@ import proton.android.pass.data.api.usecases.RefreshBreaches
 import proton.android.pass.data.api.usecases.RefreshGroupInvites
 import proton.android.pass.data.api.usecases.RefreshUserAccess
 import proton.android.pass.data.api.usecases.RefreshSharesAndEnqueueSync
+import proton.android.pass.data.api.usecases.RefreshSharesAndEnqueueSync.SyncType
 import proton.android.pass.data.api.usecases.RefreshSharesResult
 import proton.android.pass.data.api.usecases.RefreshUserInvites
 import proton.android.pass.data.api.usecases.SyncUserEvents
@@ -331,14 +332,10 @@ class SyncUserEventsImpl @Inject constructor(
         safeRunCatchingWithCleanup(onCancellation = settleOnError) {
             coroutineScope {
                 PassLogger.i(TAG, "start full refresh (forceSync=$forceSync)")
-
+                if (opensDialogForFirstSync) itemSyncStatusRepository.showFirstSyncDialog(syncReason)
                 refreshUserAccess(userId)
 
-                val syncType = if (defersSuccess) {
-                    RefreshSharesAndEnqueueSync.SyncType.FULL
-                } else {
-                    RefreshSharesAndEnqueueSync.SyncType.FULL_BACKGROUND
-                }
+                val syncType = if (defersSuccess) SyncType.FULL else SyncType.FULL_BACKGROUND
                 val refreshShares = refreshSharesAndEnqueueSync(
                     userId = userId,
                     syncType = syncType,
@@ -354,7 +351,6 @@ class SyncUserEventsImpl @Inject constructor(
                     waitForFetchItemsWorker(userId)
                     PassLogger.i(TAG, "worker finished")
                 }
-
                 if (isDeferred) {
                     completeDeferredSync(refreshShares, didCompleteItemWorker)
                     isDialogSettled = true
@@ -481,4 +477,11 @@ private suspend fun runBestEffort(step: String, block: suspend () -> Unit) {
         PassLogger.w(TAG, "Failed to run $step, continuing without it")
         PassLogger.w(TAG, it)
     }
+}
+
+private suspend fun ItemSyncStatusRepository.showFirstSyncDialog(syncReason: SyncReason) {
+    clear()
+    setMode(SyncMode.ShownToUser)
+    setReason(syncReason)
+    emit(ItemSyncStatus.SyncStarted)
 }

@@ -23,6 +23,7 @@ import proton.android.pass.data.api.repositories.IndexingStatus
 import proton.android.pass.data.api.repositories.ItemSyncStatus
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.joinAll
@@ -209,6 +210,19 @@ internal class SyncUserEventsImplTest {
             assertThat(invocation.deferSuccess).isTrue()
             assertThat(itemSyncStatusRepository.observeMode().first()).isEqualTo(SyncMode.Background)
         }
+
+    @Test
+    fun `first refresh of an unsynced account shows the dialog before refreshing the user access`() = runTest {
+        givenNoLocalEventId()
+        var modeWhileRefreshingAccess: SyncMode? = null
+        refreshPlan.onInvoke = {
+            modeWhileRefreshingAccess = runBlocking { itemSyncStatusRepository.observeMode().first() }
+        }
+
+        instance.invoke(USER_ID, forceSync = false)
+
+        assertThat(modeWhileRefreshingAccess).isEqualTo(SyncMode.ShownToUser)
+    }
 
     @Test
     fun `a failing first sync does not reopen the dialog on the next retry`() = runTest {

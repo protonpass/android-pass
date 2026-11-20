@@ -23,7 +23,11 @@ import kotlinx.coroutines.CoroutineScope
 import proton.android.pass.domain.UserId
 
 interface LauncherFlows {
-    fun register(activity: ComponentActivity, scope: CoroutineScope)
+    fun register(
+        activity: ComponentActivity,
+        scope: CoroutineScope,
+        onAddAccountFinished: () -> Unit
+    )
     fun startAddAccount()
     fun startSignup()
     fun startLogin(username: String?)

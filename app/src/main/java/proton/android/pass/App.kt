@@ -75,13 +75,27 @@ class App : Application(), ImageLoaderFactory {
                     CoroutineScope(appDispatchers.io).launch {
                         inAppReviewTriggerMetrics.incrementAppLaunchStreakCount()
                     }
-                    PassLogger.i(TAG, "Created activity ${activity::class.java.simpleName}")
+                    PassLogger.i(TAG, "Created activity ${activity.logName()} (task ${activity.taskId})")
                 },
                 onActivityResumed = { activity ->
-                    PassLogger.i(TAG, "Resumed activity ${activity::class.java.simpleName}")
+                    PassLogger.i(TAG, "Resumed activity ${activity.logName()} (task ${activity.taskId})")
                 },
                 onActivityPaused = { activity ->
-                    PassLogger.i(TAG, "Paused activity ${activity::class.java.simpleName}")
+                    PassLogger.i(
+                        TAG,
+                        "Paused activity ${activity.logName()} (task ${activity.taskId}, " +
+                            "finishing=${activity.isFinishing})"
+                    )
+                },
+                onActivityStopped = { activity ->
+                    PassLogger.i(TAG, "Stopped activity ${activity.logName()} (task ${activity.taskId})")
+                },
+                onActivityDestroyed = { activity ->
+                    PassLogger.i(
+                        TAG,
+                        "Destroyed activity ${activity.logName()} (task ${activity.taskId}, " +
+                            "finishing=${activity.isFinishing})"
+                    )
                 }
             )
         )
@@ -129,3 +143,5 @@ class App : Application(), ImageLoaderFactory {
         private const val TAG = "App"
     }
 }
+
+private fun Activity.logName(): String = this::class.java.simpleName

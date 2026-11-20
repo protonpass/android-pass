@@ -107,6 +107,8 @@ class LauncherViewModel @Inject constructor(
     private val getPrimaryUserId: GetPrimaryUserId
 ) : ViewModel() {
 
+    private var isAddAccountLaunched = false
+
     init {
         viewModelScope.launch {
             withContext(appDispatchers.io) {
@@ -147,16 +149,28 @@ class LauncherViewModel @Inject constructor(
     )
 
     internal fun register(context: ComponentActivity) {
-        launcherFlows.register(context, viewModelScope)
+        launcherFlows.register(context, viewModelScope, ::onAddAccountFinished)
     }
 
-    internal fun onAccountNeeded() = viewModelScope.launch {
-        resetUserPreferences()
-        initialWorkerLauncher.cancel()
-        addAccount()
+    internal fun onAddAccountFinished() {
+        isAddAccountLaunched = false
+    }
+
+    internal fun onAccountNeeded() {
+        if (isAddAccountLaunched) {
+            PassLogger.i(TAG, "Add account flow already launched, skipping")
+            return
+        }
+        isAddAccountLaunched = true
+        viewModelScope.launch {
+            resetUserPreferences()
+            initialWorkerLauncher.cancel()
+            addAccount()
+        }
     }
 
     internal fun onPrimaryExist(updateResultLauncher: ActivityResultLauncher<IntentSenderRequest>) {
+        isAddAccountLaunched = false
         initialWorkerLauncher.start()
         inAppUpdatesManager.checkForUpdates(updateResultLauncher)
     }

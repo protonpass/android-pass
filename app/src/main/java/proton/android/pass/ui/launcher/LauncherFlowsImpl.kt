@@ -53,11 +53,16 @@ class LauncherFlowsImpl @Inject constructor(
     private val telemetryManager: TelemetryManager
 ) : LauncherFlows {
 
-    override fun register(activity: ComponentActivity, scope: CoroutineScope) {
+    override fun register(
+        activity: ComponentActivity,
+        scope: CoroutineScope,
+        onAddAccountFinished: () -> Unit
+    ) {
         authOrchestrator.register(activity as ActivityResultCaller)
         userSettingsOrchestrator.register(activity)
 
         authOrchestrator.onAddAccountResult { result ->
+            onAddAccountFinished()
             if (result != null && result.workflow == AddAccountWorkflow.SignUp) {
                 telemetryManager.sendEvent(TelemetryGrowthSignupEvent())
             }

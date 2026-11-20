@@ -231,6 +231,32 @@ internal class LauncherViewModelTest {
     }
 
     @Test
+    fun `onAccountNeeded does not relaunch add account while it is already launched`() = runTest {
+        instance.onAccountNeeded()
+        instance.onAccountNeeded()
+
+        assertThat(launcherFlows.calls).containsExactly("addAccount")
+    }
+
+    @Test
+    fun `onAccountNeeded launches add account again after a primary account existed`() = runTest {
+        instance.onAccountNeeded()
+        instance.onPrimaryExist(NoOpLauncher)
+        instance.onAccountNeeded()
+
+        assertThat(launcherFlows.calls).containsExactly("addAccount", "addAccount")
+    }
+
+    @Test
+    fun `onAccountNeeded launches add account again after the add account screen returns`() = runTest {
+        instance.onAccountNeeded()
+        instance.onAddAccountFinished()
+        instance.onAccountNeeded()
+
+        assertThat(launcherFlows.calls).containsExactly("addAccount", "addAccount")
+    }
+
+    @Test
     fun `settings flows start for the primary user`() = runTest {
         val primary = UserId(FakeGetPrimaryUserId.DEFAULT_USER_ID)
 

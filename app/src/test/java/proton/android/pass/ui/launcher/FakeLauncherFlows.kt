@@ -26,7 +26,11 @@ internal class FakeLauncherFlows : LauncherFlows {
 
     val calls = mutableListOf<String>()
 
-    override fun register(activity: ComponentActivity, scope: CoroutineScope) {
+    override fun register(
+        activity: ComponentActivity,
+        scope: CoroutineScope,
+        onAddAccountFinished: () -> Unit
+    ) {
         calls.add("register")
     }
 

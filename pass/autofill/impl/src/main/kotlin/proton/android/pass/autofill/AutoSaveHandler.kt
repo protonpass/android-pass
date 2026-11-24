@@ -137,31 +137,10 @@ object AutoSaveHandler {
 
         val itemTitle = getItemTitle(context, packageName, infoUrl, isVerifiedBrowser)
 
-        val usernameValue: String = usernameField?.autofillValue?.textValue.orEmpty()
-        val passwordValue: String = passwordField?.autofillValue?.textValue.orEmpty().let {
-            // Sometimes masked values can be the dot character (•) and the last one might not be masked.
-            // This can happen if the input field uses a masking character for all but the last character,
-            // which might be left unmasked to indicate the end of the input or for other UI/UX reasons.
-            if (it.dropLast(1).all { char -> char == DOT_SEPARATOR }) "" else it
-        }
-
-        val saveInfo = when {
-            usernameValue.isNotBlank() && passwordValue.isNotBlank() -> {
-                SaveInformation(
-                    itemType = SaveItemType.Login(
-                        identity = usernameValue,
-                        password = passwordValue
-                    )
-                )
-            }
-            usernameValue.isNotBlank() && passwordValue.isBlank() -> {
-                SaveInformation(SaveItemType.Username(usernameValue))
-            }
-            usernameValue.isBlank() && passwordValue.isNotBlank() -> {
-                SaveInformation(SaveItemType.Password(passwordValue))
-            }
-            else -> return
-        }
+        val saveInfo = buildSaveInformation(
+            username = usernameField?.autofillValue?.textValue.orEmpty(),
+            password = passwordField?.autofillValue?.textValue.orEmpty()
+        ) ?: return
 
         val linkedAppInfo = if (isVerifiedBrowser) {
             null
@@ -177,6 +156,28 @@ object AutoSaveHandler {
             website = infoUrl,
             linkedAppInfo = linkedAppInfo
         )
+    }
+
+    internal fun buildSaveInformation(username: String, password: String): SaveInformation? {
+        val usernameValue = username.trim()
+        val passwordValue = password.let {
+            // Sometimes masked values can be the dot character (•) and the last one might not be masked.
+            // This can happen if the input field uses a masking character for all but the last character,
+            // which might be left unmasked to indicate the end of the input or for other UI/UX reasons.
+            if (it.dropLast(1).all { char -> char == DOT_SEPARATOR }) "" else it
+        }
+
+        return when {
+            usernameValue.isNotBlank() && passwordValue.isNotBlank() -> SaveInformation(
+                itemType = SaveItemType.Login(
+                    identity = usernameValue,
+                    password = passwordValue
+                )
+            )
+            usernameValue.isNotBlank() -> SaveInformation(SaveItemType.Username(usernameValue))
+            passwordValue.isNotBlank() -> SaveInformation(SaveItemType.Password(passwordValue))
+            else -> null
+        }
     }
 
     private fun isVerifiedBrowser(context: Context, packageName: String): Boolean {

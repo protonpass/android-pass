@@ -20,6 +20,7 @@ package proton.android.pass.autofill.autofillhealth.troubleshooting
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BatteryUsage
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BrowserAutofillCoverage
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BrowserInfo
 import proton.android.pass.autofill.autofillhealth.troubleshooting.presentation.AutofillHealthVerdict
@@ -65,6 +66,65 @@ class AutofillHealthVerdictResolverTest {
         )
         assertThat(AutofillHealthVerdictResolver.resolve(state))
             .isEqualTo(AutofillHealthVerdict.NeedsAttention)
+    }
+
+    @Test
+    fun `needs attention when battery usage is restricted regardless of battery saver`() {
+        listOf(false, true, null).forEach { batterySaver ->
+            val state = AutofillTroubleshootingState(
+                serviceStatus = AutofillServiceStatus.EnabledByOurService,
+                batteryUsage = BatteryUsage.Restricted,
+                isBatterySaverOn = batterySaver
+            )
+            assertThat(AutofillHealthVerdictResolver.resolve(state))
+                .isEqualTo(AutofillHealthVerdict.NeedsAttention)
+        }
+    }
+
+    @Test
+    fun `needs attention when battery usage is optimized and battery saver is on`() {
+        val state = AutofillTroubleshootingState(
+            serviceStatus = AutofillServiceStatus.EnabledByOurService,
+            batteryUsage = BatteryUsage.Optimized,
+            isBatterySaverOn = true
+        )
+        assertThat(AutofillHealthVerdictResolver.resolve(state))
+            .isEqualTo(AutofillHealthVerdict.NeedsAttention)
+    }
+
+    @Test
+    fun `all good when battery usage is optimized and battery saver is off or unknown`() {
+        listOf(false, null).forEach { batterySaver ->
+            val state = AutofillTroubleshootingState(
+                serviceStatus = AutofillServiceStatus.EnabledByOurService,
+                batteryUsage = BatteryUsage.Optimized,
+                isBatterySaverOn = batterySaver
+            )
+            assertThat(AutofillHealthVerdictResolver.resolve(state))
+                .isEqualTo(AutofillHealthVerdict.AllGood)
+        }
+    }
+
+    @Test
+    fun `all good when battery usage cannot be read even with battery saver on`() {
+        val state = AutofillTroubleshootingState(
+            serviceStatus = AutofillServiceStatus.EnabledByOurService,
+            batteryUsage = null,
+            isBatterySaverOn = true
+        )
+        assertThat(AutofillHealthVerdictResolver.resolve(state))
+            .isEqualTo(AutofillHealthVerdict.AllGood)
+    }
+
+    @Test
+    fun `all good when battery usage is unrestricted even with battery saver on`() {
+        val state = AutofillTroubleshootingState(
+            serviceStatus = AutofillServiceStatus.EnabledByOurService,
+            batteryUsage = BatteryUsage.Unrestricted,
+            isBatterySaverOn = true
+        )
+        assertThat(AutofillHealthVerdictResolver.resolve(state))
+            .isEqualTo(AutofillHealthVerdict.AllGood)
     }
 
     @Test

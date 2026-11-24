@@ -24,7 +24,8 @@ data class AutofillDiagnosticsInput(
     val deviceModel: String,
     val appVersion: String,
     val installedBrowsers: List<BrowserInfo>,
-    val supportsInlineSuggestions: Boolean
+    val supportsInlineSuggestions: Boolean,
+    val batteryUsage: BatteryUsage?
 )
 
 object AutofillDiagnosticsBuilder {
@@ -36,6 +37,7 @@ object AutofillDiagnosticsBuilder {
         appendLine("Device: ${input.deviceModel}")
         appendLine("App: ${input.appVersion}")
         appendLine("Inline suggestions supported: ${input.supportsInlineSuggestions.yesNo()}")
+        appendLine("Battery usage: ${input.batteryUsage.label()}")
         appendLine("Installed browsers:")
         if (input.installedBrowsers.isEmpty()) {
             appendLine("  (none detected)")
@@ -47,6 +49,13 @@ object AutofillDiagnosticsBuilder {
     }.trimEnd()
 
     private fun Boolean.yesNo(): String = if (this) "yes" else "no"
+
+    private fun BatteryUsage?.label(): String = when (this) {
+        BatteryUsage.Unrestricted -> "unrestricted"
+        BatteryUsage.Optimized -> "optimized"
+        BatteryUsage.Restricted -> "restricted"
+        null -> "unknown"
+    }
 
     private fun BrowserAutofillCoverage.label(): String = when (this) {
         BrowserAutofillCoverage.Working -> "working"

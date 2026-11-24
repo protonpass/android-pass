@@ -24,6 +24,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.AutofillWorkingBrowsersStore
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.AutofillWorkingBrowsersStoreImpl
+import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BatteryUsageProvider
+import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BatteryUsageProviderImpl
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.CurrentAutofillServiceProvider
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.CurrentAutofillServiceProviderImpl
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.InstalledBrowsersProvider
@@ -43,4 +45,7 @@ abstract class AutofillTroubleshootingModule {
     abstract fun bindCurrentAutofillServiceProvider(
         impl: CurrentAutofillServiceProviderImpl
     ): CurrentAutofillServiceProvider
+
+    @Binds
+    abstract fun bindBatteryUsageProvider(impl: BatteryUsageProviderImpl): BatteryUsageProvider
 }

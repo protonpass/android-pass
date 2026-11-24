@@ -18,12 +18,18 @@
 
 package proton.android.pass.autofill.autofillhealth.troubleshooting.presentation
 
+import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BatteryUsage
+
 enum class AutofillHealthVerdict {
     Loading,
     AllGood,
     NeedsAttention,
     Unsupported
 }
+
+internal fun batteryNeedsAttention(batteryUsage: BatteryUsage?, isBatterySaverOn: Boolean?): Boolean =
+    batteryUsage == BatteryUsage.Restricted ||
+        batteryUsage == BatteryUsage.Optimized && isBatterySaverOn == true
 
 object AutofillHealthVerdictResolver {
 
@@ -38,6 +44,9 @@ object AutofillHealthVerdictResolver {
             AutofillHealthVerdict.NeedsAttention
 
         state.installedBrowsers.any { it.needsAutofillSetup } ->
+            AutofillHealthVerdict.NeedsAttention
+
+        batteryNeedsAttention(state.batteryUsage, state.isBatterySaverOn) ->
             AutofillHealthVerdict.NeedsAttention
 
         else -> AutofillHealthVerdict.AllGood

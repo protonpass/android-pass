@@ -57,6 +57,8 @@ fun AutofillTroubleshootingScreen(
                         BrowserUtils.openApp(context, packageName)
                     }
                 }
+                AutofillTroubleshootingUiEvent.OnOpenBatterySettings ->
+                    AutofillTroubleshootingActions.openBatterySettings(context)
                 AutofillTroubleshootingUiEvent.OnShareDiagnostics ->
                     AutofillTroubleshootingActions.shareDiagnostics(context, state)
                 AutofillTroubleshootingUiEvent.OnOpenDiagnostics -> onNavigateToDiagnostics()

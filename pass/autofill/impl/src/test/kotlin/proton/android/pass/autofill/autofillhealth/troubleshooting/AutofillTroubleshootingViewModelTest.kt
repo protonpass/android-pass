@@ -28,6 +28,7 @@ import org.junit.Test
 import proton.android.pass.autofill.api.AutofillManager
 import proton.android.pass.autofill.api.AutofillStatus
 import proton.android.pass.autofill.api.AutofillSupportedStatus
+import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BatteryUsage
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BrowserAutofillCoverage
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BrowserInfo
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.CurrentAutofillServiceProvider
@@ -62,11 +63,14 @@ class AutofillTroubleshootingViewModelTest {
         provider: FakeInstalledBrowsersProvider,
         sdkInt: Int,
         conflictingServiceLabel: String? = null,
-        autofillDisplay: AutofillDisplayPreference = AutofillDisplayPreference.Inline
+        autofillDisplay: AutofillDisplayPreference = AutofillDisplayPreference.Inline,
+        batteryUsage: BatteryUsage? = BatteryUsage.Unrestricted,
+        batteryUsageProvider: FakeBatteryUsageProvider = FakeBatteryUsageProvider(batteryUsage)
     ) = AutofillTroubleshootingViewModel(
         autofillManager = FakeAutofillManager(status),
         installedBrowsersProvider = provider,
         currentAutofillServiceProvider = FakeCurrentAutofillServiceProvider(conflictingServiceLabel),
+        batteryUsageProvider = batteryUsageProvider,
         userPreferencesRepository = FakePreferenceRepository().apply {
             setAutofillDisplayPreference(autofillDisplay)
         },
@@ -161,6 +165,72 @@ class AutofillTroubleshootingViewModelTest {
 
         viewModel.state.test {
             assertThat(awaitItem().isInlineSuggestionsEnabled).isFalse()
+        }
+    }
+
+    @Test
+    fun `exposes each battery usage state`() = runTest {
+        BatteryUsage.entries.forEach { batteryUsage ->
+            val viewModel = createViewModel(
+                status = AutofillSupportedStatus.Supported(AutofillStatus.EnabledByOurService),
+                provider = FakeInstalledBrowsersProvider(),
+                sdkInt = 34,
+                batteryUsage = batteryUsage
+            )
+
+            viewModel.state.test {
+                assertThat(awaitItem().batteryUsage).isEqualTo(batteryUsage)
+            }
+        }
+    }
+
+    @Test
+    fun `leaves battery usage null when it cannot be read`() = runTest {
+        val viewModel = createViewModel(
+            status = AutofillSupportedStatus.Supported(AutofillStatus.EnabledByOurService),
+            provider = FakeInstalledBrowsersProvider(),
+            sdkInt = 34,
+            batteryUsage = null
+        )
+
+        viewModel.state.test {
+            assertThat(awaitItem().batteryUsage).isNull()
+        }
+    }
+
+    @Test
+    fun `exposes the battery saver state and picks up a change on refresh`() = runTest {
+        val batteryProvider = FakeBatteryUsageProvider(BatteryUsage.Optimized, batterySaverOn = true)
+        val viewModel = createViewModel(
+            status = AutofillSupportedStatus.Supported(AutofillStatus.EnabledByOurService),
+            provider = FakeInstalledBrowsersProvider(),
+            sdkInt = 34,
+            batteryUsageProvider = batteryProvider
+        )
+
+        viewModel.state.test {
+            assertThat(awaitItem().isBatterySaverOn).isTrue()
+            batteryProvider.setBatterySaverOn(false)
+            viewModel.refresh()
+            assertThat(expectMostRecentItem().isBatterySaverOn).isFalse()
+        }
+    }
+
+    @Test
+    fun `refresh picks up a battery usage change`() = runTest {
+        val batteryProvider = FakeBatteryUsageProvider(BatteryUsage.Optimized)
+        val viewModel = createViewModel(
+            status = AutofillSupportedStatus.Supported(AutofillStatus.EnabledByOurService),
+            provider = FakeInstalledBrowsersProvider(),
+            sdkInt = 34,
+            batteryUsageProvider = batteryProvider
+        )
+
+        viewModel.state.test {
+            assertThat(awaitItem().batteryUsage).isEqualTo(BatteryUsage.Optimized)
+            batteryProvider.setBatteryUsage(BatteryUsage.Unrestricted)
+            viewModel.refresh()
+            assertThat(expectMostRecentItem().batteryUsage).isEqualTo(BatteryUsage.Unrestricted)
         }
     }
 

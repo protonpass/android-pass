@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import proton.android.pass.autofill.api.AutofillManager
 import proton.android.pass.autofill.api.AutofillStatus
 import proton.android.pass.autofill.api.AutofillSupportedStatus
+import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BatteryUsageProvider
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.CurrentAutofillServiceProvider
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.InstalledBrowsersProvider
 import proton.android.pass.appconfig.api.AppConfig
@@ -43,6 +44,7 @@ class AutofillTroubleshootingViewModel @Inject constructor(
     private val autofillManager: AutofillManager,
     private val installedBrowsersProvider: InstalledBrowsersProvider,
     private val currentAutofillServiceProvider: CurrentAutofillServiceProvider,
+    private val batteryUsageProvider: BatteryUsageProvider,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val appConfig: AppConfig
 ) : ViewModel() {
@@ -60,13 +62,17 @@ class AutofillTroubleshootingViewModel @Inject constructor(
             val browsers = installedBrowsersProvider.getInstalledBrowsers()
             val conflictingServiceLabel = currentAutofillServiceProvider.getActiveOtherServiceLabel()
             val autofillDisplay = userPreferencesRepository.getAutofillDisplayPreference().first()
+            val batteryUsage = batteryUsageProvider.getBatteryUsage()
+            val isBatterySaverOn = batteryUsageProvider.isBatterySaverOn()
             stateFlow.update { current ->
                 current.copy(
                     serviceStatus = serviceStatus,
                     installedBrowsers = browsers,
                     supportsInlineSuggestions = appConfig.androidVersion >= Build.VERSION_CODES.R,
                     isInlineSuggestionsEnabled = autofillDisplay == AutofillDisplayPreference.Inline,
-                    conflictingServiceLabel = conflictingServiceLabel
+                    conflictingServiceLabel = conflictingServiceLabel,
+                    batteryUsage = batteryUsage,
+                    isBatterySaverOn = isBatterySaverOn
                 )
             }
         }

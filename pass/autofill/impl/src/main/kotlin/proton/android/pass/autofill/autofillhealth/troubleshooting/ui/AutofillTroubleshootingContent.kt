@@ -33,13 +33,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BatteryUsage
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BrowserAutofillCoverage
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BrowserInfo
 import proton.android.pass.autofill.autofillhealth.troubleshooting.presentation.AutofillHealthVerdict
 import proton.android.pass.autofill.autofillhealth.troubleshooting.presentation.AutofillHealthVerdictResolver
 import proton.android.pass.autofill.autofillhealth.troubleshooting.presentation.AutofillServiceStatus
 import proton.android.pass.autofill.autofillhealth.troubleshooting.presentation.AutofillTroubleshootingState
+import proton.android.pass.autofill.autofillhealth.troubleshooting.presentation.batteryNeedsAttention
 import proton.android.pass.autofill.autofillhealth.troubleshooting.ui.composables.AutofillServiceSection
+import proton.android.pass.autofill.autofillhealth.troubleshooting.ui.composables.BatteryUsageSection
 import proton.android.pass.autofill.autofillhealth.troubleshooting.ui.composables.BrowsersSection
 import proton.android.pass.autofill.autofillhealth.troubleshooting.ui.composables.HealthVerdictRow
 import proton.android.pass.autofill.autofillhealth.troubleshooting.ui.composables.InlineSuggestionsRow
@@ -105,6 +108,16 @@ internal fun AutofillTroubleshootingContent(
                             status = state.serviceStatus,
                             onEnableClick = { onEvent(AutofillTroubleshootingUiEvent.OnEnableAutofill) },
                             conflictingServiceLabel = state.conflictingServiceLabel
+                        )
+                    }
+                }
+
+                state.batteryUsage?.takeIf { isServiceEnabled }?.let { batteryUsage ->
+                    TroubleshootingCard {
+                        BatteryUsageSection(
+                            batteryUsage = batteryUsage,
+                            needsAttention = batteryNeedsAttention(batteryUsage, state.isBatterySaverOn),
+                            onOpenSettingsClick = { onEvent(AutofillTroubleshootingUiEvent.OnOpenBatterySettings) }
                         )
                     }
                 }
@@ -178,8 +191,12 @@ internal class AutofillTroubleshootingPreviewProvider :
         serviceStatus = AutofillServiceStatus.EnabledByOurService,
         installedBrowsers = previewBrowsers,
         supportsInlineSuggestions = true,
-        isInlineSuggestionsEnabled = false
+        isInlineSuggestionsEnabled = false,
+        batteryUsage = BatteryUsage.Optimized,
+        isBatterySaverOn = true
     )
+
+    private val enabledBatterySaverOff = enabled.copy(isBatterySaverOn = false)
 
     private val notEnabled = AutofillTroubleshootingState(
         serviceStatus = AutofillServiceStatus.NotDefault,
@@ -189,7 +206,8 @@ internal class AutofillTroubleshootingPreviewProvider :
         conflictingServiceLabel = "Google"
     )
 
-    override val values: Sequence<AutofillTroubleshootingState> = sequenceOf(enabled, notEnabled)
+    override val values: Sequence<AutofillTroubleshootingState> =
+        sequenceOf(enabled, enabledBatterySaverOff, notEnabled)
 }
 
 internal class ThemedAutofillTroubleshootingPreviewProvider :

@@ -24,6 +24,7 @@ sealed interface AutofillTroubleshootingUiEvent {
     data object OnBack : AutofillTroubleshootingUiEvent
     data object OnEnableAutofill : AutofillTroubleshootingUiEvent
     data class OnOpenBrowser(val browser: BrowserInfo) : AutofillTroubleshootingUiEvent
+    data object OnOpenBatterySettings : AutofillTroubleshootingUiEvent
     data object OnShareDiagnostics : AutofillTroubleshootingUiEvent
     data object OnOpenDiagnostics : AutofillTroubleshootingUiEvent
 }

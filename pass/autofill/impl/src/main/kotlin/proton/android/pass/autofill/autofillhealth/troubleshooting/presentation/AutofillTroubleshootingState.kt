@@ -19,6 +19,7 @@
 package proton.android.pass.autofill.autofillhealth.troubleshooting.presentation
 
 import androidx.compose.runtime.Immutable
+import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BatteryUsage
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BrowserInfo
 
 enum class AutofillServiceStatus {
@@ -34,7 +35,9 @@ data class AutofillTroubleshootingState(
     val installedBrowsers: List<BrowserInfo> = emptyList(),
     val supportsInlineSuggestions: Boolean = false,
     val isInlineSuggestionsEnabled: Boolean = true,
-    val conflictingServiceLabel: String? = null
+    val conflictingServiceLabel: String? = null,
+    val batteryUsage: BatteryUsage? = null,
+    val isBatterySaverOn: Boolean? = null
 ) {
     companion object {
         val Initial = AutofillTroubleshootingState()

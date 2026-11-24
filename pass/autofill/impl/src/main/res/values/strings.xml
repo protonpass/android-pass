@@ -48,6 +48,11 @@
     <string name="autofill_troubleshooting_browsers_compatible_header">Browsers are compatible</string>
     <string name="autofill_troubleshooting_browsers_compatible_body">Your browsers are connected and ready to autofill.</string>
     <string name="autofill_troubleshooting_browser_active">Active</string>
+    <string name="autofill_troubleshooting_battery_ok">Battery usage is unrestricted</string>
+    <string name="autofill_troubleshooting_battery_optimized_title">Battery usage is optimized</string>
+    <string name="autofill_troubleshooting_battery_restricted_title">Battery usage is restricted</string>
+    <string name="autofill_troubleshooting_battery_body">Android may stop Proton Pass in the background, so autofill might not appear. Open Battery in the app settings and choose Unrestricted.</string>
+    <string name="autofill_troubleshooting_battery_action">Open app settings</string>
     <string name="autofill_troubleshooting_inline_info">Inline suggestions appear in your keyboard. They need Android 11 or later and a compatible keyboard such as Gboard.</string>
     <string name="autofill_troubleshooting_share_diagnostics">Share diagnostics</string>
     <string name="autofill_troubleshooting_open_diagnostics">Advanced diagnostics</string>

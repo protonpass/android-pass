@@ -20,7 +20,9 @@ package proton.android.pass.autofill.autofillhealth.troubleshooting.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.AutofillDiagnosticsBuilder
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.AutofillDiagnosticsInput
 import proton.android.pass.autofill.autofillhealth.troubleshooting.presentation.AutofillServiceStatus
@@ -40,7 +42,8 @@ object AutofillTroubleshootingActions {
                 deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
                 appVersion = appVersion(context),
                 installedBrowsers = state.installedBrowsers,
-                supportsInlineSuggestions = state.supportsInlineSuggestions
+                supportsInlineSuggestions = state.supportsInlineSuggestions,
+                batteryUsage = state.batteryUsage
             )
         )
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -51,6 +54,20 @@ object AutofillTroubleshootingActions {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(chooser) }
             .onFailure { PassLogger.w(TAG, "Could not share diagnostics") }
+    }
+
+    fun openBatterySettings(context: Context) {
+        val appDetails = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", context.packageName, null)
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val opened = runCatching { context.startActivity(appDetails) }.isSuccess
+        if (opened) return
+
+        val batteryList = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(batteryList) }
+            .onFailure { PassLogger.w(TAG, "Could not open battery settings") }
     }
 
     private fun appVersion(context: Context): String = runCatching {

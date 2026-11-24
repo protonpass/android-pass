@@ -22,6 +22,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.AutofillDiagnosticsBuilder
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.AutofillDiagnosticsInput
+import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BatteryUsage
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BrowserAutofillCoverage
 import proton.android.pass.autofill.autofillhealth.troubleshooting.data.BrowserInfo
 
@@ -40,7 +41,8 @@ class AutofillDiagnosticsBuilderTest {
                     BrowserInfo("org.mozilla.firefox", "Firefox", BrowserAutofillCoverage.Ready),
                     BrowserInfo("com.microsoft.emmx", "Edge", BrowserAutofillCoverage.NeedsSetup)
                 ),
-                supportsInlineSuggestions = true
+                supportsInlineSuggestions = true,
+                batteryUsage = BatteryUsage.Optimized
             )
         )
 
@@ -52,6 +54,30 @@ class AutofillDiagnosticsBuilderTest {
         assertThat(text).contains("org.mozilla.firefox (ready)")
         assertThat(text).contains("com.microsoft.emmx (needs setup)")
         assertThat(text).contains("Inline suggestions supported: yes")
+        assertThat(text).contains("Battery usage: optimized")
+    }
+
+    @Test
+    fun `reports each battery usage state`() {
+        mapOf(
+            BatteryUsage.Unrestricted to "unrestricted",
+            BatteryUsage.Optimized to "optimized",
+            BatteryUsage.Restricted to "restricted",
+            null to "unknown"
+        ).forEach { (batteryUsage, label) ->
+            val text = AutofillDiagnosticsBuilder.build(
+                AutofillDiagnosticsInput(
+                    isDefaultAutofillService = true,
+                    androidSdkInt = 34,
+                    deviceModel = "Device",
+                    appVersion = "1.0.0",
+                    installedBrowsers = emptyList(),
+                    supportsInlineSuggestions = true,
+                    batteryUsage = batteryUsage
+                )
+            )
+            assertThat(text).contains("Battery usage: $label")
+        }
     }
 
     @Test
@@ -63,7 +89,8 @@ class AutofillDiagnosticsBuilderTest {
                 deviceModel = "Device",
                 appVersion = "1.0.0",
                 installedBrowsers = emptyList(),
-                supportsInlineSuggestions = false
+                supportsInlineSuggestions = false,
+                batteryUsage = BatteryUsage.Unrestricted
             )
         )
 

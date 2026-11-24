@@ -1,2 +1,2 @@
-versionName=1.42.0
-versionCode=14200000
+versionName=1.42.1
+versionCode=14201000

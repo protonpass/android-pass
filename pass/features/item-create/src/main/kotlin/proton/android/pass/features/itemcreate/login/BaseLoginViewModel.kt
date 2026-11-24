@@ -492,7 +492,9 @@ abstract class BaseLoginViewModel(
         rawUrls: List<String>,
         rawAutofillUrls: List<AutofillUrl>,
         contentFormatVersion: Int
-    ): List<AutofillUrl> = if (contentFormatVersion >= ITEM_CFV_URL_MATCHING) {
+    ): List<AutofillUrl> = if (
+        contentFormatVersion >= ITEM_CFV_URL_MATCHING && rawAutofillUrls.isNotEmpty()
+    ) {
         rawAutofillUrls
     } else {
         rawUrls.filter { it.isNotBlank() }

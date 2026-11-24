@@ -32,6 +32,7 @@ import proton.android.pass.commonpresentation.fakes.attachments.FakeAttachmentHa
 import proton.android.pass.commonrust.fakes.FakeEmailValidator
 import proton.android.pass.commonrust.fakes.FakePasswordScorer
 import proton.android.pass.commonui.fakes.FakeSavedStateHandleProvider
+import proton.android.pass.commonuimodels.api.UIAutofillUrl
 import proton.android.pass.crypto.api.context.EncryptionContextProvider
 import proton.android.pass.crypto.fakes.context.FakeEncryptionContext
 import proton.android.pass.crypto.fakes.context.FakeEncryptionContextProvider
@@ -313,6 +314,39 @@ class UpdateLoginViewModelTest {
             .inOrder()
         assertThat(instance.loginItemFormState.autofillUrls.map { it.mode })
             .containsExactly(AutofillUrlMode.Pattern, AutofillUrlMode.Never)
+            .inOrder()
+    }
+
+    @Test
+    fun `item with urls and empty autofill urls shows the urls with default mode`() = runTest {
+        val item = ItemTestFactory.create(
+            shareId = ShareId(SHARE_ID),
+            itemContents = ItemContents.Login(
+                title = "Test Login",
+                note = "",
+                itemEmail = "user@email.com",
+                itemUsername = "username",
+                password = HiddenState.Empty(FakeEncryptionContext.encrypt("password")),
+                urls = listOf("https://a.com", "", "https://b.com"),
+                packageInfoSet = emptySet(),
+                primaryTotp = HiddenState.Empty(FakeEncryptionContext.encrypt("")),
+                customFields = emptyList(),
+                passkeys = emptyList(),
+                autofillUrls = emptyList()
+            )
+        ).copy(contentFormatVersion = ITEM_CFV_URL_MATCHING)
+        getItemById.emit(Result.success(item))
+
+        instance = createInstance()
+
+        assertThat(instance.loginItemFormState.urls)
+            .containsExactly("https://a.com", "https://b.com")
+            .inOrder()
+        assertThat(instance.loginItemFormState.autofillUrls)
+            .containsExactly(
+                UIAutofillUrl(url = "https://a.com", mode = AutofillUrlMode.Default),
+                UIAutofillUrl(url = "https://b.com", mode = AutofillUrlMode.Default)
+            )
             .inOrder()
     }
 

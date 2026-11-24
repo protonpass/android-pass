@@ -80,11 +80,15 @@ class PaymentsInitializer : Initializer<Unit> {
 
 internal class PaymentsInitializerDelegate(
     private val initializePayments: (Context, HttpCapability, StoreCapability) -> Unit = { context, http, store ->
-        Payments.registerHttp(http).registerStore(store).init(context)
+        Payments(context, http, store)
     },
     private val startPaymentReconciliationHandler: () -> Unit = {}
 ) {
-    fun initialize(context: Context, http: HttpCapability, store: StoreCapability) {
+    fun initialize(
+        context: Context,
+        http: HttpCapability,
+        store: StoreCapability
+    ) {
         initializePayments(context.applicationContext, http, store)
         startPaymentReconciliationHandler()
     }

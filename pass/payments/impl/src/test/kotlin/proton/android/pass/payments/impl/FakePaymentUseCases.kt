@@ -20,15 +20,18 @@ package proton.android.pass.payments.impl
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import me.proton.android.payment.product.model.OfferToken
 import me.proton.android.payment.product.model.Product
+import me.proton.android.payment.product.model.ProductId
 import me.proton.android.payment.product.usecase.GetProducts
-import me.proton.android.payment.purchase.model.PendingPurchase
 import me.proton.android.payment.purchase.model.SessionState
 import me.proton.android.payment.purchase.usecase.ObserveSessionState
 import me.proton.android.payment.purchase.usecase.PurchaseProduct
 
-internal class FakeGetProducts : GetProducts {
-    override suspend fun invoke(): Result<List<Product>> = Result.success(emptyList())
+internal class FakeGetProducts(
+    var products: List<Product> = emptyList()
+) : GetProducts {
+    override suspend fun invoke(): Result<List<Product>> = Result.success(products)
 }
 
 internal class FakeObserveSessionState(
@@ -38,6 +41,8 @@ internal class FakeObserveSessionState(
 }
 
 internal class FakePurchaseProduct : PurchaseProduct {
-    override suspend fun invoke(purchase: PendingPurchase): Result<SessionState.Purchasing.Terminal> =
-        Result.success(SessionState.Purchasing.Terminal.ReadyToReconcile)
+    override suspend fun invoke(
+        productId: ProductId,
+        offerToken: OfferToken
+    ): Result<SessionState.Purchasing.Terminal> = Result.success(SessionState.Purchasing.Terminal.ReadyToReconcile)
 }

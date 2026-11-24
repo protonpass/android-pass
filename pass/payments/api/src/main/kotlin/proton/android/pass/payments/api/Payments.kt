@@ -57,6 +57,5 @@ sealed interface PaymentSessionState {
 
 data class ReconciledPayment(
     val planId: String,
-    val cycle: Int?,
     val orderId: String
 )

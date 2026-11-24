@@ -24,11 +24,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import me.proton.android.payment.common.exception.PaymentException
+import me.proton.android.payment.exception.PaymentException
+import me.proton.android.payment.product.model.BillingCycle
 import me.proton.android.payment.product.model.Offer
 import me.proton.android.payment.product.model.Product
 import me.proton.android.payment.product.usecase.GetProducts
-import me.proton.android.payment.purchase.model.PendingPurchase
 import me.proton.android.payment.purchase.model.SessionState
 import me.proton.android.payment.purchase.usecase.ObserveSessionState
 import me.proton.android.payment.purchase.usecase.PurchaseProduct
@@ -55,7 +55,6 @@ class PaymentsImpl @Inject constructor(
             is SessionState.Reconciling.Terminal.Success -> PaymentSessionState.Reconciled(
                 ReconciledPayment(
                     planId = state.purchase.planId,
-                    cycle = state.purchase.cycle,
                     orderId = state.purchase.orderId
                 )
             )
@@ -64,13 +63,20 @@ class PaymentsImpl @Inject constructor(
 
             is SessionState.Reconciling.Terminal.Failure -> state.exception.toFailure()
 
+            is SessionState.Reconciling.Terminal.PendingAccountCreation -> PaymentSessionState.Failure(
+                isStoreError = false
+            )
+
             is SessionState.Idle -> PaymentSessionState.Idle
+
+            is SessionState.Purchasing.Terminal.Canceled -> PaymentSessionState.Idle
+
             else -> PaymentSessionState.Processing
         }
     }
 
     override suspend fun purchase(productId: String, offerToken: String): Result<Unit> =
-        purchaseProduct(PendingPurchase(productId, offerToken)).map { }
+        purchaseProduct(productId, offerToken).map { }
 }
 
 @Module
@@ -90,14 +96,21 @@ private fun Product.toPaymentProduct() = PaymentProduct(
         PaymentOffer(
             token = offer.token,
             isDiscounted = offer is Offer.Discounted,
-            pricingPhases = offer.pricingPhases.map { phase ->
+            pricingPhases = offer.pricingPeriods.map { period ->
                 PaymentPricingPhase(
-                    amount = phase.price.amount,
-                    currency = phase.price.currency,
-                    formattedAmount = phase.price.formattedAmount,
-                    period = phase.period
+                    amount = period.price.amount,
+                    currency = period.price.currency,
+                    formattedAmount = period.price.formattedAmount,
+                    period = period.cycle.toIsoPeriod()
                 )
             }
         )
     }
 )
+
+private fun BillingCycle.toIsoPeriod() = when (this) {
+    is BillingCycle.Day -> "P${count}D"
+    is BillingCycle.Week -> "P${count}W"
+    is BillingCycle.Month -> "P${count}M"
+    is BillingCycle.Year -> "P${count}Y"
+}

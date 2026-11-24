@@ -43,7 +43,7 @@ class PaymentReconciliationHandlerTest {
         ).start()
 
         payments.sessionState.value = PaymentSessionState.Reconciled(
-            ReconciledPayment("plan-id", 12, "order-id")
+            ReconciledPayment("plan-id", "order-id")
         )
         runCurrent()
 
@@ -81,7 +81,7 @@ class PaymentReconciliationHandlerTest {
         ).start()
 
         payments.sessionState.value = PaymentSessionState.Reconciled(
-            ReconciledPayment("plan-id", 12, "order-id")
+            ReconciledPayment("plan-id", "order-id")
         )
         runCurrent()
 

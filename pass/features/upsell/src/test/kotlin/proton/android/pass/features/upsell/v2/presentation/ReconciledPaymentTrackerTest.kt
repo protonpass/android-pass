@@ -28,7 +28,7 @@ class ReconciledPaymentTrackerTest {
     @Test
     fun `does not consume the same purchase twice after recreation`() {
         val savedStateHandleProvider = FakeSavedStateHandleProvider()
-        val purchase = ReconciledPayment(planId = "pass_plus", cycle = 12, orderId = "order-id")
+        val purchase = ReconciledPayment(planId = "pass_plus", orderId = "order-id")
 
         assertThat(ReconciledPaymentTracker(savedStateHandleProvider).consume(purchase)).isEqualTo(true)
         assertThat(ReconciledPaymentTracker(savedStateHandleProvider).consume(purchase)).isEqualTo(false)

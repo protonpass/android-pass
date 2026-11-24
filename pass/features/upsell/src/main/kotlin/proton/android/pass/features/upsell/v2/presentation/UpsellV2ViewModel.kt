@@ -227,7 +227,7 @@ class UpsellV2ViewModel @Inject constructor(
                 contentList = listOf(purchase.planId),
                 price = matchedPlan.paymentInfo.rawPrice,
                 currency = matchedPlan.paymentInfo.currency,
-                cycle = purchase.cycle ?: matchedPlan.cycle,
+                cycle = matchedPlan.cycle,
                 transactionId = purchase.orderId,
                 isFreeToPaid = isFreeToPaid
             )

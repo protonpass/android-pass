@@ -45,7 +45,7 @@ compose-stable-marker = "1.0.5"
 # Core
 core = "36.8.0"
 # Proton Android Payment
-protonAndroidPayment = "1.2.0"
+protonAndroidPayment = "1.6.0"
 # Dagger
 dagger = "2.58"
 # Google

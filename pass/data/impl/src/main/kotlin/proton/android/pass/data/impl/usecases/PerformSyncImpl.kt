@@ -79,7 +79,7 @@ class PerformSyncImpl @Inject constructor(
         syncReason: SyncReason,
         syncMode: SyncMode
     ): Result<Unit> = safeRunCatching {
-        val synced = withTimeoutOrNull(2.minutes) {
+        val synced = withTimeoutOrNull(10.minutes) {
             syncUserEvents(userId, forceSync, trigger, syncReason, syncMode)
             PassLogger.i(TAG, "User events sync for $userId finished")
             true

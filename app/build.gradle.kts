@@ -800,3 +800,39 @@ play {
     releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.DRAFT)
     artifactDir.set(file("$rootDir/signedArtifacts"))
 }
+
+val cucumberJvm by configurations.creating
+
+dependencies {
+    cucumberJvm("io.cucumber:cucumber-core:7.18.1")
+    cucumberJvm("io.cucumber:cucumber-java:7.18.1")
+}
+
+afterEvaluate {
+    val compileSteps = tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>(
+        "compileDevBlackDebugAndroidTestKotlin"
+    )
+    tasks.register<JavaExec>("cucumberDryRunJvm") {
+        dependsOn(compileSteps)
+        mainClass.set("io.cucumber.core.cli.Main")
+        classpath = files(cucumberJvm, compileSteps.flatMap { it.destinationDirectory }, compileSteps.map { it.libraries })
+        args(
+            "--dry-run",
+            "--object-factory", "io.cucumber.core.backend.DefaultObjectFactory",
+            "--glue", "proton.android.pass.uitest.cucumber",
+            "--tags", "not @ios and not @web and not @extension and not @desktop and not @manual",
+            "--plugin", "summary"
+        )
+        // features/passkeys is left out until its steps exist, as in the Flank shards
+        val featuresRoot = file("$projectDir/src/androidTest/assets/features")
+        val featurePaths = featuresRoot.listFiles { child ->
+            child.name != "passkeys" && (child.isDirectory || child.extension == "feature")
+        }.orEmpty().sortedBy { it.name }.map { it.path }
+        args(featurePaths)
+        doFirst {
+            check(featurePaths.isNotEmpty()) {
+                "No feature files under $featuresRoot, is the pass-test-specs submodule checked out?"
+            }
+        }
+    }
+}

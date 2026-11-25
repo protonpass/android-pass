@@ -28,16 +28,22 @@ import proton.android.pass.data.impl.url.IdnNormalizer
 import proton.android.pass.log.api.PassLogger
 import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class GetPublicSuffixListImpl @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) : GetPublicSuffixList {
 
+    @Volatile
     private var suffixes: PublicSuffixRules? = null
 
     override fun invoke(): Result<PublicSuffixRules> {
         suffixes?.let { return Result.success(it) }
-        return loadSuffixes().onSuccess { suffixes = it }
+        return synchronized(this) {
+            suffixes?.let { return@synchronized Result.success(it) }
+            loadSuffixes().onSuccess { suffixes = it }
+        }
     }
 
     private fun loadSuffixes(): Result<PublicSuffixRules> = try {
@@ -60,6 +66,8 @@ class GetPublicSuffixListImpl @Inject constructor(
     }
 }
 
+private const val ASCII_LIMIT = 128
+
 // IDN rules are stored in Unicode while browsers serialize hosts as Punycode,
 // so both representations are kept to match either form.
 internal fun parsePublicSuffixRules(lines: Sequence<String>): PublicSuffixRules {
@@ -69,7 +77,7 @@ internal fun parsePublicSuffixRules(lines: Sequence<String>): PublicSuffixRules 
 
     fun MutableSet<String>.addRule(rule: String) {
         add(rule)
-        add(IdnNormalizer.toAscii(rule))
+        add(if (rule.all { it.code < ASCII_LIMIT }) rule.lowercase() else IdnNormalizer.toAscii(rule))
     }
 
     lines.filter { it.isNotBlank() }.forEach { line ->

@@ -35,24 +35,32 @@ class SuggestionItemFiltererImpl @Inject constructor(
     private val hostParser: HostParser
 ) : SuggestionItemFilterer {
 
-    override fun filter(items: List<Item>, suggestion: Suggestion): List<Item> = items.filter { item ->
-        when (item.itemType) {
-            is ItemType.Login -> isMatch(suggestion, item)
-            is ItemType.CreditCard -> true
-            is ItemType.Identity -> true
-            is ItemType.Alias,
-            is ItemType.Note,
-            is ItemType.Custom,
-            is ItemType.WifiNetwork,
-            is ItemType.SSHKey,
-            ItemType.Password,
-            ItemType.Unknown -> throw IllegalArgumentException("Unsupported item type")
+    override fun filter(items: List<Item>, suggestion: Suggestion): List<Item> {
+        val parsedRequest = (suggestion as? Suggestion.Url)?.let { hostParser.parse(it.value).getOrNull() }
+        return items.filter { item ->
+            when (item.itemType) {
+                is ItemType.Login -> isMatch(suggestion, item, parsedRequest)
+                is ItemType.CreditCard -> true
+                is ItemType.Identity -> true
+                is ItemType.Alias,
+                is ItemType.Note,
+                is ItemType.Custom,
+                is ItemType.WifiNetwork,
+                is ItemType.SSHKey,
+                ItemType.Password,
+                ItemType.Unknown -> throw IllegalArgumentException("Unsupported item type")
+            }
         }
     }
 
-    private fun isMatch(suggestion: Suggestion, item: Item): Boolean = when (suggestion) {
+    private fun isMatch(
+        suggestion: Suggestion,
+        item: Item,
+        parsedRequest: HostInfo?
+    ): Boolean = when (suggestion) {
         is Suggestion.PackageName -> isPackageNameMatch(suggestion, item)
-        is Suggestion.Url -> isUrlMatch(suggestion.value, item.itemType as ItemType.Login)
+        is Suggestion.Url ->
+            parsedRequest != null && isUrlMatch(parsedRequest, item.itemType as ItemType.Login)
     }
 
     private fun isPackageNameMatch(suggestion: Suggestion.PackageName, item: Item): Boolean =
@@ -69,12 +77,7 @@ class SuggestionItemFiltererImpl @Inject constructor(
             hashMatches
         }
 
-    private fun isUrlMatch(url: String, login: ItemType.Login): Boolean {
-        val parsedRequest = hostParser.parse(url).fold(
-            onSuccess = { it },
-            onFailure = { return false }
-        )
-
+    private fun isUrlMatch(parsedRequest: HostInfo, login: ItemType.Login): Boolean {
         if (login.autofillUrls.isEmpty()) {
             val parsedWebsites = login.websites.mapNotNull { hostParser.parse(it).getOrNull() }
             return isLegacyMatch(parsedRequest, parsedWebsites)

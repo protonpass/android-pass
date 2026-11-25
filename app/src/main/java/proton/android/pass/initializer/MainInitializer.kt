@@ -76,7 +76,8 @@ class MainInitializer : Initializer<Unit> {
         AppLockListenerInitializer::class.java,
         AttachmentDownloadInitializer::class.java,
         DeviceRecoveryInitializer::class.java,
-        ThemeObserverInitializer::class.java
+        ThemeObserverInitializer::class.java,
+        PublicSuffixListPreloadInitializer::class.java
     )
 
     companion object {

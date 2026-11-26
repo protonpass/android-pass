@@ -217,11 +217,15 @@ object AutoFillHandler {
             request.inlineSuggestionsRequest?.let {
                 autofillServiceManager.createSuggestedItemsDatasetList(
                     autofillData = autofillData,
-                    inlineSuggestionsRequest = it
+                    inlineSuggestionsRequest = it,
+                    onOfferedItemsCount = metrics::recordOfferedItems
                 )
             } ?: emptyList()
         } else {
-            autofillServiceManager.createMenuPresentationDataset(autofillData)
+            autofillServiceManager.createMenuPresentationDataset(
+                autofillData = autofillData,
+                onOfferedItemsCount = metrics::recordOfferedItems
+            )
         }
 
         val webDomain = assistInfo.url.value()?.takeIf { it.isNotBlank() }

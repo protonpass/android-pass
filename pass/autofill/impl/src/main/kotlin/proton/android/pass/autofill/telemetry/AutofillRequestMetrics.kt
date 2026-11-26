@@ -61,6 +61,8 @@ class AutofillRequestMetrics private constructor(
 
     @Volatile private var urlResolution = NOT_REACHED
 
+    @Volatile private var offeredItemsBucket = NOT_REACHED
+
     fun recordRequest(
         packageName: String,
         compatRequest: Boolean,
@@ -96,6 +98,10 @@ class AutofillRequestMetrics private constructor(
         stage = RequestStage.Clustering
     }
 
+    fun recordOfferedItems(count: Int) {
+        offeredItemsBucket = MetricBuckets.count(count)
+    }
+
     fun finish(outcome: RequestOutcome) {
         if (!sampled) return
         if (!finished.compareAndSet(false, true)) return
@@ -112,6 +118,7 @@ class AutofillRequestMetrics private constructor(
                 detectedFieldsBucket = fieldsBucket,
                 clusterCountBucket = clusterBucket,
                 urlResolution = urlResolution,
+                offeredItemsBucket = offeredItemsBucket,
                 totalDuration = MetricBuckets.durationMillis((clockNanos() - startNanos) / NANOS_PER_MILLI)
             )
         )

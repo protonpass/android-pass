@@ -134,7 +134,28 @@ class AutofillRequestMetricsTest {
         assertThat(events().single().keys).containsExactly(
             "caller_context", "browser", "compat_request", "manual_request", "inline_request_present", "outcome",
             "last_stage", "focus_state", "detected_fields_bucket", "cluster_count_bucket",
-            "url_resolution", "total_duration"
+            "url_resolution", "offered_items_bucket", "total_duration"
         )
+    }
+
+    @Test
+    fun `offered items stay not reached until recorded`() {
+        metrics().finish(RequestOutcome.NoFields)
+
+        assertThat(events().single()["offered_items_bucket"]).isEqualTo("not_reached")
+    }
+
+    @Test
+    fun `offered items are bucketed`() {
+        val counts = listOf(0, 1, 3, 9)
+        counts.forEach { count ->
+            val metrics = metrics()
+            metrics.recordOfferedItems(count)
+            metrics.finish(RequestOutcome.ResponseReady)
+        }
+
+        assertThat(events().map { it["offered_items_bucket"] })
+            .containsExactly("0", "1", "2_5", "6_plus")
+            .inOrder()
     }
 }

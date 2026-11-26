@@ -60,6 +60,7 @@ data class AutofillRequestFinished(
     val detectedFieldsBucket: String,
     val clusterCountBucket: String,
     val urlResolution: String,
+    val offeredItemsBucket: String,
     val totalDuration: String
 ) : FlagGatedTelemetryEvent(FlagGatedTelemetryEventNames.AutofillRequestFinished) {
 
@@ -75,6 +76,7 @@ data class AutofillRequestFinished(
         "detected_fields_bucket" to detectedFieldsBucket,
         "cluster_count_bucket" to clusterCountBucket,
         "url_resolution" to urlResolution,
+        "offered_items_bucket" to offeredItemsBucket,
         "total_duration" to totalDuration
     )
 

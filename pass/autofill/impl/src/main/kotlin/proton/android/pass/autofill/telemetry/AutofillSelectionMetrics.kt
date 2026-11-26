@@ -20,6 +20,7 @@ package proton.android.pass.autofill.telemetry
 
 import proton.android.pass.telemetry.api.TelemetryManager
 import proton.android.pass.telemetry.api.metrics.DefaultRequestSampler
+import proton.android.pass.telemetry.api.metrics.MetricBuckets
 import proton.android.pass.telemetry.api.metrics.RequestSampler
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -31,7 +32,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 class AutofillSelectionMetrics private constructor(
     private val telemetryManager: TelemetryManager,
     private val sampled: Boolean,
-    private val caller: AutofillCaller
+    private val caller: AutofillCaller,
+    private val clockNanos: () -> Long,
+    private val startNanos: Long
 ) {
     private val finished = AtomicBoolean(false)
 
@@ -45,15 +48,33 @@ class AutofillSelectionMetrics private constructor(
     fun finish(outcome: AutofillSelectionOutcome = AutofillSelectionOutcome.Unknown) {
         if (!sampled) return
         if (!finished.compareAndSet(false, true)) return
-        telemetryManager.sendEvent(AutofillSelectionFinished(caller.context, caller.browser, fallbackCopy, outcome))
+        telemetryManager.sendEvent(
+            AutofillSelectionFinished(
+                callerContext = caller.context,
+                browser = caller.browser,
+                fallbackCopy = fallbackCopy,
+                outcome = outcome,
+                visitDuration = MetricBuckets.interactionDurationMillis(
+                    (clockNanos() - startNanos) / NANOS_PER_MILLI
+                )
+            )
+        )
     }
 
     companion object {
+        private const val NANOS_PER_MILLI = 1_000_000L
+
         fun start(
             telemetryManager: TelemetryManager,
             packageName: String,
-            sampler: RequestSampler = DefaultRequestSampler
-        ): AutofillSelectionMetrics =
-            AutofillSelectionMetrics(telemetryManager, sampler.sample(), AutofillCaller.of(packageName))
+            sampler: RequestSampler = DefaultRequestSampler,
+            clockNanos: () -> Long = System::nanoTime
+        ): AutofillSelectionMetrics = AutofillSelectionMetrics(
+            telemetryManager = telemetryManager,
+            sampled = sampler.sample(),
+            caller = AutofillCaller.of(packageName),
+            clockNanos = clockNanos,
+            startNanos = clockNanos()
+        )
     }
 }

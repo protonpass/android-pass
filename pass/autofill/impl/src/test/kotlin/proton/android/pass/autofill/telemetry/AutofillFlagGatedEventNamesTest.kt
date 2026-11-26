@@ -41,13 +41,15 @@ class AutofillFlagGatedEventNamesTest {
                 detectedFieldsBucket = "0",
                 clusterCountBucket = "0",
                 urlResolution = "unknown",
+                offeredItemsBucket = "not_reached",
                 totalDuration = "unknown"
             ),
             AutofillSelectionFinished(
                 callerContext = CallerContext.App,
                 browser = "none",
                 fallbackCopy = FallbackCopy.None,
-                outcome = AutofillSelectionOutcome.Unknown
+                outcome = AutofillSelectionOutcome.Unknown,
+                visitDuration = "unknown"
             )
         )
 

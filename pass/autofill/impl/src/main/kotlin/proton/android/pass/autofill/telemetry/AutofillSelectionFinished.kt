@@ -46,13 +46,15 @@ data class AutofillSelectionFinished(
     val callerContext: CallerContext,
     val browser: String,
     val fallbackCopy: FallbackCopy,
-    val outcome: AutofillSelectionOutcome
+    val outcome: AutofillSelectionOutcome,
+    val visitDuration: String
 ) : FlagGatedTelemetryEvent(FlagGatedTelemetryEventNames.AutofillSelectionFinished) {
 
     override fun dimensions(): Map<String, String> = mapOf(
         "caller_context" to callerContext.value,
         "browser" to browser,
         "fallback_copy" to fallbackCopy.value,
-        "outcome" to outcome.value
+        "outcome" to outcome.value,
+        "visit_duration" to visitDuration
     )
 }

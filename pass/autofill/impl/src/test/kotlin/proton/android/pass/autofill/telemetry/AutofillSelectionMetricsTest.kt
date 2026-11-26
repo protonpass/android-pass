@@ -26,8 +26,17 @@ class AutofillSelectionMetricsTest {
 
     private val telemetry = FakeTelemetryManager()
 
+    private var now = 0L
+
     private fun metrics(sampled: Boolean = true, packageName: String = "com.example.app") =
-        AutofillSelectionMetrics.start(telemetry, packageName) { sampled }
+        AutofillSelectionMetrics.start(
+            telemetryManager = telemetry,
+            packageName = packageName,
+            sampler = { sampled },
+            clockNanos = { now }
+        )
+
+    private fun visitDuration() = telemetry.getMemory().map { it.dimensions()["visit_duration"] }.single()
 
     private fun copies() = telemetry.getMemory().map { (it as AutofillSelectionFinished).dimensions()["fallback_copy"] }
 
@@ -138,4 +147,32 @@ class AutofillSelectionMetricsTest {
             .inOrder()
     }
 
+    @Test
+    fun `visit duration is measured from start and bucketed`() {
+        val metrics = metrics()
+        now = 3_000_000_000L
+        metrics.finish(AutofillSelectionOutcome.FillReturned)
+
+        assertThat(visitDuration()).isEqualTo("1_4s")
+    }
+
+    @Test
+    fun `visit duration uses the longest bucket for a long visit`() {
+        val metrics = metrics()
+        now = 90_000_000_000L
+        metrics.finish(AutofillSelectionOutcome.Closed)
+
+        assertThat(visitDuration()).isEqualTo("60s_plus")
+    }
+
+    @Test
+    fun `visit duration is frozen at the first terminal path`() {
+        val metrics = metrics()
+        now = 500_000_000L
+        metrics.finish(AutofillSelectionOutcome.UserCancelled)
+        now = 120_000_000_000L
+        metrics.finish(AutofillSelectionOutcome.Closed)
+
+        assertThat(visitDuration()).isEqualTo("lt_1s")
+    }
 }

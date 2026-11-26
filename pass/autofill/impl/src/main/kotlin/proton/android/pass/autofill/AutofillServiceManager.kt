@@ -49,7 +49,6 @@ import proton.android.pass.data.api.usecases.ItemData
 import proton.android.pass.data.api.usecases.ItemTypeFilter
 import proton.android.pass.data.api.usecases.SuggestedAutofillItemsResult
 import javax.inject.Inject
-import kotlin.math.min
 
 class AutofillServiceManager @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -63,28 +62,39 @@ class AutofillServiceManager @Inject constructor(
     @RequiresApi(Build.VERSION_CODES.R)
     suspend fun createSuggestedItemsDatasetList(
         autofillData: AutofillData,
-        inlineSuggestionsRequest: InlineSuggestionsRequest
+        inlineSuggestionsRequest: InlineSuggestionsRequest,
+        onOfferedItemsCount: (Int) -> Unit = {}
     ): List<Dataset> {
-        if (inlineSuggestionsRequest.maxSuggestionCount == 0) return emptyList()
+        val earlyReturnCount = inlineEarlyReturnOfferedCount(
+            maxSuggestionCount = inlineSuggestionsRequest.maxSuggestionCount,
+            cluster = autofillData.assistInfo.cluster
+        )
+        if (earlyReturnCount != null) {
+            onOfferedItemsCount(earlyReturnCount)
+            return emptyList()
+        }
         return when (autofillData.assistInfo.cluster) {
             NodeCluster.Empty -> emptyList()
             is NodeCluster.Login,
             is NodeCluster.SignUp -> handleSuggestions(
                 request = inlineSuggestionsRequest,
                 autofillData = autofillData,
-                suggestionType = SuggestionType.Login
+                suggestionType = SuggestionType.Login,
+                onOfferedItemsCount = onOfferedItemsCount
             )
 
             is NodeCluster.CreditCard -> handleSuggestions(
                 request = inlineSuggestionsRequest,
                 autofillData = autofillData,
-                suggestionType = SuggestionType.CreditCard
+                suggestionType = SuggestionType.CreditCard,
+                onOfferedItemsCount = onOfferedItemsCount
             )
 
             is NodeCluster.Identity -> handleSuggestions(
                 request = inlineSuggestionsRequest,
                 autofillData = autofillData,
-                suggestionType = SuggestionType.Identity
+                suggestionType = SuggestionType.Identity,
+                onOfferedItemsCount = onOfferedItemsCount
             )
         }
     }
@@ -93,9 +103,17 @@ class AutofillServiceManager @Inject constructor(
     private suspend fun handleSuggestions(
         request: InlineSuggestionsRequest,
         autofillData: AutofillData,
-        suggestionType: SuggestionType
+        suggestionType: SuggestionType,
+        onOfferedItemsCount: (Int) -> Unit
     ): List<Dataset> {
         val suggestedItems = getSuggestedItems(suggestionType, autofillData)
+        onOfferedItemsCount(
+            if (request.inlinePresentationSpecs.isEmpty()) {
+                0
+            } else {
+                offeredInlineItemsCount(request.maxSuggestionCount, suggestedItems.size)
+            }
+        )
         return itemsSuggestions(
             request = request,
             autofillData = autofillData,
@@ -155,13 +173,9 @@ class AutofillServiceManager @Inject constructor(
         suggestedItems: List<ItemData.SuggestedItem>,
         getPresentationSpec: (Int) -> InlinePresentationSpec
     ): List<Dataset> {
-        val availableInlineSpots: Int = getAvailableSuggestionSpots(
-            maxSuggestion = maxSuggestionCount,
-            itemsSize = suggestedItems.size
-        )
-        if (availableInlineSpots == 0) return emptyList()
-        val itemsToSuggest = suggestedItems
-            .take(availableInlineSpots - INLINE_SUGGESTIONS_OFFSET)
+        val itemsToOffer = offeredInlineItemsCount(maxSuggestionCount, suggestedItems.size)
+        if (itemsToOffer == 0) return emptyList()
+        val itemsToSuggest = suggestedItems.take(itemsToOffer)
 
         val shouldAuthenticate = runBlocking { needsBiometricAuth().first() }
         return encryptionContextProvider.withEncryptionContext {
@@ -201,7 +215,10 @@ class AutofillServiceManager @Inject constructor(
         }
     }
 
-    suspend fun createMenuPresentationDataset(autofillData: AutofillData): List<Dataset> {
+    suspend fun createMenuPresentationDataset(
+        autofillData: AutofillData,
+        onOfferedItemsCount: (Int) -> Unit = {}
+    ): List<Dataset> {
         val suggestedItems = when (autofillData.assistInfo.cluster) {
             NodeCluster.Empty -> emptyList()
             is NodeCluster.Login,
@@ -210,6 +227,7 @@ class AutofillServiceManager @Inject constructor(
             is NodeCluster.CreditCard -> getSuggestedItems(SuggestionType.CreditCard, autofillData)
             is NodeCluster.Identity -> getSuggestedItems(SuggestionType.Identity, autofillData)
         }
+        onOfferedItemsCount(offeredMenuItemsCount(suggestedItems.size))
 
         return createMenuPresentationDatasetWithItems(
             autofillData = autofillData,
@@ -241,7 +259,7 @@ class AutofillServiceManager @Inject constructor(
         )
         val shouldAuthenticate = runBlocking { needsBiometricAuth().first() }
 
-        return suggestedItems.take(2)
+        return suggestedItems.take(MENU_SUGGESTED_ITEMS)
             .mapIndexed { index, suggestedItem ->
                 val (view, autofillItem) = encryptionContextProvider.withEncryptionContext {
                     val view = RemoteViews(context.packageName, R.layout.autofill_item)
@@ -396,15 +414,6 @@ class AutofillServiceManager @Inject constructor(
             }
         }
 
-    private fun getAvailableSuggestionSpots(maxSuggestion: Int, itemsSize: Int): Int {
-        val min = min(maxSuggestion, itemsSize)
-        return if (maxSuggestion > itemsSize) {
-            min + INLINE_SUGGESTIONS_OFFSET
-        } else {
-            min
-        }
-    }
-
     @RequiresApi(Build.VERSION_CODES.R)
     private fun getIcon(): Icon {
         val icon = Icon.createWithResource(context, appIcon)
@@ -414,6 +423,21 @@ class AutofillServiceManager @Inject constructor(
 
     companion object {
         private const val INLINE_SUGGESTIONS_OFFSET = 2
+        private const val MENU_SUGGESTED_ITEMS = 2
+
+        internal fun offeredInlineItemsCount(maxSuggestionCount: Int, itemsSize: Int): Int = when {
+            maxSuggestionCount <= INLINE_SUGGESTIONS_OFFSET -> 0
+            maxSuggestionCount > itemsSize -> itemsSize
+            else -> maxSuggestionCount - INLINE_SUGGESTIONS_OFFSET
+        }
+
+        internal fun inlineEarlyReturnOfferedCount(maxSuggestionCount: Int, cluster: NodeCluster): Int? = when {
+            maxSuggestionCount == 0 -> 0
+            cluster == NodeCluster.Empty -> 0
+            else -> null
+        }
+
+        internal fun offeredMenuItemsCount(itemsSize: Int): Int = minOf(itemsSize, MENU_SUGGESTED_ITEMS)
     }
 }
 

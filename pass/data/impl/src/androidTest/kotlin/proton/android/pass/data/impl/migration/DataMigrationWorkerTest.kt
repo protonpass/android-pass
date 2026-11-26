@@ -66,23 +66,24 @@ class DataMigrationWorkerTest {
         assertThat(fakeDataMigrator.runInvocations).isEqualTo(1)
     }
 
-    private fun buildWorker(): DataMigrationWorker =
-        TestListenableWorkerBuilder<DataMigrationWorker>(context)
-            .setWorkerFactory(object : WorkerFactory() {
-                override fun createWorker(
-                    appContext: Context,
-                    workerClassName: String,
-                    workerParameters: WorkerParameters
-                ): ListenableWorker = DataMigrationWorker(
-                    context = appContext,
-                    workerParameters = workerParameters,
-                    dataMigrator = fakeDataMigrator
-                )
-            })
-            .build()
+    private fun buildWorker(): DataMigrationWorker = TestListenableWorkerBuilder<DataMigrationWorker>(context)
+        .setWorkerFactory(object : WorkerFactory() {
+            override fun createWorker(
+                appContext: Context,
+                workerClassName: String,
+                workerParameters: WorkerParameters
+            ): ListenableWorker = DataMigrationWorker(
+                context = appContext,
+                workerParameters = workerParameters,
+                dataMigrator = fakeDataMigrator
+            )
+        })
+        .build()
 }
 
 private class FakeDataMigrator : DataMigrator {
+
+    override val migrationNames: List<String> = emptyList()
 
     var runInvocations = 0
         private set

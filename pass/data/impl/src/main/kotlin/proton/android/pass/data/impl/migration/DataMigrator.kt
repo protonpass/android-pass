@@ -19,6 +19,7 @@
 package proton.android.pass.data.impl.migration
 
 interface DataMigrator {
+    val migrationNames: List<String>
     suspend fun areMigrationsNeeded(): Boolean
     suspend fun run(): Result<Unit>
 }

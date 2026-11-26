@@ -25,6 +25,7 @@ import proton.android.pass.data.impl.repositories.LegacyAttachmentsDirProvider
 import proton.android.pass.files.api.FilesDirectories
 import java.io.File
 import dagger.Binds
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -51,6 +52,7 @@ import me.proton.core.usersettings.data.db.OrganizationDatabase
 import me.proton.core.usersettings.data.db.UserSettingsDatabase
 import proton.android.pass.data.impl.db.AppDatabase
 import proton.android.pass.data.impl.db.PassDatabase
+import proton.android.pass.data.impl.migration.DataMigrator
 import javax.inject.Singleton
 
 @Module
@@ -58,7 +60,8 @@ import javax.inject.Singleton
 object AppDatabaseModule {
     @Provides
     @Singleton
-    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase = AppDatabase.buildDatabase(context)
+    fun provideAppDatabase(@ApplicationContext context: Context, dataMigrator: Lazy<DataMigrator>): AppDatabase =
+        AppDatabase.buildDatabase(context) { dataMigrator.get().migrationNames }
 
     @Provides
     @Singleton

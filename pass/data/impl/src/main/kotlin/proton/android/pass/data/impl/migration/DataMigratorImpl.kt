@@ -46,6 +46,8 @@ class DataMigratorImpl @Inject constructor(
         refreshUserAccessMigrator
     )
 
+    override val migrationNames: List<String> = allMigrations.map { it.migrationName }
+
     override suspend fun areMigrationsNeeded(): Boolean {
         if (!waitForRoomToBeInitialized()) {
             PassLogger.w(

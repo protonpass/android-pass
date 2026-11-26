@@ -311,6 +311,8 @@ abstract class AppDatabase :
 
         const val DB_NAME = "db-passkey"
 
+        private const val MILLIS_IN_SECOND = 1000L
+
         val migrations: List<Migration> = listOf(
             AppDatabaseMigrations.MIGRATION_1_2,
             AppDatabaseMigrations.MIGRATION_6_7,
@@ -342,10 +344,27 @@ abstract class AppDatabase :
             AppDatabaseMigrations.MIGRATION_93_94
         )
 
-        fun buildDatabase(context: Context): AppDatabase = databaseBuilder<AppDatabase>(context, DB_NAME)
+        fun buildDatabase(
+            context: Context,
+            name: String = DB_NAME,
+            dataMigrationNamesOnCreate: () -> List<String> = { emptyList() }
+        ): AppDatabase = databaseBuilder<AppDatabase>(context, name)
             .apply { migrations.forEach { addMigrations(it) } }
             .fallbackToDestructiveMigration()
             .addCallback(object : Callback() {
+                override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                    super.onCreate(db)
+                    val createTime = System.currentTimeMillis() / MILLIS_IN_SECOND
+                    dataMigrationNamesOnCreate().forEach { name ->
+                        db.execSQL(
+                            "INSERT INTO ${PassDataMigrationEntity.TABLE} " +
+                                "(${PassDataMigrationEntity.Columns.NAME}, " +
+                                "${PassDataMigrationEntity.Columns.CREATE_TIME}) VALUES (?, ?)",
+                            arrayOf<Any>(name, createTime)
+                        )
+                    }
+                }
+
                 override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                     super.onOpen(db)
                     runCatching {

@@ -1,0 +1,5 @@
+## 1.43.0 (2026-11-26)
+
+### Fixes :bug:
+
+- Bug fixes and improvements.

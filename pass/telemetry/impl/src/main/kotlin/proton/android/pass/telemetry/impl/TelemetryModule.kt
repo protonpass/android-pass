@@ -22,6 +22,7 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import proton.android.pass.telemetry.api.AppInstallInfoProvider
 import proton.android.pass.telemetry.api.TelemetryGrowthDeviceInfoProvider
 import proton.android.pass.telemetry.api.TelemetryManager
 import proton.android.pass.telemetry.impl.startup.TelemetryStartupManager
@@ -50,5 +51,8 @@ abstract class TelemetryModule {
     abstract fun bindTelemetryGrowthDeviceInfoProvider(
         impl: TelemetryGrowthDeviceInfoProviderImpl
     ): TelemetryGrowthDeviceInfoProvider
+
+    @Binds
+    abstract fun bindAppInstallInfoProvider(impl: AppInstallInfoProviderImpl): AppInstallInfoProvider
 }
 

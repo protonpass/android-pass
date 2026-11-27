@@ -22,6 +22,7 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import proton.android.pass.telemetry.api.AppInstallInfoProvider
 import proton.android.pass.telemetry.api.CanConfigureTelemetry
 import proton.android.pass.telemetry.api.InstallReferrerProvider
 import proton.android.pass.telemetry.api.MetaInstallReferrerProvider
@@ -48,5 +49,8 @@ abstract class FakesTelemetryModule {
 
     @Binds
     abstract fun bindMetaInstallReferrerProvider(impl: FakeMetaInstallReferrerProvider): MetaInstallReferrerProvider
+
+    @Binds
+    abstract fun bindAppInstallInfoProvider(impl: FakeAppInstallInfoProvider): AppInstallInfoProvider
 }
 

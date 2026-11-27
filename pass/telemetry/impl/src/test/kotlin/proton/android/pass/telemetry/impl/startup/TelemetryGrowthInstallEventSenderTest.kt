@@ -35,6 +35,7 @@ import proton.android.pass.preferences.FakeInternalSettingsRepository
 import proton.android.pass.telemetry.api.GooglePlayInstallReferrer
 import proton.android.pass.telemetry.api.MetaInstallReferrer
 import proton.android.pass.telemetry.api.TelemetryGrowthInstallEvent
+import proton.android.pass.telemetry.fakes.FakeAppInstallInfoProvider
 import proton.android.pass.telemetry.fakes.FakeInstallReferrerProvider
 import proton.android.pass.telemetry.fakes.FakeMetaInstallReferrerProvider
 import proton.android.pass.telemetry.fakes.FakeTelemetryManager
@@ -46,6 +47,7 @@ class TelemetryGrowthInstallEventSenderTest {
     private lateinit var deviceSettingsRepository: FakeDeviceSettingsRepository
     private lateinit var isTelemetryEnabled: FakeIsTelemetryEnabled
     private lateinit var internalSettingsRepository: FakeInternalSettingsRepository
+    private lateinit var appInstallInfoProvider: FakeAppInstallInfoProvider
     private lateinit var installReferrerProvider: FakeInstallReferrerProvider
     private lateinit var metaInstallReferrerProvider: FakeMetaInstallReferrerProvider
     private lateinit var telemetryManager: FakeTelemetryManager
@@ -57,6 +59,7 @@ class TelemetryGrowthInstallEventSenderTest {
         deviceSettingsRepository = FakeDeviceSettingsRepository()
         isTelemetryEnabled = FakeIsTelemetryEnabled().apply { setEnabled(true) }
         internalSettingsRepository = FakeInternalSettingsRepository()
+        appInstallInfoProvider = FakeAppInstallInfoProvider()
         installReferrerProvider = FakeInstallReferrerProvider().apply { setReferrer(GooglePlayInstallReferrer()) }
         metaInstallReferrerProvider = FakeMetaInstallReferrerProvider().apply { setReferrer(META_REFERRER) }
         telemetryManager = FakeTelemetryManager()
@@ -65,6 +68,7 @@ class TelemetryGrowthInstallEventSenderTest {
             deviceSettingsRepository = deviceSettingsRepository,
             isTelemetryEnabled = isTelemetryEnabled,
             internalSettingsRepository = internalSettingsRepository,
+            appInstallInfoProvider = appInstallInfoProvider,
             installReferrerProvider = installReferrerProvider,
             metaInstallReferrerProvider = metaInstallReferrerProvider,
             telemetryManager = telemetryManager,
@@ -168,6 +172,52 @@ class TelemetryGrowthInstallEventSenderTest {
 
         assertThat(telemetryManager.getMemory()).hasSize(1)
         assertThat(internalSettingsRepository.hasTelemetryGrowthInstallEventBeenSent().first()).isTrue()
+    }
+
+    @Test
+    fun `does not send install event and seeds sent flag when app was updated`() = runTest {
+        appInstallInfoProvider.setFreshInstall(false)
+
+        startSender()
+
+        assertThat(metaInstallReferrerProvider.queryCount).isEqualTo(0)
+        assertThat(telemetryManager.getMemory()).isEmpty()
+        assertThat(internalSettingsRepository.hasTelemetryGrowthInstallEventBeenSent().first()).isTrue()
+    }
+
+    @Test
+    fun `seeds sent flag on update even without a primary user or with telemetry disabled`() = runTest {
+        appInstallInfoProvider.setFreshInstall(false)
+        observePrimaryUserId.emitUserId(null)
+        deviceSettingsRepository.updateTelemetryEnabled(false)
+
+        startSender()
+
+        assertThat(internalSettingsRepository.hasTelemetryGrowthInstallEventBeenSent().first()).isTrue()
+    }
+
+    @Test
+    fun `does not send install event after logging in once seeded by an update`() = runTest {
+        appInstallInfoProvider.setFreshInstall(false)
+        observePrimaryUserId.emitUserId(null)
+        startSender()
+
+        observePrimaryUserId.emitUserId(UserId(USER_ID))
+        runCurrent()
+
+        assertThat(telemetryManager.getMemory()).isEmpty()
+        assertThat(metaInstallReferrerProvider.queryCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `does not send install event nor seed sent flag when install info is unavailable`() = runTest {
+        appInstallInfoProvider.setFreshInstall(null)
+
+        startSender()
+
+        assertThat(metaInstallReferrerProvider.queryCount).isEqualTo(0)
+        assertThat(telemetryManager.getMemory()).isEmpty()
+        assertThat(internalSettingsRepository.hasTelemetryGrowthInstallEventBeenSent().first()).isFalse()
     }
 
     private fun TestScope.startSender() {

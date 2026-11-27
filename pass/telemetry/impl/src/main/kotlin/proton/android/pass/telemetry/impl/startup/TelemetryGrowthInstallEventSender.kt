@@ -30,6 +30,7 @@ import proton.android.pass.data.api.usecases.ObservePrimaryUserId
 import proton.android.pass.domain.UserId
 import proton.android.pass.log.api.PassLogger
 import proton.android.pass.preferences.InternalSettingsRepository
+import proton.android.pass.telemetry.api.AppInstallInfoProvider
 import proton.android.pass.telemetry.api.GooglePlayInstallReferrer
 import proton.android.pass.telemetry.api.InstallReferrerProvider
 import proton.android.pass.telemetry.api.MetaInstallReferrer
@@ -43,6 +44,7 @@ class TelemetryGrowthInstallEventSender @Inject constructor(
     private val deviceSettingsRepository: DeviceSettingsRepository,
     private val isTelemetryEnabled: IsTelemetryEnabled,
     private val internalSettingsRepository: InternalSettingsRepository,
+    private val appInstallInfoProvider: AppInstallInfoProvider,
     private val installReferrerProvider: InstallReferrerProvider,
     private val metaInstallReferrerProvider: MetaInstallReferrerProvider,
     private val telemetryManager: TelemetryManager,
@@ -50,6 +52,16 @@ class TelemetryGrowthInstallEventSender @Inject constructor(
 ) {
 
     suspend fun start() {
+        if (internalSettingsRepository.hasTelemetryGrowthInstallEventBeenSent().first()) return
+        when (appInstallInfoProvider.isFreshInstall()) {
+            null -> return
+            false -> {
+                internalSettingsRepository.setTelemetryGrowthInstallEventSent(true)
+                    .onFailure { PassLogger.w(TAG, it) }
+                return
+            }
+            true -> Unit
+        }
         combine(
             observePrimaryUserId(),
             deviceSettingsRepository.observe().map { it.isTelemetryEnabled }

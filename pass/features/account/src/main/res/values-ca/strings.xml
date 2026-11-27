@@ -4,6 +4,7 @@
   <string name="account_recovery_title">Compte i recuperació</string>
   <string name="account_username_label">Nom d\'usuari</string>
   <string name="account_subscription_label">Pla de subscripció</string>
+  <string name="account_contact_admin">Poseu-vos en contacte amb l\'administrador per millorar el pla.</string>
   <string name="account_permanently_delete_warning">Això eliminarà permanentment el vostre compte i totes les dades. No el podreu reactivar.</string>
   <string name="account_delete_account">Elimina el compte</string>
   <string name="account_delete_account_icon_content_description">Botó d\'eliminació del compte</string>

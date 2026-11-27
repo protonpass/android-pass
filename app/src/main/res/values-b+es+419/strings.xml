@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 bóvedas</string>
   <string name="unlimited_email_alias">Alias de correo electrónico ilimitados</string>
   <string name="custom_fields">Campos personalizados</string>
+  <string name="upgrade_contact_admin">Contacte a su administrador para ascender su plan.</string>
   <string name="restart_to_complete_the_update">Reiniciar para completar la actualización</string>
   <string name="action_restart">Reiniciar</string>
   <string name="shortcut_share_logs_title">Compartir registros</string>

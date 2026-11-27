@@ -169,4 +169,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">Δεν είναι δυνατή η προσθήκη προσαρμοσμένου ηλεκτρονικού ταχυδρομείου</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Έχετε φτάσει στο όριο των προσαρμοσμένων μηνυμάτων ηλεκτρονικού ταχυδρομείου.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Η εξατομικευμένη παρακολούθηση ηλεκτρονικών μηνυμάτων δεν περιλαμβάνεται στο πρόγραμμά σας.</string>
 </resources>

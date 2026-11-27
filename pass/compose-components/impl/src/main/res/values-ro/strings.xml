@@ -423,5 +423,5 @@
   <string name="password_check_uppercase">Litere mari</string>
   <string name="password_check_no_consecutive">Fără caractere repetate</string>
   <string name="password_check_no_common">Fără parole comune</string>
-  <string name="pinned_badge_content_description">Pinned</string>
+  <string name="pinned_badge_content_description">Fixate</string>
 </resources>

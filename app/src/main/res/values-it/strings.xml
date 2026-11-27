@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 casseforti</string>
   <string name="unlimited_email_alias">Alias email illimitati</string>
   <string name="custom_fields">Campi personalizzati</string>
+  <string name="upgrade_contact_admin">Contatta il tuo amministratore per effettuare l\'upgrade del tuo piano.</string>
   <string name="restart_to_complete_the_update">Riavvia per completare l\'aggiornamento</string>
   <string name="action_restart">Riavvia</string>
   <string name="shortcut_share_logs_title">Condividi il registro degli eventi</string>

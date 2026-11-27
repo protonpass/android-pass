@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 kasa</string>
   <string name="unlimited_email_alias">Sınırsız sayıda e-posta takma adı</string>
   <string name="custom_fields">Özel alanlar</string>
+  <string name="upgrade_contact_admin">Tarifenizi yükseltmek için yöneticiniz ile görüşün.</string>
   <string name="restart_to_complete_the_update">Güncellemeyi tamamlamak için yeniden başlatın</string>
   <string name="action_restart">Yeniden başlat</string>
   <string name="shortcut_share_logs_title">Günlüğü paylaş</string>

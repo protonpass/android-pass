@@ -166,4 +166,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">无法添加自定义邮件</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">您已达到自定义电子邮件的上限。</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Custom email monitoring is not included in your plan.</string>
 </resources>

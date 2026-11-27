@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 trezorů</string>
   <string name="unlimited_email_alias">Neomezený počet emailových aliasů</string>
   <string name="custom_fields">Vlastní pole</string>
+  <string name="upgrade_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="restart_to_complete_the_update">Restartováním dokončíte aktualizaci</string>
   <string name="action_restart">Restartovat</string>
   <string name="shortcut_share_logs_title">Sdílet logy</string>

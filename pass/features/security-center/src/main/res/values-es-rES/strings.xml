@@ -169,4 +169,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">No se puede añadir un correo electrónico personalizado.</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Has alcanzado el límite de correos electrónicos personalizados.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Custom email monitoring is not included in your plan.</string>
 </resources>

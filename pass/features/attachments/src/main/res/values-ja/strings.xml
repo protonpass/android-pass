@@ -36,6 +36,7 @@
   <string name="storage_full_title">ストレージがもうすぐいっぱいです。</string>
   <string name="storage_full_body">アップグレードすると、ストレージ容量が増えます。</string>
   <string name="storage_full_upgrade">アップグレード</string>
+  <string name="storage_full_contact_admin">Contact your admin to increase your storage capacity.</string>
   <string name="storage_full_amount" comment="This will show 20MB of 100MB">%2$s の中の%1$s</string>
   <string name="attachments_saved_to_location_success">添付ファイルを場所に保存しました</string>
   <string name="attachments_saved_to_location_error">場所に添付ファイルを保存できませんでした</string>

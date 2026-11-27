@@ -175,4 +175,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">Немагчыма дадаць карыстальніцкі адрас электроннай пошты</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Вы дасягнулі максімальнай колькасці карыстальніцкіх адрасоў электроннай пошты.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Custom email monitoring is not included in your plan.</string>
 </resources>

@@ -9,6 +9,7 @@
   <string name="autofill_dialog_cancel">Anulare</string>
   <string name="autofill_notification_copy_to_clipboard">Codul TOTP a fost copiat în memorie.</string>
   <string name="autofill_dialog_associate_title">Utilizare conectare?</string>
+  <string name="autofill_contact_admin_to_upgrade">Contactați administratorul pentru a vă modifica planul.</string>
   <string name="autofill_user_logged_out">V-ați deconectat. Reconectați-vă deschizând aplicația.</string>
   <string name="autofill_confirm_dangerous_title" comment="Title for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Confirmare acțiune</string>
   <string name="autofill_confirm_dangerous_body" comment="Body for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Sunteți pe cale să vă completați automat acreditările într-un site web deschis de aplicația actuală. Aplicația poate avea acces la acreditări după completarea automată - faceți-o doar dacă aveți încredere în aplicație.</string>

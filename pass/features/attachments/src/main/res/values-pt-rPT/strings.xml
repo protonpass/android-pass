@@ -36,6 +36,7 @@
   <string name="storage_full_title">O armazenamento está quase cheio.</string>
   <string name="storage_full_body">Melhore o seu plano para aumentar o seu armazenamento.</string>
   <string name="storage_full_upgrade">Actualizar</string>
+  <string name="storage_full_contact_admin">Contacte o seu administrador para aumentar a capacidade de armazenamento.</string>
   <string name="storage_full_amount" comment="This will show 20MB of 100MB">%1$s de %2$s</string>
   <string name="attachments_saved_to_location_success">O anexo foi guardado na localização.</string>
   <string name="attachments_saved_to_location_error">Não foi possível guardar o anexo à localização.</string>

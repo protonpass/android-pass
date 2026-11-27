@@ -9,6 +9,7 @@
   <string name="autofill_dialog_cancel">취소</string>
   <string name="autofill_notification_copy_to_clipboard">TOTP를 클립보드에 복사했습니다</string>
   <string name="autofill_dialog_associate_title">로그인을 사용하시겠어요?</string>
+  <string name="autofill_contact_admin_to_upgrade">Contact your admin to upgrade your plan.</string>
   <string name="autofill_user_logged_out">로그아웃했습니다. 앱을 열어 다시 로그인해 주세요.</string>
   <string name="autofill_confirm_dangerous_title" comment="Title for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">허용</string>
   <string name="autofill_confirm_dangerous_body" comment="Body for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">현재 앱에 의해 열린 웹사이트에 사용자의 자격 증명을 자동완성하려고 합니다. 자동완성 이후에 앱이 자격 증명에 접근할 수 있게 될 수 있으므로 앱을 신뢰하는 경우에만 계속하십시오.</string>

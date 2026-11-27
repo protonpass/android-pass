@@ -4,6 +4,7 @@
   <string name="account_recovery_title">Account en Herstel</string>
   <string name="account_username_label">Gebruikersnaam</string>
   <string name="account_subscription_label">Abonnement</string>
+  <string name="account_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="account_permanently_delete_warning">Dit zal uw account en alle bijbehorende gegevens permanent verwijderen. U zult dit account niet kunnen heractiveren.</string>
   <string name="account_delete_account">Account verwijderen</string>
   <string name="account_delete_account_icon_content_description">Account verwijderen knop</string>

@@ -169,4 +169,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">Özel e-posta adresi eklenemedi</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Özel e-posta adresi sayısı sınırına ulaştınız.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Özel e-posta izleme özelliği tarifenizde bulunmuyor.</string>
 </resources>

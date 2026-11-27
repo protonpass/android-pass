@@ -4,6 +4,7 @@
   <string name="account_recovery_title">Cont și recuperare</string>
   <string name="account_username_label">Nume utilizator</string>
   <string name="account_subscription_label">Plan de abonament</string>
+  <string name="account_contact_admin">Contactați administratorul pentru a vă modifica planul.</string>
   <string name="account_permanently_delete_warning">Această operațiune va șterge permanent contul și toate datele sale. Nu veți mai putea reactiva acest cont.</string>
   <string name="account_delete_account">Ștergere cont</string>
   <string name="account_delete_account_icon_content_description">Buton ștergere cont</string>

@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 caixes fortes</string>
   <string name="unlimited_email_alias">Nombre il·limitat d\'àlies de correu electrònic</string>
   <string name="custom_fields">Camps personalitzats</string>
+  <string name="upgrade_contact_admin">Poseu-vos en contacte amb l\'administrador per millorar el pla.</string>
   <string name="restart_to_complete_the_update">Reinicieu per a completar l\'actualització</string>
   <string name="action_restart">Reinicia</string>
   <string name="shortcut_share_logs_title">Comparteix els registres</string>

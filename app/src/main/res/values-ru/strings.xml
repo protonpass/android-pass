@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 хранилищ</string>
   <string name="unlimited_email_alias">Неограниченное количество псевдонимов эл. почты</string>
   <string name="custom_fields">Настраиваемые поля</string>
+  <string name="upgrade_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="restart_to_complete_the_update">Перезапустите, чтобы завершить обновление</string>
   <string name="action_restart">Перезапустить</string>
   <string name="shortcut_share_logs_title">Поделиться журналами</string>

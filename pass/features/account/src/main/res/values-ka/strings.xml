@@ -4,6 +4,7 @@
   <string name="account_recovery_title">ანგარიში და აღდგენა</string>
   <string name="account_username_label">მომხმარებლის სახელი</string>
   <string name="account_subscription_label">გამოწერის გეგმა</string>
+  <string name="account_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="account_permanently_delete_warning">თქვენი ანგარიში და მონაცემები სამუდამოდ წაიშლება. ანგარიშის რეაქტივაციას ვეღარ შეძლებთ.</string>
   <string name="account_delete_account">ანგარიშის წაშლა</string>
   <string name="account_delete_account_icon_content_description">ანგარიშის წაშლის ღილაკი</string>

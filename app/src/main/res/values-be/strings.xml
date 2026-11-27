@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 сховішчаў</string>
   <string name="unlimited_email_alias">Неабмежаваная колькасць псеўданімаў электроннай пошты</string>
   <string name="custom_fields">Карыстальніцкія палі</string>
+  <string name="upgrade_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="restart_to_complete_the_update">Перазапусціце, каб завяршыць абнаўленне</string>
   <string name="action_restart">Перазапусціць</string>
   <string name="shortcut_share_logs_title">Абагуліць журналы</string>

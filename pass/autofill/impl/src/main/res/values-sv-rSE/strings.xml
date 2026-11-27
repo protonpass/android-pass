@@ -9,6 +9,7 @@
   <string name="autofill_dialog_cancel">Avbryt</string>
   <string name="autofill_notification_copy_to_clipboard">TOTP har kopierats till urklipp</string>
   <string name="autofill_dialog_associate_title">Använd inloggning?</string>
+  <string name="autofill_contact_admin_to_upgrade">Kontakta din administratör för att uppgradera ditt paket.</string>
   <string name="autofill_user_logged_out">Du har loggats ut. Logga in igen genom att öppna appen.</string>
   <string name="autofill_confirm_dangerous_title" comment="Title for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Bekräfta din åtgärd</string>
   <string name="autofill_confirm_dangerous_body" comment="Body for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Du är på väg att fylla i dina autentiseringsuppgifter automatiskt till en webbplats som öppnas av din nuvarande app. Appen kan få åtkomst till autentiseringsuppgifterna efter automatisk ifyllnad – gör det bara om du litar på appen.</string>

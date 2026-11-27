@@ -9,6 +9,7 @@
   <string name="autofill_dialog_cancel">Zrušiť</string>
   <string name="autofill_notification_copy_to_clipboard">TOTP bol skopírovaný do schránky</string>
   <string name="autofill_dialog_associate_title">Použiť prihlásenie?</string>
+  <string name="autofill_contact_admin_to_upgrade">Ak chcete zväčšiť kapacitu úložiska, kontaktujte svojho správcu.</string>
   <string name="autofill_user_logged_out">Váš účet bol odhlásený. Prihláste sa znova otvorením aplikácie, prosím.</string>
   <string name="autofill_confirm_dangerous_title" comment="Title for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Potvrďte vašu akciu</string>
   <string name="autofill_confirm_dangerous_body" comment="Body for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Chystáte sa automaticky vyplniť svoje prihlasovacie údaje na webovej lokalite, otvorenej vašou aktuálnou aplikáciou. Aplikácia môže mať po automatickom vyplnení prístup k prihlasovacím údajom - urobte to len vtedy, ak aplikácii dôverujete.</string>

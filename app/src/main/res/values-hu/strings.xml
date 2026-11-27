@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 tároló</string>
   <string name="unlimited_email_alias">Korlátlan számú e-mail álnév</string>
   <string name="custom_fields">Egyéni mezők</string>
+  <string name="upgrade_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="restart_to_complete_the_update">Indítsa újra a frissítés befejezéséhez</string>
   <string name="action_restart">Újraindítás</string>
   <string name="shortcut_share_logs_title">Naplók megosztása</string>

@@ -9,6 +9,7 @@
   <string name="autofill_dialog_cancel">Annuleer</string>
   <string name="autofill_notification_copy_to_clipboard">De TOTP-code is naar het klembord gekopieerd.</string>
   <string name="autofill_dialog_associate_title">Gebruik login?</string>
+  <string name="autofill_contact_admin_to_upgrade">Contact your admin to upgrade your plan.</string>
   <string name="autofill_user_logged_out">U bent uitgelogd. Gelieve opnieuw in loggen door de app te openen.</string>
   <string name="autofill_confirm_dangerous_title" comment="Title for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Bevestig uw actie</string>
   <string name="autofill_confirm_dangerous_body" comment="Body for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">U staat op het punt uw inloggegevens automatisch in te vullen in een website die door uw huidige app wordt geopend. De app kan toegang hebben tot de inloggegevens na automatisch invullen - alleen uitvoeren als u de app vertrouwt.</string>

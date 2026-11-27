@@ -175,4 +175,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">E-pošte po meri ni mogoče dodati</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Dosegli ste omejitev e-pošte po meri.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Custom email monitoring is not included in your plan.</string>
 </resources>

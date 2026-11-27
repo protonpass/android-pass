@@ -169,4 +169,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">Kan ikke legge til tilpasset e-post</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Du har nådd grensen for tilpassede e-poster.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Custom email monitoring is not included in your plan.</string>
 </resources>

@@ -169,4 +169,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">Nem lehet egyéni e-mailt hozzáadni</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Elérte az egyéni e-mailek számának határát.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Custom email monitoring is not included in your plan.</string>
 </resources>

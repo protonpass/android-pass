@@ -36,6 +36,7 @@
   <string name="storage_full_title">Din lagerplads er næsten fuld.</string>
   <string name="storage_full_body">Opgrader for at øge din lagerkapacitet.</string>
   <string name="storage_full_upgrade">Opgradér</string>
+  <string name="storage_full_contact_admin">Contact your admin to increase your storage capacity.</string>
   <string name="storage_full_amount" comment="This will show 20MB of 100MB">%1$s af %2$s</string>
   <string name="attachments_saved_to_location_success">Vedhæftning gemt på placering</string>
   <string name="attachments_saved_to_location_error">Kunne ikke gemme vedhæftning på placering</string>

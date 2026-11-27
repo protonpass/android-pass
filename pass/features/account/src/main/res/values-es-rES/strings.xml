@@ -4,6 +4,7 @@
   <string name="account_recovery_title">Cuenta y recuperación</string>
   <string name="account_username_label">Nombre de usuario</string>
   <string name="account_subscription_label">Plan de suscripción</string>
+  <string name="account_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="account_permanently_delete_warning">Esto eliminará permanentemente tu cuenta y todos tus datos. No podrás reactivar esta cuenta.</string>
   <string name="account_delete_account">Eliminar la cuenta</string>
   <string name="account_delete_account_icon_content_description">Botón de eliminación de la cuenta</string>

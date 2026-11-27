@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 coffres-forts</string>
   <string name="unlimited_email_alias">Nombre illimité d\'alias</string>
   <string name="custom_fields">Champs personnalisés</string>
+  <string name="upgrade_contact_admin">Contactez votre administrateur pour changer votre abonnement.</string>
   <string name="restart_to_complete_the_update">Redémarrer pour terminer la mise à jour</string>
   <string name="action_restart">Redémarrer</string>
   <string name="shortcut_share_logs_title">Partager les journaux</string>

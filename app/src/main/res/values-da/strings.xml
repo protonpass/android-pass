@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 bokse</string>
   <string name="unlimited_email_alias">Ubegrænsede e-mail-aliasser</string>
   <string name="custom_fields">Brugerdefinerede felter</string>
+  <string name="upgrade_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="restart_to_complete_the_update">Genstart for at fuldføre opdateringen</string>
   <string name="action_restart">Genstart</string>
   <string name="shortcut_share_logs_title">Del logfiler</string>

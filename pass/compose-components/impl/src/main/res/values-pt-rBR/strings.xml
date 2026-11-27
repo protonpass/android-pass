@@ -402,5 +402,5 @@
   <string name="password_check_uppercase">Letras maiúsculas</string>
   <string name="password_check_no_consecutive">Nenhum caractere repetido</string>
   <string name="password_check_no_common">Nenhuma senha comum</string>
-  <string name="pinned_badge_content_description">Pinned</string>
+  <string name="pinned_badge_content_description">Fixado</string>
 </resources>

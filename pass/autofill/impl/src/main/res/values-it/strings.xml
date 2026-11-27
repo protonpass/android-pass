@@ -9,6 +9,7 @@
   <string name="autofill_dialog_cancel">Annulla</string>
   <string name="autofill_notification_copy_to_clipboard">TOTP copiato</string>
   <string name="autofill_dialog_associate_title">Compila la pagina</string>
+  <string name="autofill_contact_admin_to_upgrade">Contatta il tuo amministratore per effettuare l\'upgrade del tuo piano.</string>
   <string name="autofill_user_logged_out">Effettua nuovamente l\'accesso nell\'applicazione</string>
   <string name="autofill_confirm_dangerous_title" comment="Title for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Applicazione sospetta</string>
   <string name="autofill_confirm_dangerous_body" comment="Body for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">L\'applicazione da cui hai aperto il sito web può avere accesso alle credenziali che inserisci nella pagina. Sei sicuro di voler compilare questa pagina?</string>

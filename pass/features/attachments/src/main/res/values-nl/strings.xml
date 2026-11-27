@@ -36,6 +36,7 @@
   <string name="storage_full_title">Uw online opslag is bijna vol.</string>
   <string name="storage_full_body">Upgrade om uw opslagcapaciteit te vergroten.</string>
   <string name="storage_full_upgrade">Upgraden</string>
+  <string name="storage_full_contact_admin">Contact your admin to increase your storage capacity.</string>
   <string name="storage_full_amount" comment="This will show 20MB of 100MB">%1$s van %2$s</string>
   <string name="attachments_saved_to_location_success">Bijlage opgeslagen op locatie</string>
   <string name="attachments_saved_to_location_error">Kon bijlage niet opslaan op locatie</string>

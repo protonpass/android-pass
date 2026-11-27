@@ -4,6 +4,7 @@
   <string name="account_recovery_title">Účet a obnova</string>
   <string name="account_username_label">Používateľské meno</string>
   <string name="account_subscription_label">Predplatné</string>
+  <string name="account_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="account_permanently_delete_warning">Týmto sa natrvalo vymaže váš účet a všetky jeho údaje. Tento účet už nebude možné znovu aktivovať.</string>
   <string name="account_delete_account">Odstrániť účet</string>
   <string name="account_delete_account_icon_content_description">Tlačidlo odstránenia účtu</string>

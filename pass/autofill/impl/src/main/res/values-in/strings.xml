@@ -9,6 +9,7 @@
   <string name="autofill_dialog_cancel">Batalkan</string>
   <string name="autofill_notification_copy_to_clipboard">Kode TOTP disalin ke papan klip</string>
   <string name="autofill_dialog_associate_title">Gunakan entri masuk?</string>
+  <string name="autofill_contact_admin_to_upgrade">Contact your admin to upgrade your plan.</string>
   <string name="autofill_user_logged_out">Anda telah keluar dari akun. Silakan masuk kembali dengan membuka aplikasi.</string>
   <string name="autofill_confirm_dangerous_title" comment="Title for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Konfirmasi tindakan Anda</string>
   <string name="autofill_confirm_dangerous_body" comment="Body for the dialog that will appear when the user clicks on Autofill but we think it may be a dangerous action">Anda akan mengisi kredensial Anda pada situs web yang terbuka pada aplikasi Anda saat ini secara otomatis. Ke depannya, aplikasi ini akan dapat mengakses kredensial Anda setelah pengisian otomatis - mohon lanjutkan hanya apabila Anda percaya dengan aplikasi ini.</string>

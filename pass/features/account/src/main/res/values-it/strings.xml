@@ -4,6 +4,7 @@
   <string name="account_recovery_title">Account</string>
   <string name="account_username_label">Nome utente</string>
   <string name="account_subscription_label">Abbonamento</string>
+  <string name="account_contact_admin">Contatta il tuo amministratore per effettuare l\'upgrade del tuo piano.</string>
   <string name="account_permanently_delete_warning">Questa azione elimina definitivamente l\'account e tutti i dati dei servizi Proton associati a esso.</string>
   <string name="account_delete_account">Elimina l\'account</string>
   <string name="account_delete_account_icon_content_description">Elimina definitivamente l\'account</string>

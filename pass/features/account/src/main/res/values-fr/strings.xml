@@ -4,6 +4,7 @@
   <string name="account_recovery_title">Compte et récupération</string>
   <string name="account_username_label">Nom d\'utilisateur</string>
   <string name="account_subscription_label">Abonnement</string>
+  <string name="account_contact_admin">Contactez votre administrateur pour changer votre abonnement.</string>
   <string name="account_permanently_delete_warning">Ceci supprimera définitivement votre compte et toutes ses données. Vous ne pourrez pas réactiver ce compte.</string>
   <string name="account_delete_account">Supprimer le compte</string>
   <string name="account_delete_account_icon_content_description">Bouton de suppression de compte</string>

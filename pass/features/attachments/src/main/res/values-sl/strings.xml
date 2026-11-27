@@ -36,6 +36,7 @@
   <string name="storage_full_title">Vaša shramba je skoraj polna.</string>
   <string name="storage_full_body">Nadgradite, da povečate svojo velikost shrambe.</string>
   <string name="storage_full_upgrade">Nadgradnja</string>
+  <string name="storage_full_contact_admin">Contact your admin to increase your storage capacity.</string>
   <string name="storage_full_amount" comment="This will show 20MB of 100MB">%1$s od %2$s</string>
   <string name="attachments_saved_to_location_success">Priloga shranjena na lokacijo</string>
   <string name="attachments_saved_to_location_error">Ni bilo mogoče shraniti priponke na lokacijo</string>

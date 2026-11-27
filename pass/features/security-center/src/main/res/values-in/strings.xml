@@ -166,4 +166,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">Email khusus tidak dapat ditambahkan</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Anda telah mencapai batas jumlah email khusus yang dapat dibuat.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Custom email monitoring is not included in your plan.</string>
 </resources>

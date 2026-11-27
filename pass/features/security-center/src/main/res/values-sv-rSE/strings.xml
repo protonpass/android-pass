@@ -169,4 +169,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">Kan inte lägga till anpassad e-post</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Du har nått gränsen för anpassad e-post.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Anpassad e-postövervakning ingår inte i ditt paket.</string>
 </resources>

@@ -172,4 +172,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">Nu se poate adăuga un e-mail personal</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Ați atins limita de adrese personale</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Monitorizarea personalizată a e-mailurilor nu este inclusă în planul actual.</string>
 </resources>

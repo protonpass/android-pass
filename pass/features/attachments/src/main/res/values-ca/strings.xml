@@ -36,6 +36,7 @@
   <string name="storage_full_title">El vostre emmagatzematge és gairebé ple.</string>
   <string name="storage_full_body">Actualitzeu el pla per a augmentar la capacitat d\'emmagatzematge.</string>
   <string name="storage_full_upgrade">Millora</string>
+  <string name="storage_full_contact_admin">Poseu-vos en contacte amb l\'administrador per augmentar la vostra capacitat d\'emmagatzematge.</string>
   <string name="storage_full_amount" comment="This will show 20MB of 100MB">%1$s de %2$s</string>
   <string name="attachments_saved_to_location_success">S\'ha desat el fitxer adjunt a la ubicació.</string>
   <string name="attachments_saved_to_location_error">No s\'ha pogut desar el fitxer adjunt a la ubicació.</string>

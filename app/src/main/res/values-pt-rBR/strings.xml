@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 cofres</string>
   <string name="unlimited_email_alias">Aliases de e-mail ilimitados</string>
   <string name="custom_fields">Campos personalizados</string>
+  <string name="upgrade_contact_admin">Entre em contato com seu administrador para fazer upgrade no seu plano.</string>
   <string name="restart_to_complete_the_update">Reinicie para concluir a atualização</string>
   <string name="action_restart">Reiniciar</string>
   <string name="shortcut_share_logs_title">Compartilhar registros</string>

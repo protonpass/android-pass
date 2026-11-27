@@ -3,6 +3,7 @@
   <string name="twenty_vaults">20 საცავი</string>
   <string name="unlimited_email_alias">განუსაზღვრელი რაოდენობის ელფოსტის ფსევდონიმი</string>
   <string name="custom_fields">მორგებადი ველები</string>
+  <string name="upgrade_contact_admin">Contact your admin to upgrade your plan.</string>
   <string name="restart_to_complete_the_update">განახლების დასასრულებლად გადატვირთეთ</string>
   <string name="action_restart">გადატვირთვა</string>
   <string name="shortcut_share_logs_title">ჟურნალის გაზიარება</string>

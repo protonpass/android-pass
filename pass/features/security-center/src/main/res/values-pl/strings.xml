@@ -175,4 +175,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">Nie można dodać niestandardowego adresu e-mail</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">Osiągnięto maksymalną liczbę niestandardowych adresów e-mail.</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Custom email monitoring is not included in your plan.</string>
 </resources>

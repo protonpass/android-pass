@@ -166,4 +166,5 @@
   <!-- Cannot add custom emails -->
   <string name="dark_web_cannot_add_custom_emails_dialog_title">無法新增自訂電郵位址</string>
   <string name="dark_web_cannot_add_custom_emails_dialog_subtitle">您已達到自訂電郵位址數量上限。</string>
+  <string name="dark_web_cannot_add_custom_emails_dialog_not_included">Custom email monitoring is not included in your plan.</string>
 </resources>

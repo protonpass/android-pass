@@ -36,6 +36,7 @@
   <string name="storage_full_title">Tallennustilasi on lähes täynnä.</string>
   <string name="storage_full_body">Hanki lisää tilaa päivittämällä tilauksesi.</string>
   <string name="storage_full_upgrade">Päivitä</string>
+  <string name="storage_full_contact_admin">Contact your admin to increase your storage capacity.</string>
   <string name="storage_full_amount" comment="This will show 20MB of 100MB">%1$s/%2$s</string>
   <string name="attachments_saved_to_location_success">Liite tallennettiin sijaintiin</string>
   <string name="attachments_saved_to_location_error">Liitteitä ei voitu tallentaa sijaintiin</string>

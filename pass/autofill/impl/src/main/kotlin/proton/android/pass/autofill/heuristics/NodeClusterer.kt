@@ -209,7 +209,9 @@ object NodeClusterer {
         val clusters = mutableListOf<NodeCluster>()
         val addedNodes = mutableSetOf<AssistField>()
 
-        clusterLogins(nodes, clusters, addedNodes)
+        nodes.groupBy { it.origin }.values.forEach { originNodes ->
+            clusterLogins(originNodes, clusters, addedNodes)
+        }
         clusterCreditCards(nodes, clusters, addedNodes)
         clusterIdentities(nodes, clusters, addedNodes)
 

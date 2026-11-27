@@ -34,12 +34,15 @@ data class AssistField(
     val isFocused: Boolean,
     val nodePath: List<AutofillFieldId>,
     val url: String?,
-    val listOptions: List<String> = emptyList()
+    val listOptions: List<String> = emptyList(),
+    val origin: String? = url
 ) : IdentifiableNode, Parcelable {
     @IgnoredOnParcel
     override val nodeId = id
 
     @IgnoredOnParcel
     override val parentPath = nodePath
+
+    fun hasSameOrigin(other: AssistField): Boolean = origin == other.origin
 }
 

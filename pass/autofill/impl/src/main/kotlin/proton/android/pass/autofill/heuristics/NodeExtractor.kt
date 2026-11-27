@@ -33,6 +33,7 @@ import proton.android.pass.autofill.entities.AutofillNode
 import proton.android.pass.autofill.entities.DetectionType
 import proton.android.pass.autofill.entities.FieldType
 import proton.android.pass.autofill.entities.InputTypeValue
+import proton.android.pass.autofill.extensions.isBrowser
 import proton.android.pass.common.api.None
 import proton.android.pass.common.api.Option
 import proton.android.pass.common.api.Some
@@ -40,6 +41,7 @@ import proton.android.pass.common.api.orRight
 import proton.android.pass.common.api.removeAccents
 import proton.android.pass.common.api.some
 import proton.android.pass.common.api.toOption
+import proton.android.pass.domain.entity.PackageName
 import proton.android.pass.log.api.PassLogger
 import kotlin.math.absoluteValue
 import kotlin.text.contains
@@ -118,7 +120,9 @@ class NodeExtractor(private val requestFlags: List<RequestFlags> = emptyList()) 
             )
         )
 
-        if (detectedUrl.isNotEmpty()) {
+        val isBrowser = packageName?.let { PackageName(it).isBrowser() } == true
+        val browserHasOrigins = isBrowser && autoFillNodes.any { it.origin != null }
+        if (detectedUrl.isNotEmpty() && !browserHasOrigins) {
             autoFillNodes = autoFillNodes.map {
                 if (it.url == null) {
                     it.copy(url = detectedUrl.value())
@@ -217,7 +221,8 @@ class NodeExtractor(private val requestFlags: List<RequestFlags> = emptyList()) 
                         isFocused = node.isFocused,
                         nodePath = context.parentPath,
                         url = context.parentUrl.orRight(context.node.url).value(),
-                        listOptions = node.hintKeywordList.map { it.toString() }
+                        listOptions = node.hintKeywordList.map { it.toString() },
+                        origin = context.parentUrl.orRight(context.node.url).value()
                     ).some()
                 } else {
                     None
@@ -413,7 +418,8 @@ class NodeExtractor(private val requestFlags: List<RequestFlags> = emptyList()) 
                     isFocused = autofillContext.node.isFocused,
                     nodePath = autofillContext.parentPath,
                     url = autofillContext.parentUrl.orRight(autofillContext.node.url).value(),
-                    listOptions = autofillContext.node.hintKeywordList.map { it.toString() }
+                    listOptions = autofillContext.node.hintKeywordList.map { it.toString() },
+                    origin = autofillContext.parentUrl.orRight(autofillContext.node.url).value()
                 ).some()
             } else {
                 None

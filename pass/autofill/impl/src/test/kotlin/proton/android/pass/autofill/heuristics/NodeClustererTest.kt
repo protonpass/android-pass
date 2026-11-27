@@ -165,6 +165,57 @@ class NodeClustererTest {
         assertThat(cluster.url()).isEqualTo(url)
     }
 
+    @Test
+    fun `does not cluster a password from another origin as signup`() {
+        val username = loginField(11, listOf(1, 10, 11), VICTIM)
+        val victimPassword = passwordField(12, listOf(1, 10, 12), url = VICTIM)
+        val attackerPassword = passwordField(21, listOf(1, 20, 21), url = ATTACKER)
+
+        val clusters = NodeClusterer.cluster(listOf(username, victimPassword, attackerPassword))
+
+        assertThat(clusters).containsExactly(
+            NodeCluster.Login.UsernameAndPassword(username, victimPassword),
+            NodeCluster.Login.OnlyPassword(attackerPassword)
+        ).inOrder()
+    }
+
+    @Test
+    fun `does not pair a username only frame with a password from another origin`() {
+        val username = loginField(11, listOf(1, 10, 11), VICTIM)
+        val attackerPassword = passwordField(21, listOf(1, 20, 21), url = ATTACKER)
+
+        val clusters = NodeClusterer.cluster(listOf(username, attackerPassword))
+
+        assertThat(clusters).containsExactly(
+            NodeCluster.Login.OnlyUsername(username),
+            NodeCluster.Login.OnlyPassword(attackerPassword)
+        ).inOrder()
+    }
+
+    @Test
+    fun `treats a field with unknown origin as different from a known origin`() {
+        val username = loginField(11, listOf(1, 10, 11), VICTIM)
+        val unknownPassword = passwordField(21, listOf(1, 20, 21), url = null)
+
+        val clusters = NodeClusterer.cluster(listOf(username, unknownPassword))
+
+        assertThat(clusters).containsExactly(
+            NodeCluster.Login.OnlyUsername(username),
+            NodeCluster.Login.OnlyPassword(unknownPassword)
+        ).inOrder()
+    }
+
+    @Test
+    fun `still clusters signup fields that share an origin`() {
+        val username = loginField(11, listOf(1, 10, 11), VICTIM)
+        val password1 = passwordField(12, listOf(1, 10, 12), url = VICTIM)
+        val password2 = passwordField(13, listOf(1, 10, 13), url = VICTIM)
+
+        val clusters = NodeClusterer.cluster(listOf(username, password1, password2))
+
+        assertThat(clusters).containsExactly(NodeCluster.SignUp(username, password1, password2))
+    }
+
     private fun loginField(
         id: Int,
         nodePath: List<Int>,
@@ -198,7 +249,8 @@ class NodeClustererTest {
     private fun passwordField(
         id: Int,
         nodePath: List<Int>,
-        detectionType: DetectionType? = null
+        detectionType: DetectionType? = null,
+        url: String? = null
     ): AssistField = AssistField(
         id = TestAutofillId(id),
         type = FieldType.Password,
@@ -207,6 +259,11 @@ class NodeClustererTest {
         text = null,
         isFocused = false,
         nodePath = nodePath.map(::TestAutofillId),
-        url = null
+        url = url
     )
+
+    private companion object {
+        const val VICTIM = "https://victim.test"
+        const val ATTACKER = "https://attacker.test"
+    }
 }

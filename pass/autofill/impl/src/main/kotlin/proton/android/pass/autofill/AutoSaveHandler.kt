@@ -130,7 +130,7 @@ object AutoSaveHandler {
         usernameField: AssistStructure.ViewNode?,
         passwordField: AssistStructure.ViewNode?
     ) {
-        val assistInfo = NodeExtractor().extract(windowNode.rootViewNode)
+        val assistInfo = NodeExtractor().extract(windowNode.rootViewNode, packageName)
         val infoUrl = assistInfo.mainUrl()
 
         val isVerifiedBrowser = isVerifiedBrowser(context, packageName)

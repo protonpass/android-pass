@@ -130,7 +130,48 @@ class ItemFieldMapperTest {
         assertThat(res.mappings).isEqualTo(listOf(expectedUsername, expectedPassword))
     }
 
-    private fun field(id: AutofillFieldId, type: FieldType) = AssistField(
+    @Test
+    fun `does not map a signup password to a field from another origin`() {
+        val usernameId = TestAutofillId(1)
+        val passwordId = TestAutofillId(2)
+        val attackerId = TestAutofillId(3)
+        val item = autofillItem(password = FakeEncryptionContext.encrypt("somepassword"))
+
+        val res = ItemFieldMapper.mapFields(
+            encryptionContext = FakeEncryptionContext,
+            autofillItem = item,
+            cluster = NodeCluster.SignUp(
+                username = field(usernameId, FieldType.Username, "https://victim.test"),
+                password = field(passwordId, FieldType.Password, "https://victim.test"),
+                repeatPassword = field(attackerId, FieldType.Password, "https://attacker.test")
+            )
+        )
+
+        assertThat(res.mappings.map { it.autofillFieldId }).containsExactly(usernameId, passwordId)
+    }
+
+    @Test
+    fun `does not map a password to a field with unknown origin`() {
+        val usernameId = TestAutofillId(1)
+        val passwordId = TestAutofillId(2)
+
+        val res = ItemFieldMapper.mapFields(
+            encryptionContext = FakeEncryptionContext,
+            autofillItem = autofillItem(),
+            cluster = NodeCluster.Login.UsernameAndPassword(
+                username = field(usernameId, FieldType.Username, "https://victim.test"),
+                password = field(passwordId, FieldType.Password, null)
+            )
+        )
+
+        assertThat(res.mappings.map { it.autofillFieldId }).containsExactly(usernameId)
+    }
+
+    private fun field(
+        id: AutofillFieldId,
+        type: FieldType,
+        url: String? = null
+    ) = AssistField(
         id = id,
         type = type,
         detectionType = null,
@@ -138,7 +179,7 @@ class ItemFieldMapperTest {
         text = null,
         isFocused = false,
         nodePath = emptyList(),
-        url = null
+        url = url
     )
 
     private fun autofillItem(

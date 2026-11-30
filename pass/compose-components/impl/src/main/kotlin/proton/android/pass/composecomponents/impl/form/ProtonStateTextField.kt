@@ -21,6 +21,7 @@ package proton.android.pass.composecomponents.impl.form
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +65,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.proton.core.compose.theme.ProtonTheme
@@ -99,6 +101,7 @@ fun ProtonStateTextField(
     label: @Composable (() -> Unit)? = null,
     placeholder: @Composable (() -> Unit)? = null,
     editable: Boolean = true,
+    passTapsToParent: Boolean = false,
     isError: Boolean = false,
     errorMessage: String = "",
     showClearButton: Boolean = false,
@@ -192,7 +195,7 @@ fun ProtonStateTextField(
     }
     val keyboardActionHandler = effectiveKeyboardAction?.let { action -> KeyboardActionHandler { action() } }
     val cursorBrush = SolidColor(ProtonTheme.colors.textNorm)
-    val decorator = TextFieldDecorator { innerTextField ->
+    val decorationBox: @Composable (@Composable () -> Unit) -> Unit = { innerTextField ->
         TextFieldDefaults.TextFieldDecorationBox(
             value = textFieldState.text.toString(),
             visualTransformation = VisualTransformation.None,
@@ -214,9 +217,26 @@ fun ProtonStateTextField(
             )
         )
     }
+    val decorator = TextFieldDecorator { innerTextField -> decorationBox(innerTextField) }
+    val isPlainReadOnly = passTapsToParent && !editable && obfuscationMode == null && outputTransformation == null
 
     Column(modifier = modifier, verticalArrangement = verticalArrangement) {
-        if (obfuscationMode != null) {
+        if (isPlainReadOnly) {
+            Box(modifier = textFieldModifier, propagateMinConstraints = true) {
+                decorationBox {
+                    Text(
+                        text = textFieldState.text.toString(),
+                        style = textStyle,
+                        minLines = (lineLimits as? TextFieldLineLimits.MultiLine)?.minHeightInLines ?: 1,
+                        maxLines = when (lineLimits) {
+                            is TextFieldLineLimits.MultiLine -> lineLimits.maxHeightInLines
+                            else -> 1
+                        },
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        } else if (obfuscationMode != null) {
             BasicSecureTextField(
                 state = textFieldState,
                 modifier = fieldModifier,

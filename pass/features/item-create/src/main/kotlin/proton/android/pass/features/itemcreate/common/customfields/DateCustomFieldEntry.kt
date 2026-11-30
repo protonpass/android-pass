@@ -89,6 +89,7 @@ internal fun DateCustomFieldEntry(
         label = { ProtonTextFieldLabel(text = content.label) },
         placeholder = { ProtonTextFieldPlaceHolder(text = stringResource(R.string.custom_field_date_placeholder)) },
         editable = false,
+        passTapsToParent = true,
         value = date,
         onChange = {},
         moveToNextOnEnter = true,

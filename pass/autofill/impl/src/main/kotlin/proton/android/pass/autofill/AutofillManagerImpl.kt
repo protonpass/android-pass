@@ -24,21 +24,14 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeout
 import proton.android.pass.autofill.api.AutofillManager
-import proton.android.pass.autofill.api.AutofillStatus
 import proton.android.pass.autofill.api.AutofillSupportedStatus
-import proton.android.pass.autofill.api.AutofillSupportedStatus.Supported
-import proton.android.pass.autofill.api.AutofillSupportedStatus.Unsupported
 import proton.android.pass.common.api.AppDispatchers
 import proton.android.pass.log.api.PassLogger
 import javax.inject.Inject
@@ -55,37 +48,9 @@ class AutofillManagerImpl @Inject constructor(
     private val autofillManager: AndroidAutofillManager? =
         context.getSystemService(AndroidAutofillManager::class.java)
 
-    override fun getAutofillStatus(): Flow<AutofillSupportedStatus> = flow {
-        when {
-            autofillManager == null -> {
-                PassLogger.d(TAG, "AutofillManager is null")
-                emit(Unsupported)
-            }
+    private val platform: AutofillPlatform? = autofillManager?.let(::AndroidAutofillPlatform)
 
-            !autofillManager.isAutofillSupported -> {
-                PassLogger.d(TAG, "Autofill is not supported")
-                emit(Unsupported)
-            }
-
-            else -> while (currentCoroutineContext().isActive) {
-                runCatching {
-                    withTimeout(UPDATE_TIME.inWholeMilliseconds) {
-                        if (getHasEnabledAutofillServices()) {
-                            emit(Supported(AutofillStatus.EnabledByOurService))
-                        } else if (autofillManager.isEnabled) {
-                            emit(Supported(AutofillStatus.EnabledByOtherService))
-                        } else {
-                            emit(Supported(AutofillStatus.Disabled))
-                        }
-                    }
-                }.onFailure {
-                    PassLogger.d(TAG, it, "Exception while retrieving hasEnabledAutofillServices")
-                    emit(Unsupported)
-                }
-                delay(UPDATE_TIME.inWholeMilliseconds)
-            }
-        }
-    }
+    override fun getAutofillStatus(): Flow<AutofillSupportedStatus> = autofillStatusFlow(platform, UPDATE_TIME)
         .distinctUntilChanged()
         .flowOn(appDispatchers.default)
 
@@ -131,6 +96,15 @@ class AutofillManagerImpl @Inject constructor(
             PassLogger.w(TAG, "Could not disable autofill services")
             PassLogger.w(TAG, it)
         }
+    }
+
+    private class AndroidAutofillPlatform(
+        private val manager: AndroidAutofillManager
+    ) : AutofillPlatform {
+        override val isAutofillSupported: Boolean get() = manager.isAutofillSupported
+        override val isEnabled: Boolean get() = manager.isEnabled
+        override suspend fun hasEnabledAutofillServices(): Boolean =
+            runInterruptible { manager.hasEnabledAutofillServices() }
     }
 
     companion object {
